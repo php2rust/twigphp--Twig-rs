@@ -49,7 +49,7 @@ their own Composer packages.
 | [`extra/intl-extra/`](extra/intl-extra) | php2rust-twig-intl-extra | twig/intl-extra (the date, number and name filters; README) |
 | [`extra/markdown-extra/`](extra/markdown-extra) | php2rust-twig-markdown-extra | twig/markdown-extra, with league/html-to-markdown ([php2rust-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs), by git rev) |
 | [`extra/string-extra/`](extra/string-extra) | php2rust-twig-string-extra | twig/string-extra |
-| [`extra/twig-extra-bundle/`](extra/twig-extra-bundle) | php2rust-twig-extra-bundle | twig/extra-bundle: the extra packages' catalog and the missing-extension suggestor (the Symfony bundle itself is not ported; README) |
+| [`extra/twig-extra-bundle/`](extra/twig-extra-bundle) | php2rust-twig-extra-bundle | twig/extra-bundle: the Symfony bundle (its extension, configuration and compiler passes), the extra packages' catalog and the missing-extension suggestor |
 | [`ext/iconv/`](ext/iconv) | php2rust-iconv | PHP's `iconv()` as glibc converts, for a set of charsets; used by the core's `convert_encoding` |
 | [`ext/intl/`](ext/intl) | php2rust-ext-intl | PHP's `IntlDateFormatter` on ICU4X (CLDR 48, ICU 78.3's), for intl-extra |
 
