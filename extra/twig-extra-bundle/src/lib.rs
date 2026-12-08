@@ -3,8 +3,8 @@
 //! name the package to install when a template uses one of their filters,
 //! functions or tags, and the DI extension that loads the enabled
 //! packages' services into a symfony-rs container
-//! ([`dependency_injection`]). The bundle class and its compiler passes
-//! are not ported yet (README).
+//! ([`dependency_injection`]), with its compiler passes, and the bundle
+//! ([`TwigExtraBundle`]) that adds them.
 //!
 //! ```
 //! use twig::{Environment, Source};
@@ -34,6 +34,8 @@
 pub mod dependency_injection;
 mod extensions;
 mod missing_extension_suggestor;
+mod twig_extra_bundle;
 
 pub use extensions::{CatalogEntry, Extensions};
 pub use missing_extension_suggestor::MissingExtensionSuggestor;
+pub use twig_extra_bundle::TwigExtraBundle;
