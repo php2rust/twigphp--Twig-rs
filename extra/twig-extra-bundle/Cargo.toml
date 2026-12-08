@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
-description = "Port of twig/extra-bundle: the extra packages' catalog, the missing-extension suggestor and the DI extension"
+description = "Port of twig/extra-bundle: the bundle, the extra packages' catalog, the missing-extension suggestor and the DI extension"
 # The tests build as one binary (tests/main.rs) instead of one per file:
 # one link and one set of build artifacts.
 autotests = false
@@ -21,8 +21,18 @@ twig = { package = "php2rust-twig", path = "../.." }
 php-value = { workspace = true }
 symfony-config = { workspace = true }
 symfony-dependency-injection = { workspace = true }
+symfony-http-kernel = { workspace = true }
 
 [dev-dependencies]
+# TwigCachePoolPassTest boots a kernel with FrameworkBundle and TwigBundle
+# on the classes recorded from PHP (tests/data/cache_kernel.json).
+symfony-dependency-injection = { workspace = true, features = ["vectors"] }
+php-value = { workspace = true, features = ["vectors"] }
+symfony-framework-bundle = { workspace = true }
+symfony-twig-bundle = { workspace = true }
+symfony-dotenv = { workspace = true }
+symfony-event-dispatcher = { workspace = true, features = ["dependency-injection"] }
+symfony-finder = { workspace = true }
 serde_json = "1.0.154"
 # ExtensionsTest loads every extra package the catalog lists that is
 # ported (twig/cache-extra and twig/cssinliner-extra are not: their cases

@@ -74,7 +74,9 @@ extra/twig-extra-bundle/src/dependency_injection/resources.rs	twig/extra-bundle	
 extra/twig-extra-bundle/src/dependency_injection/twig_extra_extension.rs	twig/extra-bundle	DependencyInjection/TwigExtraExtension.php	aaa2993e19293a99240c4c61aa461d743b0dd569
 extra/twig-extra-bundle/src/extensions.rs	twig/extra-bundle	Extensions.php	aaa2993e19293a99240c4c61aa461d743b0dd569
 extra/twig-extra-bundle/src/missing_extension_suggestor.rs	twig/extra-bundle	MissingExtensionSuggestor.php	aaa2993e19293a99240c4c61aa461d743b0dd569
+extra/twig-extra-bundle/src/twig_extra_bundle.rs	twig/extra-bundle	TwigExtraBundle.php	aaa2993e19293a99240c4c61aa461d743b0dd569
 extra/twig-extra-bundle/tests/extensions_test.rs	twig/extra-bundle	Tests/ExtensionsTest.php	aaa2993e19293a99240c4c61aa461d743b0dd569
+extra/twig-extra-bundle/tests/twig_cache_pool_pass_test.rs	twig/extra-bundle	Tests/DependencyInjection/Compiler/TwigCachePoolPassTest.php	aaa2993e19293a99240c4c61aa461d743b0dd569
 extra/twig-extra-bundle/tests/twig_extra_extension_test.rs	twig/extra-bundle	Tests/DependencyInjection/TwigExtraExtensionTest.php	aaa2993e19293a99240c4c61aa461d743b0dd569
 src/block_chain.rs	twig/twig	src/BlockChain.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/callable.rs	twig/twig	src/AbstractTwigCallable.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
