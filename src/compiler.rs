@@ -1089,6 +1089,24 @@ impl<'a> Compiler<'a> {
             C::CheckSecurityCallNode => {
                 self.line("rt::sandbox::checker(env)?;");
             }
+            // `$var = $this->extensions[$name];
+            // $var->enter($var_prof = new Profile($this->getTemplateName(), $type, $name));`
+            C::EnterProfileNode => {
+                let attr = |name| node.attr_bytes(name).unwrap_or_default();
+                let var = String::from_utf8_lossy(&attr("var_name")).into_owned();
+                self.line(&format!(
+                    "let {var} = rt::profiler::enter(env, {:?}, this, {:?}, {})?;",
+                    String::from_utf8_lossy(&attr("extension_name")),
+                    String::from_utf8_lossy(&attr("type")),
+                    byte_lit(&attr("name"))
+                ));
+            }
+            // `$var->leave($var_prof);`
+            C::LeaveProfileNode => {
+                let var = String::from_utf8_lossy(&node.attr_bytes("var_name").unwrap_or_default())
+                    .into_owned();
+                self.line(&format!("rt::profiler::leave(&{var})?;"));
+            }
             C::TextNode => {
                 self.add_debug_info(node);
                 let data = node.attr_bytes("data").unwrap_or_default();
