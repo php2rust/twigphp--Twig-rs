@@ -22,15 +22,21 @@
 //! its first character) changes the rest of upstream's pattern, which a
 //! set of bytes does not.
 //!
+//! A subclass of `Lexer` that overrides `tokenize()` (ux-twig-component's
+//! `ComponentLexer`, which rewrites the source first) is a
+//! [`LexerOverride`] given to [`Lexer::with_override`]; the
+//! environment takes the lexer with [`crate::Environment::set_lexer`].
+//!
 //! Upstream: twig/twig src/Lexer.php
 
 use std::cmp::Reverse;
-use std::mem;
+use std::rc::Rc;
 #[expect(
     clippy::disallowed_types,
     reason = "shared PHP object handles and template sources (see the items that use it)"
 )]
 use std::sync::Arc;
+use std::{fmt, mem};
 
 use php_value::numeric::{Number, numeric_value};
 use symfony_deprecation_contracts::trigger_deprecation;
@@ -124,15 +130,39 @@ impl Default for LexerOptions {
     }
 }
 
+/// What a subclass of `Lexer` overrides: `tokenize()`
+/// (`class ComponentLexer extends Lexer`).
+pub trait LexerOverride {
+    /// `tokenize($source)`. `parent.tokenize_base()` is
+    /// `parent::tokenize()`.
+    ///
+    /// # Errors
+    ///
+    /// The syntax error of the source, or the override's own error.
+    fn tokenize(&self, parent: &Lexer, source: Source) -> Result<TokenStream, Error>;
+}
+
 /// The lexer. It keeps no state between [`Lexer::tokenize`] calls.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Lexer {
+    /// The subclass's `tokenize()`, if any.
+    subclass: Option<Rc<dyn LexerOverride>>,
     options: LexerOptions,
     /// The operators, longest first (`arsort()` by length, stable).
     operators: Vec<Vec<u8>>,
     /// The bytes `[<whitespace_line_chars>]` matches, or `None` when the
     /// class does not compile.
     line_chars: Option<[bool; 256]>,
+}
+
+impl fmt::Debug for Lexer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Lexer")
+            .field("options", &self.options)
+            .field("operators", &self.operators)
+            .field("subclass", &self.subclass.is_some())
+            .finish_non_exhaustive()
+    }
 }
 
 /// The bytes the character class `[<class>]` matches, compiled as
@@ -196,6 +226,7 @@ impl Lexer {
         // arsort() by length is stable since PHP 8.0
         unique.sort_by_key(|op| Reverse(op.len()));
         Self {
+            subclass: None,
             line_chars: line_char_table(&options.whitespace_line_chars),
             options,
             operators: unique,
@@ -207,12 +238,38 @@ impl Lexer {
         &self.options
     }
 
-    /// `tokenize()`.
+    /// This lexer as an instance of a subclass that overrides
+    /// `tokenize()` (`new ComponentLexer($env)`): the same options and
+    /// operators.
+    #[must_use]
+    pub fn with_override(mut self, subclass: Rc<dyn LexerOverride>) -> Self {
+        self.subclass = Some(subclass);
+        self
+    }
+
+    /// `tokenize()`: the subclass's, if the lexer has one, else
+    /// [`Lexer::tokenize_base`].
+    ///
+    /// # Errors
+    ///
+    /// The syntax error of the source.
+    pub fn tokenize(&self, source: Source) -> Result<TokenStream, Error> {
+        match &self.subclass {
+            Some(subclass) => subclass.tokenize(self, source),
+            None => self.tokenize_base(source),
+        }
+    }
+
+    /// `Lexer::tokenize()` itself (a subclass's `parent::tokenize()`).
+    ///
+    /// # Errors
+    ///
+    /// The syntax error of the source.
     #[expect(
         clippy::disallowed_types,
         reason = "the template Source is shared by its tokens, nodes, errors and template, like the PHP object"
     )]
-    pub fn tokenize(&self, source: Source) -> Result<TokenStream, Error> {
+    pub fn tokenize_base(&self, source: Source) -> Result<TokenStream, Error> {
         let source = Arc::new(source);
         let mut run = Run {
             lexer: self,

@@ -101,6 +101,11 @@ impl Blocks {
         merged
     }
 
+    /// `foreach ($blocks as $name => $block)`, in order.
+    pub fn iter(&self) -> impl Iterator<Item = (&[u8], &BlockRef)> {
+        self.0.iter().map(|(n, b)| (n.as_slice(), b))
+    }
+
     /// `array_keys($blocks)`.
     #[must_use]
     pub fn names(&self) -> Vec<Vec<u8>> {
@@ -264,6 +269,14 @@ impl Template {
     /// `getTemplateName()`.
     pub fn name(&self) -> &'static [u8] {
         self.compiled.template_name()
+    }
+
+    /// The index of an embedded template, `None` for a template of its
+    /// own: the `N` of PHP's class name `__TwigTemplate_<hash>___N`
+    /// (ux-twig-component's `BlockStack` reads it).
+    #[must_use]
+    pub const fn index(&self) -> Option<i64> {
+        self.index
     }
 
     /// Whether this is an instance of `compiled` (PHP's same class).

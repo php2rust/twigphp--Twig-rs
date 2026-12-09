@@ -623,16 +623,31 @@ impl<'a> Compiler<'a> {
         self
     }
 
-    const fn indent(&mut self) {
+    /// `write($text)->raw("\n")`: one indented line of Rust code, for
+    /// [`crate::extension::Extension::compile_statement`].
+    pub fn write_line(&mut self, text: &str) -> &mut Self {
+        self.line(text)
+    }
+
+    /// `indent()`.
+    pub const fn indent(&mut self) {
         self.indentation += 1;
     }
 
-    const fn outdent(&mut self) {
+    /// `outdent()`.
+    pub const fn outdent(&mut self) {
         self.indentation = self.indentation.saturating_sub(1);
     }
 
+    /// `subcompile()` of a statement node (the body of an extension's
+    /// statement node), for
+    /// [`crate::extension::Extension::compile_statement`].
+    pub fn subcompile(&mut self, node: &Node) -> R<()> {
+        self.compile_statement(node)
+    }
+
     /// `addDebugInfo()` at the start of a statement: `__line = N;`.
-    fn add_debug_info(&mut self, node: &Node) {
+    pub fn add_debug_info(&mut self, node: &Node) {
         if self.scope == Scope::Arrow {
             return;
         }
@@ -1182,6 +1197,14 @@ impl<'a> Compiler<'a> {
                 return Err(unsupported(node, "A nested block, macro or module node"));
             }
             C::SandboxNode => self.compile_sandbox(node)?,
+            C::ExtensionNode | C::ExtensionOutputNode => {
+                let name = node
+                    .attr("extension")
+                    .and_then(|a| a.to_php_string())
+                    .unwrap_or_default();
+                let extension = self.env.extension(&String::from_utf8_lossy(&name))?;
+                extension.compile_statement(self, node)?;
+            }
             other if node.is_expression() => {
                 // an expression used as a statement (`InlinePrint`)
                 self.add_debug_info(node);
