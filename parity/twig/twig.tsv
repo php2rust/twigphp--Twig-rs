@@ -22,7 +22,7 @@ tests/BlockChainTest.php	BlockChainTest::testModuleImportsFollowTheDefiningTempl
 tests/BlockChainTest.php	BlockChainTest::testNestedBlockCallsSeeTheBlocksOfAChainedChain	ported	tests/integration/tests/block_chain_test.rs::testNestedBlockCallsSeeTheBlocksOfAChainedChain
 tests/BlockChainTest.php	BlockChainTest::testNestedBlocksUseTheComposedSetAndParentUsesTheRenderContextLineage	ported	tests/integration/tests/block_chain_test.rs::testNestedBlocksUseTheComposedSetAndParentUsesTheRenderContextLineage
 tests/BlockChainTest.php	BlockChainTest::testPreWarmedExternalMacroImportsAreNotReboundByChainOrder	ported	tests/integration/tests/block_chain_test.rs::testPreWarmedExternalMacroImportsAreNotReboundByChainOrder
-tests/BlockChainTest.php	BlockChainTest::testProfilerKeepsTheDefiningTemplateAndBlockAttribution	pending	
+tests/BlockChainTest.php	BlockChainTest::testProfilerKeepsTheDefiningTemplateAndBlockAttribution	ported	tests/integration/tests/block_chain_test.rs::testProfilerKeepsTheDefiningTemplateAndBlockAttribution
 tests/BlockChainTest.php	BlockChainTest::testRejectsChainsFromAnotherEnvironment	ported	tests/integration/tests/block_chain_test.rs::testRejectsChainsFromAnotherEnvironment
 tests/BlockChainTest.php	BlockChainTest::testRejectsDynamicParentsFromAnotherEnvironment	ported	tests/integration/tests/block_chain_test.rs::testRejectsDynamicParentsFromAnotherEnvironment
 tests/BlockChainTest.php	BlockChainTest::testRejectsInvalidBlockDefinitions	n/a: a PHP template subclass that stores a stdClass as a block; a Rust block refers to a template by type, so the case cannot be built	
@@ -614,22 +614,22 @@ tests/ParserTest.php	ParserTest::testMacroTargetsWithoutParenthesesAreDeprecated
 tests/ParserTest.php	ParserTest::testParseIsReentrant	ported	tests/parser_test.rs::testParseIsReentrant
 tests/ParserTest.php	ParserTest::testUnknownTag	ported	tests/parser_test.rs::testUnknownTag
 tests/ParserTest.php	ParserTest::testUnknownTagWithoutSuggestions	ported	tests/parser_test.rs::testUnknownTagWithoutSuggestions
-tests/Profiler/Dumper/BlackfireTest.php	BlackfireTest::testDump	pending	
-tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDump	pending	
-tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDumpEscapesRootProfileName	pending	
-tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDumpEscapesTemplateAndProfileNames	pending	
-tests/Profiler/Dumper/TextTest.php	TextTest::testDump	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testConstructor	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testGetAddProfile	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testGetDuration	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testIsBlock	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testIsMacro	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testIsRoot	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testIsTemplate	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testReset	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testSerialize	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testTimeAccessors	pending	
-tests/Profiler/ProfileTest.php	ProfileTest::testUnserializeDoesNotInstantiateArbitraryClasses	pending	
+tests/Profiler/Dumper/BlackfireTest.php	BlackfireTest::testDump	ported	tests/profiler_dumper_test.rs::blackfire_test::testDump
+tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDump	ported	tests/profiler_dumper_test.rs::html_test::testDump
+tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDumpEscapesRootProfileName	ported	tests/profiler_dumper_test.rs::html_test::testDumpEscapesRootProfileName
+tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDumpEscapesTemplateAndProfileNames	ported	tests/profiler_dumper_test.rs::html_test::testDumpEscapesTemplateAndProfileNames
+tests/Profiler/Dumper/TextTest.php	TextTest::testDump	ported	tests/profiler_dumper_test.rs::text_test::testDump
+tests/Profiler/ProfileTest.php	ProfileTest::testConstructor	ported	tests/profile_test.rs::testConstructor
+tests/Profiler/ProfileTest.php	ProfileTest::testGetAddProfile	ported	tests/profile_test.rs::testGetAddProfile
+tests/Profiler/ProfileTest.php	ProfileTest::testGetDuration	ported	tests/profile_test.rs::testGetDuration
+tests/Profiler/ProfileTest.php	ProfileTest::testIsBlock	ported	tests/profile_test.rs::testIsBlock
+tests/Profiler/ProfileTest.php	ProfileTest::testIsMacro	ported	tests/profile_test.rs::testIsMacro
+tests/Profiler/ProfileTest.php	ProfileTest::testIsRoot	ported	tests/profile_test.rs::testIsRoot
+tests/Profiler/ProfileTest.php	ProfileTest::testIsTemplate	ported	tests/profile_test.rs::testIsTemplate
+tests/Profiler/ProfileTest.php	ProfileTest::testReset	ported	tests/profile_test.rs::testReset
+tests/Profiler/ProfileTest.php	ProfileTest::testSerialize	ported	tests/profile_test.rs::testSerialize
+tests/Profiler/ProfileTest.php	ProfileTest::testTimeAccessors	ported	tests/profile_test.rs::testTimeAccessors
+tests/Profiler/ProfileTest.php	ProfileTest::testUnserializeDoesNotInstantiateArbitraryClasses	ported	tests/profile_test.rs::testUnserializeDoesNotInstantiateArbitraryClasses
 tests/Resources/LegacyCoreTest.php	LegacyCoreTest::testTwigArrayColumnEnforcesSandbox	n/a: calls a deprecated twig_* facade of src/Resources/core.php (T037, T005); the filters' own sandbox checks are ported in Extension/SandboxTest (arrow and column tests, global and source-policy)	
 tests/Resources/LegacyCoreTest.php	LegacyCoreTest::testTwigArrayEveryEnforcesGlobalSandbox	n/a: calls a deprecated twig_* facade of src/Resources/core.php (T037, T005); the filters' own sandbox checks are ported in Extension/SandboxTest (arrow and column tests, global and source-policy)	
 tests/Resources/LegacyCoreTest.php	LegacyCoreTest::testTwigArrayEveryRecoversSourceForSourcePolicy	n/a: calls a deprecated twig_* facade of src/Resources/core.php (T037, T005); the filters' own sandbox checks are ported in Extension/SandboxTest (arrow and column tests, global and source-policy)	
