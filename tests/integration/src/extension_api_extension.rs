@@ -1,0 +1,379 @@
+//! A third-party extension that uses the extension API ux-twig-component
+//! needs.
+//!
+//! Tags whose statement nodes the extension compiles, an embedded
+//! template with an index of its own, and a `Lexer` subclass. The same
+//! extension in PHP is in `oracle/recorders/twig_extension_api.php`,
+//! which records `tests/data/extension_api.json` from the sets of
+//! `tests/data/extension_api_templates.json`; `tests/extension_api_test.rs`
+//! renders them. The build script includes this file too.
+//!
+//! Upstream: none
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::fmt::Write as _;
+use std::rc::Rc;
+
+use twig::compiler::{Compiler, byte_lit};
+use twig::extension::Extension;
+use twig::lexer::{Lexer, LexerOverride};
+use twig::node::statement::{extension_node, extension_output_node};
+use twig::parser::{EndTest, Parser};
+use twig::token::{Token, TokenType};
+use twig::token_parser::{TokenParser, line_of};
+use twig::token_stream::TokenStream;
+use twig::{Attr, Error, Key, Node, Source};
+
+/// The extension's PHP class.
+pub const EXTENSION: &str = "ExtensionApiExtension";
+
+/// `ExtensionApiExtension`: the `shout`, `defaults` and `frame` tags.
+#[derive(Default)]
+pub struct ExtensionApiExtension {
+    frame: Rc<FrameTokenParser>,
+}
+
+impl Extension for ExtensionApiExtension {
+    fn name(&self) -> &'static str {
+        EXTENSION
+    }
+
+    fn token_parsers(&self) -> Vec<Rc<dyn TokenParser>> {
+        vec![
+            Rc::new(ShoutTokenParser),
+            Rc::new(DefaultsTokenParser),
+            self.frame.clone(),
+        ]
+    }
+
+    fn compile_statement(&self, compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> {
+        match node.attr_bytes("class").as_deref() {
+            Some(b"ShoutNode") => compile_shout(compiler, node),
+            Some(b"DefaultsNode") => compile_defaults(compiler, node),
+            Some(b"FrameNode") => compile_frame(compiler, node),
+            _ => Err(Error::logic("Not a node of ExtensionApiExtension.")),
+        }
+    }
+}
+
+/// `ShoutTokenParser`: `{% shout %}...{% endshout %}`.
+pub struct ShoutTokenParser;
+
+impl TokenParser for ShoutTokenParser {
+    fn parse(&self, parser: &mut Parser<'_>, token: &Token) -> Result<Node, Error> {
+        parser.stream_mut().expect(TokenType::BlockEnd)?;
+        let body = parser.subparse(
+            Some(EndTest::new("shout", |t| t.test_name(b"endshout"))),
+            true,
+        )?;
+        parser.stream_mut().expect(TokenType::BlockEnd)?;
+        Ok(extension_output_node(
+            EXTENSION,
+            "ShoutNode",
+            vec![("body", body)],
+            Vec::new(),
+            line(token),
+        ))
+    }
+
+    fn tag(&self) -> &'static str {
+        "shout"
+    }
+}
+
+/// `ShoutNode::compile()`: the body captured, then printed in upper case
+/// (`strtoupper()` changes ASCII letters only).
+fn compile_shout(compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> {
+    compiler.add_debug_info(node);
+    let body = compiler.capture(&node.get_node("body")?)?;
+    compiler.write_line(&format!(
+        "{{ let __shout = rt::bytes(&{body})?; out.extend_from_slice(&__shout.to_ascii_uppercase()); }}"
+    ));
+    Ok(())
+}
+
+/// `DefaultsTokenParser`: `{% defaults a = expr, b %}`.
+pub struct DefaultsTokenParser;
+
+impl TokenParser for DefaultsTokenParser {
+    fn parse(&self, parser: &mut Parser<'_>, token: &Token) -> Result<Node, Error> {
+        let mut names = Vec::new();
+        let mut values = Vec::new();
+        while parser.stream_mut().next_if(TokenType::BlockEnd)?.is_none() {
+            let name = parser.stream_mut().expect(TokenType::Name)?.value_bytes();
+            if parser
+                .stream_mut()
+                .next_if_value(TokenType::Operator, b"=")?
+                .is_some()
+            {
+                values.push((name.clone(), parser.parse_expression(0)?));
+            }
+            names.push(name);
+            if parser
+                .stream_mut()
+                .next_if_value(TokenType::Punctuation, b",")?
+                .is_none()
+            {
+                parser.stream_mut().expect(TokenType::BlockEnd)?;
+                break;
+            }
+        }
+        let node = extension_node(
+            EXTENSION,
+            "DefaultsNode",
+            Vec::new(),
+            vec![(
+                "names",
+                Attr::Array(
+                    names
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, n)| (i.into(), Attr::Str(n)))
+                        .collect(),
+                ),
+            )],
+            line(token),
+        );
+        for (name, value) in values {
+            node.set_node(Key::Str(name), value)?;
+        }
+        Ok(node)
+    }
+
+    fn tag(&self) -> &'static str {
+        "defaults"
+    }
+}
+
+/// `DefaultsNode::compile()`: each variable the context does not have.
+fn compile_defaults(compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> {
+    compiler.add_debug_info(node);
+    let Some(Attr::Array(names)) = node.attr("names") else {
+        return Err(Error::logic("A DefaultsNode has names."));
+    };
+    for (_, name) in names {
+        let name = name.as_bytes().unwrap_or_default().to_vec();
+        let literal = byte_lit(&name);
+        compiler.write_line(&format!("if !rt::has(&context, {literal}) {{"));
+        compiler.indent();
+        let key = Key::Str(name.clone());
+        if let Some(value) = node.node(key) {
+            let value = compiler.expr(&value)?;
+            compiler.write_line(&format!("let __default = {value};"));
+            compiler.write_line(&format!("rt::set(&mut context, {literal}, __default);"));
+        } else {
+            let message = format!(
+                "Default \"{}\" has no value.",
+                String::from_utf8_lossy(&name)
+            );
+            compiler.write_line(&format!(
+                "return Err(rt::runtime_error({}.to_vec(), {}, this));",
+                byte_lit(message.as_bytes()),
+                node.line()
+            ));
+        }
+        compiler.outdent();
+        compiler.write_line("}");
+    }
+    Ok(())
+}
+
+/// `FrameTokenParser`: `{% frame 'name' with vars %}...{% endframe %}`,
+/// an embedded template that extends `__parent__`.
+#[derive(Default)]
+pub struct FrameTokenParser {
+    /// Frames parsed so far, by template and line.
+    counts: RefCell<HashMap<(String, i64), i64>>,
+}
+
+impl TokenParser for FrameTokenParser {
+    fn parse(&self, parser: &mut Parser<'_>, token: &Token) -> Result<Node, Error> {
+        let lineno = token.line();
+        let frame = parser.stream_mut().expect(TokenType::String)?.value_bytes();
+        let variables = if parser
+            .stream_mut()
+            .next_if_value(TokenType::Name, b"with")?
+            .is_some()
+        {
+            Some(parser.parse_expression(0)?)
+        } else {
+            None
+        };
+        parser.stream_mut().expect(TokenType::BlockEnd)?;
+        parser.stream_mut().inject_tokens(vec![
+            Token::new(TokenType::BlockStart, "", lineno),
+            Token::new(TokenType::Name, "extends", lineno),
+            Token::new(TokenType::Name, "__parent__", lineno),
+            Token::new(TokenType::BlockEnd, "", lineno),
+        ]);
+        let module =
+            parser.parse_embedded(EndTest::new("frame", |t| t.test_name(b"endframe")), true)?;
+        parser.embed_template(module.clone());
+        // an index of its own (as ComponentTokenParser's), from the line
+        // and how many frames of that line were parsed before
+        let key = (
+            parser.stream().source_context().name().to_owned(),
+            line(token),
+        );
+        let count = {
+            let mut counts = self.counts.borrow_mut();
+            let count = counts.entry(key).or_default();
+            *count += 1;
+            *count
+        };
+        let index = 1000 * line(token) + count;
+        module.set_attr("index", index);
+        parser.stream_mut().expect(TokenType::BlockEnd)?;
+        let mut nodes = Vec::new();
+        if let Some(variables) = variables {
+            nodes.push(("variables", variables));
+        }
+        Ok(extension_output_node(
+            EXTENSION,
+            "FrameNode",
+            nodes,
+            vec![
+                ("frame", Attr::Str(frame)),
+                (
+                    "embedded_template",
+                    Attr::from(module.template_name().unwrap_or_default().as_str()),
+                ),
+                ("embedded_index", Attr::Int(index)),
+            ],
+            line(token),
+        ))
+    }
+
+    fn tag(&self) -> &'static str {
+        "frame"
+    }
+}
+
+/// `FrameNode::compile()`: the context (merged with the variables), with
+/// `__parent__`; the outer blocks as `outer__<name>`; then the embedded
+/// template.
+fn compile_frame(compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> {
+    compiler.add_debug_info(node);
+    let frame = node.attr_bytes("frame").unwrap_or_default();
+    let template = node.attr_bytes("embedded_template").unwrap_or_default();
+    let index = node
+        .attr("embedded_index")
+        .and_then(|a| a.as_int())
+        .unwrap_or_default();
+    let mut code = String::from("{\n");
+    match node.node("variables") {
+        Some(variables) => {
+            let variables = compiler.expr(&variables)?;
+            let _ = writeln!(
+                code,
+                "    let mut __frame = rt::core::merge_arrays(env, &[rt::Value::Array(context.clone()), {variables}])?;"
+            );
+        }
+        None => code.push_str("    let mut __frame = context.clone();\n"),
+    }
+    let _ = writeln!(
+        code,
+        "    rt::set(&mut __frame, b\"__parent__\", rt::s({}));",
+        byte_lit(&frame)
+    );
+    code.push_str("    let mut __blocks = rt::Blocks::new();\n");
+    code.push_str("    for (__name, __block) in blocks.iter() {\n");
+    code.push_str("        let mut __renamed = b\"outer__\".to_vec();\n");
+    code.push_str("        __renamed.extend_from_slice(__name);\n");
+    code.push_str("        __blocks.insert(__renamed, __block.clone());\n");
+    code.push_str("    }\n");
+    let _ = writeln!(
+        code,
+        "    this.load(env, &rt::s({}), {}, Some({index}))?.display(env, __frame, &__blocks, out)?;",
+        byte_lit(&template),
+        node.line()
+    );
+    code.push('}');
+    for text in code.lines() {
+        compiler.write_line(text);
+    }
+    Ok(())
+}
+
+/// `FrameLexer`: rewrites `<frame:name>`, `<frame:name />` and `</frame>`,
+/// then `parent::tokenize()`.
+pub struct FrameLexer;
+
+impl LexerOverride for FrameLexer {
+    fn tokenize(&self, parent: &Lexer, source: Source) -> Result<TokenStream, Error> {
+        let code = rewrite_frames(source.code());
+        parent.tokenize_base(Source::with_path(
+            code,
+            source.name(),
+            source.path().to_vec(),
+        ))
+    }
+}
+
+/// `preg_replace_callback('{<frame:(\w+)\s*(/)?>}', ...)` then
+/// `str_replace('</frame>', '{% endframe %}', ...)`.
+fn rewrite_frames(code: &[u8]) -> Vec<u8> {
+    const OPEN: &[u8] = b"<frame:";
+    let mut out = Vec::with_capacity(code.len());
+    let mut at = 0;
+    while at < code.len() {
+        if code[at..].starts_with(OPEN)
+            && let Some((name, end, closed)) = frame_tag(code, at + OPEN.len())
+        {
+            out.extend_from_slice(b"{% frame '");
+            out.extend_from_slice(name);
+            out.extend_from_slice(b"' %}");
+            if closed {
+                out.extend_from_slice(b"{% endframe %}");
+            }
+            at = end;
+        } else {
+            out.push(code[at]);
+            at += 1;
+        }
+    }
+    replace_all(&out, b"</frame>", b"{% endframe %}")
+}
+
+/// The rest of a `<frame:` tag from `start`: `(\w+)\s*(/)?>`; the name,
+/// where the match ends, and whether the `/` is there.
+fn frame_tag(code: &[u8], start: usize) -> Option<(&[u8], usize, bool)> {
+    let word = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_';
+    let name_len = code[start..].iter().take_while(|b| word(b)).count();
+    if name_len == 0 {
+        return None;
+    }
+    let mut at = start + name_len;
+    // PCRE's `\s`: space, \t, \n, \v, \f, \r
+    at += code[at..]
+        .iter()
+        .take_while(|b| matches!(b, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r'))
+        .count();
+    let closed = code.get(at) == Some(&b'/');
+    if closed {
+        at += 1;
+    }
+    (code.get(at) == Some(&b'>')).then(|| (&code[start..start + name_len], at + 1, closed))
+}
+
+/// `str_replace($search, $replace, $subject)`.
+fn replace_all(subject: &[u8], search: &[u8], replace: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(subject.len());
+    let mut at = 0;
+    while at < subject.len() {
+        if subject[at..].starts_with(search) {
+            out.extend_from_slice(replace);
+            at += search.len();
+        } else {
+            out.push(subject[at]);
+            at += 1;
+        }
+    }
+    out
+}
+
+/// `$token->getLine()`.
+fn line(token: &Token) -> i64 {
+    line_of(token)
+}

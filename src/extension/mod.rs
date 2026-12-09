@@ -106,6 +106,30 @@ pub trait Extension {
         )))
     }
 
+    /// `compile()` of a statement node class of the extension
+    /// ([`crate::node::statement::extension_node`] and
+    /// [`crate::node::statement::extension_output_node`]): writes the
+    /// node's Rust statements with [`Compiler::write_line`]. The code runs
+    /// in a compiled template method, with `env`, `this` (the
+    /// `rt::Rc<rt::Template>`), `context` (mutable), `macros`, `blocks`
+    /// (`&rt::Blocks`), `out` (the `&mut Vec<u8>` output) and `__line`
+    /// in scope; errors leave with `?`. [`Compiler::add_debug_info`],
+    /// [`Compiler::expr`], [`Compiler::capture`] and
+    /// [`Compiler::subcompile`] compile the node's children.
+    fn compile_statement(&self, compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> {
+        let _ = compiler;
+        Err(Error::logic(format!(
+            "The extension \"{}\" does not compile the node \"{}\".",
+            self.name(),
+            String::from_utf8_lossy(
+                &node
+                    .attr("class")
+                    .and_then(|a| a.to_php_string())
+                    .unwrap_or_default()
+            )
+        )))
+    }
+
     /// The extension as its Rust type, for a callable on the extension
     /// object (`[$this, 'method']`) that reads the object's state: the
     /// callable finds it with [`crate::Environment::extension`], then

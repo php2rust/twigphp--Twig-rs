@@ -196,6 +196,68 @@ pub fn embed(
     node
 }
 
+/// A statement node of an extension's class (`new PropsNode(...)`).
+///
+/// `extension` names the extension that compiles it
+/// ([`crate::extension::Extension::compile_statement`]), `class` is the
+/// node's PHP class. The `extension` and `class` attributes come first,
+/// then `attributes`, as the subclass's constructor sets them.
+#[must_use]
+pub fn extension_node(
+    extension: &str,
+    class: &str,
+    nodes: Vec<(&str, Node)>,
+    attributes: Vec<(&str, Attr)>,
+    lineno: i64,
+) -> Node {
+    extension_statement(
+        NodeClass::ExtensionNode,
+        extension,
+        class,
+        nodes,
+        attributes,
+        lineno,
+    )
+}
+
+/// As [`extension_node`], for a class that implements
+/// `NodeOutputInterface` (`new ComponentNode(...)`).
+///
+/// A template that extends another one cannot have it outside a block.
+#[must_use]
+pub fn extension_output_node(
+    extension: &str,
+    class: &str,
+    nodes: Vec<(&str, Node)>,
+    attributes: Vec<(&str, Attr)>,
+    lineno: i64,
+) -> Node {
+    extension_statement(
+        NodeClass::ExtensionOutputNode,
+        extension,
+        class,
+        nodes,
+        attributes,
+        lineno,
+    )
+}
+
+fn extension_statement(
+    node_class: NodeClass,
+    extension: &str,
+    class: &str,
+    nodes: Vec<(&str, Node)>,
+    attributes: Vec<(&str, Attr)>,
+    lineno: i64,
+) -> Node {
+    let mut all = vec![
+        ("extension", Attr::from(extension)),
+        ("class", Attr::from(class)),
+    ];
+    all.extend(attributes);
+    Node::new(node_class, named(nodes), all, lineno)
+}
+
 /// `new FlushNode($lineno)`.
 #[must_use]
 pub fn flush(lineno: i64) -> Node {

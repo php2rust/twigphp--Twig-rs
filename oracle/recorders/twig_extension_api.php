@@ -1,0 +1,295 @@
+<?php
+// Real Twig's behavior with a third-party extension that uses the
+// extension API ux-twig-component needs
+// (tests/integration/tests/data/extension_api.json,
+// scripts/record.sh twig-extension-api): for each set of
+// tests/integration/tests/data/extension_api_templates.json, the output
+// of the "index" template, or its error as "Class: message". The same
+// extension in Rust: tests/integration/src/extension_api_extension.rs.
+//
+// - `{% shout %}...{% endshout %}`: ShoutNode, a statement node that
+//   implements NodeOutputInterface; it prints its captured body in upper
+//   case.
+// - `{% defaults a = expr, b %}`: DefaultsNode, a statement node (as
+//   ux-twig-component's PropsNode) that sets each variable the context
+//   does not have.
+// - `{% frame 'name' with vars %}...{% endframe %}`: FrameNode, an
+//   embedded template that extends `__parent__` (as ux-twig-component's
+//   ComponentTokenParser and ComponentNode): the parser injects tokens,
+//   parses the embedded module, embeds it with an index of its own, and
+//   the node renders it with the outer blocks renamed `outer__<name>`.
+// - FrameLexer: a Lexer subclass (as ux-twig-component's ComponentLexer)
+//   that rewrites `<frame:name>`, `<frame:name />` and `</frame>` before
+//   Lexer::tokenize(); a set with "lexer" uses it (setLexer()).
+
+require '/work/upstream/symfony/deprecation-contracts/function.php';
+spl_autoload_register(function (string $class): void {
+    if (str_starts_with($class, 'Twig\\')) {
+        $file = '/work/upstream/twig/twig/src/'.str_replace('\\', '/', substr($class, 5)).'.php';
+        if (is_file($file)) {
+            require $file;
+        }
+    }
+});
+require_once '/work/upstream/twig/twig/src/Resources/core.php';
+require_once '/work/upstream/twig/twig/src/Resources/escaper.php';
+
+use Twig\Attribute\YieldReady;
+use Twig\Compiler;
+use Twig\Environment;
+use Twig\Extension\AbstractExtension;
+use Twig\Lexer;
+use Twig\Loader\ArrayLoader;
+use Twig\Node\Node;
+use Twig\Node\NodeOutputInterface;
+use Twig\Source;
+use Twig\Token;
+use Twig\TokenParser\AbstractTokenParser;
+use Twig\TokenStream;
+
+#[YieldReady]
+final class ShoutNode extends Node implements NodeOutputInterface
+{
+    public function __construct(Node $body, int $lineno)
+    {
+        parent::__construct(['body' => $body], [], $lineno);
+    }
+
+    public function compile(Compiler $compiler): void
+    {
+        $compiler
+            ->addDebugInfo($this)
+            ->write("\$tmp = implode('', iterator_to_array((function () use (&\$context, \$macros, \$blocks) {\n")
+            ->indent()
+            ->subcompile($this->getNode('body'))
+            ->write("return; yield;\n")
+            ->outdent()
+            ->write("})(), false));\n")
+            ->write("yield strtoupper('' === \$tmp ? '' : new \\Twig\\Markup(\$tmp, \$this->env->getCharset()));\n");
+    }
+}
+
+final class ShoutTokenParser extends AbstractTokenParser
+{
+    public function parse(Token $token): Node
+    {
+        $stream = $this->parser->getStream();
+        $stream->expect(Token::BLOCK_END_TYPE);
+        $body = $this->parser->subparse(fn (Token $token) => $token->test('endshout'), true);
+        $stream->expect(Token::BLOCK_END_TYPE);
+
+        return new ShoutNode($body, $token->getLine());
+    }
+
+    public function getTag(): string
+    {
+        return 'shout';
+    }
+}
+
+#[YieldReady]
+final class DefaultsNode extends Node
+{
+    public function __construct(array $names, array $values, int $lineno)
+    {
+        parent::__construct($values, ['names' => $names], $lineno);
+    }
+
+    public function compile(Compiler $compiler): void
+    {
+        $compiler->addDebugInfo($this);
+        foreach ($this->getAttribute('names') as $name) {
+            $compiler
+                ->write('if (!array_key_exists(')
+                ->string($name)
+                ->raw(", \$context)) {\n")
+                ->indent();
+            if ($this->hasNode($name)) {
+                $compiler
+                    ->write('$context[')
+                    ->string($name)
+                    ->raw('] = ')
+                    ->subcompile($this->getNode($name))
+                    ->raw(";\n");
+            } else {
+                $compiler
+                    ->write('throw new \Twig\Error\RuntimeError(')
+                    ->string(sprintf('Default "%s" has no value.', $name))
+                    ->raw(', ')
+                    ->repr($this->getTemplateLine())
+                    ->raw(", \$this->getSourceContext());\n");
+            }
+            $compiler
+                ->outdent()
+                ->write("}\n");
+        }
+    }
+}
+
+final class DefaultsTokenParser extends AbstractTokenParser
+{
+    public function parse(Token $token): Node
+    {
+        $stream = $this->parser->getStream();
+        $names = [];
+        $values = [];
+        while (!$stream->nextIf(Token::BLOCK_END_TYPE)) {
+            $name = $stream->expect(Token::NAME_TYPE)->getValue();
+            if ($stream->nextIf(Token::OPERATOR_TYPE, '=')) {
+                $values[$name] = $this->parser->parseExpression();
+            }
+            $names[] = $name;
+            if (!$stream->nextIf(Token::PUNCTUATION_TYPE, ',')) {
+                $stream->expect(Token::BLOCK_END_TYPE);
+                break;
+            }
+        }
+
+        return new DefaultsNode($names, $values, $token->getLine());
+    }
+
+    public function getTag(): string
+    {
+        return 'defaults';
+    }
+}
+
+#[YieldReady]
+final class FrameNode extends Node implements NodeOutputInterface
+{
+    public function __construct(string $frame, string $embeddedTemplateName, int $embeddedTemplateIndex, ?Node $variables, int $lineno)
+    {
+        parent::__construct(null === $variables ? [] : ['variables' => $variables], [], $lineno);
+        $this->setAttribute('frame', $frame);
+        $this->setAttribute('embedded_template', $embeddedTemplateName);
+        $this->setAttribute('embedded_index', $embeddedTemplateIndex);
+    }
+
+    public function compile(Compiler $compiler): void
+    {
+        $compiler->addDebugInfo($this);
+        if ($this->hasNode('variables')) {
+            $compiler
+                ->write('$frameContext = \Twig\Extension\CoreExtension::merge($context, ')
+                ->subcompile($this->getNode('variables'))
+                ->raw(");\n");
+        } else {
+            $compiler->write("\$frameContext = \$context;\n");
+        }
+        $compiler
+            ->write('$frameContext["__parent__"] = ')
+            ->string($this->getAttribute('frame'))
+            ->raw(";\n")
+            ->write("\$frameBlocks = [];\n")
+            ->write("foreach (\$blocks as \$frameName => \$frameBlock) {\n")
+            ->indent()
+            ->write("\$frameBlocks['outer__'.\$frameName] = \$frameBlock;\n")
+            ->outdent()
+            ->write("}\n")
+            ->write('yield from $this->load(')
+            ->string($this->getAttribute('embedded_template'))
+            ->raw(', ')
+            ->repr($this->getTemplateLine())
+            ->raw(', ')
+            ->repr($this->getAttribute('embedded_index'))
+            ->raw(")->yield(\$frameContext, \$frameBlocks);\n");
+    }
+}
+
+final class FrameTokenParser extends AbstractTokenParser
+{
+    /** @var array<string, int> frames parsed so far, by template and line */
+    private array $counts = [];
+
+    public function parse(Token $token): Node
+    {
+        $stream = $this->parser->getStream();
+        $frame = $stream->expect(Token::STRING_TYPE)->getValue();
+        $variables = null;
+        if ($stream->nextIf(Token::NAME_TYPE, 'with')) {
+            $variables = $this->parser->parseExpression();
+        }
+        $stream->expect(Token::BLOCK_END_TYPE);
+        $stream->injectTokens([
+            new Token(Token::BLOCK_START_TYPE, '', $token->getLine()),
+            new Token(Token::NAME_TYPE, 'extends', $token->getLine()),
+            new Token(Token::NAME_TYPE, '__parent__', $token->getLine()),
+            new Token(Token::BLOCK_END_TYPE, '', $token->getLine()),
+        ]);
+        $module = $this->parser->parse($stream, fn (Token $token) => $token->test('endframe'), true);
+        $this->parser->embedTemplate($module);
+        // an index of its own (as ComponentTokenParser's): not the
+        // parser's count, but the line and how many frames of that line
+        // were parsed before, so that it does not depend on the order in
+        // which the templates are compiled
+        $key = $stream->getSourceContext()->getName().'-'.$token->getLine();
+        $this->counts[$key] = ($this->counts[$key] ?? 0) + 1;
+        $module->setAttribute('index', 1000 * $token->getLine() + $this->counts[$key]);
+        $stream->expect(Token::BLOCK_END_TYPE);
+
+        return new FrameNode($frame, $module->getTemplateName(), $module->getAttribute('index'), $variables, $token->getLine());
+    }
+
+    public function getTag(): string
+    {
+        return 'frame';
+    }
+}
+
+final class FrameLexer extends Lexer
+{
+    public function tokenize(Source $source): TokenStream
+    {
+        $code = preg_replace_callback(
+            '{<frame:(\w+)\s*(/)?>}',
+            fn (array $m) => isset($m[2]) ? "{% frame '".$m[1]."' %}{% endframe %}" : "{% frame '".$m[1]."' %}",
+            $source->getCode()
+        );
+        $code = str_replace('</frame>', '{% endframe %}', $code);
+
+        return parent::tokenize(new Source($code, $source->getName(), $source->getPath()));
+    }
+}
+
+final class ExtensionApiExtension extends AbstractExtension
+{
+    public function getTokenParsers(): array
+    {
+        return [new ShoutTokenParser(), new DefaultsTokenParser(), new FrameTokenParser()];
+    }
+}
+
+$sets = json_decode(file_get_contents('/work/tests/integration/tests/data/extension_api_templates.json'), true);
+
+// One PHP process for each set: a template's class name comes from its
+// name and the environment's options, so a second environment would
+// reuse (or redeclare) the classes of the first one.
+if (isset($argv[1])) {
+    foreach ($sets as $set) {
+        if ($set['name'] !== $argv[1]) {
+            continue;
+        }
+        $twig = new Environment(new ArrayLoader($set['templates']), [
+            'cache' => false,
+            'autoescape' => $set['autoescape'] ?? false,
+        ]);
+        $twig->addExtension(new ExtensionApiExtension());
+        if ($set['lexer'] ?? false) {
+            $twig->setLexer(new FrameLexer($twig));
+        }
+        try {
+            $outcome = $twig->render('index', $set['context'] ?? []);
+        } catch (\Throwable $e) {
+            $outcome = sprintf('%s: %s', $e::class, $e->getMessage());
+        }
+        echo json_encode($outcome, \JSON_THROW_ON_ERROR);
+    }
+    exit;
+}
+
+$out = [];
+foreach ($sets as $set) {
+    $json = shell_exec(escapeshellarg(\PHP_BINARY).' '.escapeshellarg(__FILE__).' '.escapeshellarg($set['name']));
+    $out[$set['name']] = json_decode($json, true, 512, \JSON_THROW_ON_ERROR);
+}
+echo json_encode($out, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR), "\n";

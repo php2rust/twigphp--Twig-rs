@@ -92,6 +92,17 @@ Ledger conventions:
     code. This is cheap where a codebase still calls them, but it keeps
     deprecated surface area alive.
 
+- **Update (2026-12-09):** ux-twig-component's `ComponentNode` and
+  `PropsNode` are statement nodes of a third-party class. They use the
+  plugin-registry option above, in the shape cache-extra's `CacheNode`
+  already had for expressions: an extension's token parser builds an
+  `ExtensionNode` or `ExtensionOutputNode` (with `NodeOutputInterface`)
+  that names the extension and the PHP class, and the extension's
+  `compile_statement()` writes its Rust code. Matches stay exhaustive:
+  the two variants stand for every such class. `ComponentLexer` (a
+  `Lexer` subclass) is a `LexerOverride` on the lexer that
+  `set_lexer()` gives the environment.
+
 ## T005: legacy core wrappers (`src/Resources/core.php`)
 
 - **Date:** 2026-12-03, under T037 (accepted on 2026-12-03).

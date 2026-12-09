@@ -627,6 +627,21 @@ impl Environment {
         &self.lexer
     }
 
+    /// `new Lexer($env, $options)`: a lexer for the environment's
+    /// operators, to give to [`Environment::set_lexer`] (after
+    /// [`Lexer::with_override`] for a subclass).
+    #[must_use]
+    pub fn new_lexer(&self, options: LexerOptions) -> Lexer {
+        let operators = self.extension_set.expression_parsers().operator_tokens();
+        Lexer::with_operators(operators.iter().map(Vec::as_slice), options)
+    }
+
+    /// `setLexer()`: the lexer that tokenizes every template from now on
+    /// (ux-twig-component's `ComponentLexer`).
+    pub fn set_lexer(&mut self, lexer: Lexer) {
+        self.lexer = lexer;
+    }
+
     /// `tokenize($source)`.
     pub fn tokenize(&self, source: Source) -> Result<TokenStream, Error> {
         self.lexer.tokenize(source)

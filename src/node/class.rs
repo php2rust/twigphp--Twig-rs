@@ -88,6 +88,14 @@ pub enum NodeClass {
     /// the extension named by its `extension` attribute compiles it
     /// ([`crate::extension::Extension::compile_node`]).
     ExtensionExpression,
+    /// A statement node class of an extension (`PropsNode` of
+    /// ux-twig-component): as [`Self::ExtensionExpression`], but the
+    /// extension compiles it to statements
+    /// ([`crate::extension::Extension::compile_statement`]).
+    ExtensionNode,
+    /// A statement node class of an extension that implements
+    /// `NodeOutputInterface` (`ComponentNode` of ux-twig-component).
+    ExtensionOutputNode,
     ListExpression,
     MacroReferenceExpression,
     MethodCallExpression,
@@ -244,6 +252,7 @@ impl NodeClass {
             Self::GetAttrExpression => "Twig\\Node\\Expression\\GetAttrExpression",
             Self::InlinePrint => "Twig\\Node\\Expression\\InlinePrint",
             Self::ExtensionExpression => "Twig\\Node\\Expression\\AbstractExpression",
+            Self::ExtensionNode | Self::ExtensionOutputNode => "Twig\\Node\\Node",
             Self::ListExpression => "Twig\\Node\\Expression\\ListExpression",
             Self::MacroReferenceExpression => "Twig\\Node\\Expression\\MacroReferenceExpression",
             Self::MethodCallExpression => "Twig\\Node\\Expression\\MethodCallExpression",
@@ -392,6 +401,7 @@ impl NodeClass {
             Self::GetAttrExpression => Some(Self::AbstractExpression),
             Self::InlinePrint => Some(Self::AbstractExpression),
             Self::ExtensionExpression => Some(Self::AbstractExpression),
+            Self::ExtensionNode | Self::ExtensionOutputNode => Some(Self::Node),
             Self::ListExpression => Some(Self::AbstractExpression),
             Self::MacroReferenceExpression => Some(Self::AbstractExpression),
             Self::MethodCallExpression => Some(Self::AbstractExpression),
@@ -685,6 +695,7 @@ impl NodeClass {
                 self,
                 Self::BlockReferenceNode
                     | Self::EmbedNode
+                    | Self::ExtensionOutputNode
                     | Self::IncludeNode
                     | Self::PrintNode
                     | Self::TextNode
