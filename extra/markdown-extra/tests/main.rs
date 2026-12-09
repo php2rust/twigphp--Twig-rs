@@ -13,6 +13,7 @@
 mod extension_test;
 mod functional_test;
 mod integration_test;
+mod league_test;
 mod legacy_functions_test;
 
 use std::rc::Rc;
