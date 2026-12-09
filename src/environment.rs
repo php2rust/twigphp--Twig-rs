@@ -34,6 +34,7 @@ use crate::lexer::{Lexer, LexerOptions};
 use crate::loader::TemplateLoader;
 use crate::node::Node;
 use crate::node_visitor::{self, NodeVisitor};
+use crate::object::ThreadBound;
 use crate::parser::Parser;
 use crate::runtime::core::{Arrow, CoreOptions, string_argument};
 use crate::runtime::escaper::EscaperRuntime;
@@ -698,9 +699,20 @@ impl Environment {
     }
 
     /// [`Self::runtime`] as its Rust type; a runtime of another type is a
-    /// runtime error (PHP would call a method that does not exist).
+    /// runtime error (PHP would call a method that does not exist). A
+    /// runtime a container gives is a value: the Twig object behind its
+    /// handle ([`ThreadBound`]) is the runtime.
     pub fn runtime_of<T: 'static>(&self, class: &str) -> Result<Rc<T>, Error> {
-        self.runtime(class)?.downcast::<T>().map_err(|_| {
+        let runtime = self.runtime(class)?;
+        let runtime = match runtime.downcast::<T>() {
+            Ok(runtime) => return Ok(runtime),
+            Err(runtime) => runtime,
+        };
+        let runtime = match runtime.downcast::<Value>() {
+            Ok(value) => ThreadBound::get::<T>(&value).ok_or(()),
+            Err(_) => Err(()),
+        };
+        runtime.map_err(|()| {
             Error::runtime(
                 format!("The \"{class}\" runtime is not a \"{}\".", type_name::<T>()),
                 -1,

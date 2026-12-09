@@ -14,7 +14,7 @@ src/Cache/ReadOnlyFilesystemCache.php	ReadOnlyFilesystemCache	7	pending
 src/Cache/RemovableCacheInterface.php	RemovableCacheInterface	5	pending	
 src/Compiler.php	Compiler	160	ported	src/compiler.rs
 src/DeprecatedCallableInfo.php	DeprecatedCallableInfo	44	ported	src/callable.rs
-src/Environment.php	Environment	489	ported	src/environment.rs src/loader/compiled_loader.rs src/runtime/string_loader.rs
+src/Environment.php	Environment	489	ported	src/environment.rs src/loader/compiled_loader.rs src/object/environment.rs src/runtime/string_loader.rs
 src/Error/Error.php	Error	131	ported	src/error.rs
 src/Error/LoaderError.php	LoaderError	4	ported	src/error.rs
 src/Error/RuntimeError.php	RuntimeError	4	ported	src/error.rs
