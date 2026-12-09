@@ -20,5 +20,15 @@
     "lexer_line": "Twig\\Error\\SyntaxError: Unexpected token \"end of print statement\" of value \"\" in \"index\" at line 2.",
     "lexer_not_a_tag": "<frame:>|<frame: card>|<frame:a-b/>",
     "lexer_off": "x<frame:card />y",
-    "lexer_unclosed": "Twig\\Error\\SyntaxError: Unexpected token \"end of template\" (\"end of statement block\" expected) in \"index\" at line 1 column 19."
+    "lexer_unclosed": "Twig\\Error\\SyntaxError: Unexpected token \"end of template\" (\"end of statement block\" expected) in \"index\" at line 1 column 19.",
+    "backtrace_plain": "[index#0]",
+    "backtrace_extends": "<[index#0 base#0 index#0]>",
+    "backtrace_parent": "<[base#0 index#0 base#0 index#0]>",
+    "backtrace_embed": "<[index#1 e#0 index#1 index#0]>",
+    "backtrace_include": "[p#0 index#0][p#0 index#0]",
+    "backtrace_macro": "[m#0 index#0]<index#0>",
+    "backtrace_block_function": "[index#0][index#0]<other#0 index#0>",
+    "backtrace_use": "[t#0 index#0]<t#0 index#0>",
+    "backtrace_frame": "([index#1001 f#0 index#1001 index#0]<index#0 index#1001 f#0 index#1001 index#0>)<index#0>",
+    "backtrace_nested_frames": "(([index#1001 g#0 f#0 g#0 index#1001 index#1002 f#0 index#1002 index#0]))"
 }

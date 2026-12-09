@@ -7,6 +7,7 @@
 pub mod callables;
 pub mod classes;
 pub mod extension;
+pub mod extension_api;
 pub mod extension_api_extension;
 pub mod findings;
 pub mod findings_extension;
