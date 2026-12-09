@@ -614,11 +614,11 @@ tests/ParserTest.php	ParserTest::testMacroTargetsWithoutParenthesesAreDeprecated
 tests/ParserTest.php	ParserTest::testParseIsReentrant	ported	tests/parser_test.rs::testParseIsReentrant
 tests/ParserTest.php	ParserTest::testUnknownTag	ported	tests/parser_test.rs::testUnknownTag
 tests/ParserTest.php	ParserTest::testUnknownTagWithoutSuggestions	ported	tests/parser_test.rs::testUnknownTagWithoutSuggestions
-tests/Profiler/Dumper/BlackfireTest.php	BlackfireTest::testDump	ported	tests/profiler_dumper_test.rs::blackfire_test::testDump
-tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDump	ported	tests/profiler_dumper_test.rs::html_test::testDump
-tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDumpEscapesRootProfileName	ported	tests/profiler_dumper_test.rs::html_test::testDumpEscapesRootProfileName
-tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDumpEscapesTemplateAndProfileNames	ported	tests/profiler_dumper_test.rs::html_test::testDumpEscapesTemplateAndProfileNames
-tests/Profiler/Dumper/TextTest.php	TextTest::testDump	ported	tests/profiler_dumper_test.rs::text_test::testDump
+tests/Profiler/Dumper/BlackfireTest.php	BlackfireTest::testDump	ported	tests/profiler/blackfire_test.rs::testDump
+tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDump	ported	tests/profiler/html_test.rs::testDump
+tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDumpEscapesRootProfileName	ported	tests/profiler/html_test.rs::testDumpEscapesRootProfileName
+tests/Profiler/Dumper/HtmlTest.php	HtmlTest::testDumpEscapesTemplateAndProfileNames	ported	tests/profiler/html_test.rs::testDumpEscapesTemplateAndProfileNames
+tests/Profiler/Dumper/TextTest.php	TextTest::testDump	ported	tests/profiler/text_test.rs::testDump
 tests/Profiler/ProfileTest.php	ProfileTest::testConstructor	ported	tests/profile_test.rs::testConstructor
 tests/Profiler/ProfileTest.php	ProfileTest::testGetAddProfile	ported	tests/profile_test.rs::testGetAddProfile
 tests/Profiler/ProfileTest.php	ProfileTest::testGetDuration	ported	tests/profile_test.rs::testGetDuration
