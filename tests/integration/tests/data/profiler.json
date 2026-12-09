@@ -1,0 +1,240 @@
+[
+    {
+        "name": "inheritance",
+        "templates": {
+            "index": "{% extends \"layout\" %}{% import _self as m %}{% block body %}{{ m.foo() }}{% include \"included\" %}{% embed \"embedded\" %}{% block inner %}x{% endblock %}{% endembed %}{% endblock %}{% macro foo() %}foo{% endmacro %}",
+            "layout": "<{% block body %}{% endblock %}>",
+            "embedded": "[{% block inner %}{% endblock %}]",
+            "included": "{{ \"inc\" }}"
+        },
+        "autoescape": "html",
+        "render": [
+            "index"
+        ],
+        "outputs": [
+            "<fooinc[x]>"
+        ],
+        "profiles": [
+            {
+                "template": "index",
+                "type": "template",
+                "name": "index",
+                "profiles": [
+                    {
+                        "template": "layout",
+                        "type": "template",
+                        "name": "layout",
+                        "profiles": [
+                            {
+                                "template": "index",
+                                "type": "block",
+                                "name": "body",
+                                "profiles": [
+                                    {
+                                        "template": "index",
+                                        "type": "macro",
+                                        "name": "foo",
+                                        "profiles": []
+                                    },
+                                    {
+                                        "template": "included",
+                                        "type": "template",
+                                        "name": "included",
+                                        "profiles": []
+                                    },
+                                    {
+                                        "template": "index",
+                                        "type": "template",
+                                        "name": "index",
+                                        "profiles": [
+                                            {
+                                                "template": "embedded",
+                                                "type": "template",
+                                                "name": "embedded",
+                                                "profiles": [
+                                                    {
+                                                        "template": "index",
+                                                        "type": "block",
+                                                        "name": "inner",
+                                                        "profiles": []
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "root_left": true
+    },
+    {
+        "name": "nested_blocks",
+        "templates": {
+            "page": "{% block a %}a{% block b %}b{% endblock %}{{ block(\"b\") }}{% endblock %}"
+        },
+        "autoescape": "html",
+        "render": [
+            "page"
+        ],
+        "outputs": [
+            "abb"
+        ],
+        "profiles": [
+            {
+                "template": "page",
+                "type": "template",
+                "name": "page",
+                "profiles": [
+                    {
+                        "template": "page",
+                        "type": "block",
+                        "name": "a",
+                        "profiles": [
+                            {
+                                "template": "page",
+                                "type": "block",
+                                "name": "b",
+                                "profiles": []
+                            },
+                            {
+                                "template": "page",
+                                "type": "block",
+                                "name": "b",
+                                "profiles": []
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "root_left": true
+    },
+    {
+        "name": "traits",
+        "templates": {
+            "page": "{% use \"traits\" %}{% block t %}{{ parent() }}!{% endblock %}",
+            "traits": "{% block t %}trait{% endblock %}"
+        },
+        "autoescape": "html",
+        "render": [
+            "page"
+        ],
+        "outputs": [
+            "trait!"
+        ],
+        "profiles": [
+            {
+                "template": "page",
+                "type": "template",
+                "name": "page",
+                "profiles": [
+                    {
+                        "template": "page",
+                        "type": "block",
+                        "name": "t",
+                        "profiles": [
+                            {
+                                "template": "traits",
+                                "type": "block",
+                                "name": "t",
+                                "profiles": []
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "root_left": true
+    },
+    {
+        "name": "internal_name",
+        "templates": {
+            "page": "{% block __internal_x %}i{% endblock %}{% macro __internal_m() %}m{% endmacro %}{{ _self.__internal_m() }}"
+        },
+        "autoescape": "html",
+        "render": [
+            "page"
+        ],
+        "outputs": [
+            "im"
+        ],
+        "profiles": [
+            {
+                "template": "page",
+                "type": "template",
+                "name": "page",
+                "profiles": [
+                    {
+                        "template": "page",
+                        "type": "block",
+                        "name": "INTERNAL",
+                        "profiles": []
+                    },
+                    {
+                        "template": "page",
+                        "type": "macro",
+                        "name": "INTERNAL",
+                        "profiles": []
+                    }
+                ]
+            }
+        ],
+        "root_left": true
+    },
+    {
+        "name": "two_renders",
+        "templates": {
+            "one": "{% block a %}1{% endblock %}",
+            "two": "{% include \"one\" %}2"
+        },
+        "autoescape": "html",
+        "render": [
+            "one",
+            "two"
+        ],
+        "outputs": [
+            "1",
+            "12"
+        ],
+        "profiles": [
+            {
+                "template": "one",
+                "type": "template",
+                "name": "one",
+                "profiles": [
+                    {
+                        "template": "one",
+                        "type": "block",
+                        "name": "a",
+                        "profiles": []
+                    }
+                ]
+            },
+            {
+                "template": "two",
+                "type": "template",
+                "name": "two",
+                "profiles": [
+                    {
+                        "template": "one",
+                        "type": "template",
+                        "name": "one",
+                        "profiles": [
+                            {
+                                "template": "one",
+                                "type": "block",
+                                "name": "a",
+                                "profiles": []
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "root_left": true
+    }
+]
