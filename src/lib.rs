@@ -23,6 +23,7 @@ pub mod macro_namespace;
 pub mod markup;
 pub mod node;
 pub mod node_visitor;
+pub mod object;
 pub mod parser;
 pub mod runtime;
 pub mod runtime_loader;

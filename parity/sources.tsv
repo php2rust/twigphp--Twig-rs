@@ -287,6 +287,7 @@ src/node_visitor/optimizer.rs	twig/twig	src/NodeVisitor/OptimizerNodeVisitor.php
 src/node_visitor/safe_analysis.rs	twig/twig	src/NodeVisitor/SafeAnalysisNodeVisitor.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/node_visitor/sandbox.rs	twig/twig	src/NodeVisitor/SandboxNodeVisitor.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/node_visitor/sandbox.rs	twig/twig	src/Node/CoercesChildrenToStringInterface.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
+src/object/environment.rs	twig/twig	src/Environment.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/parser.rs	twig/twig	src/Parser.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/runtime/core.rs	twig/twig	src/Extension/CoreExtension.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/runtime/debug.rs	twig/twig	src/Extension/DebugExtension.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef

@@ -15,6 +15,7 @@ mod block_chain_test;
 mod block_token_parser_test;
 mod call_macro_test;
 mod core_test;
+mod environment_object_test;
 mod environment_test;
 mod error_test;
 mod escaper_node_visitor_test;
