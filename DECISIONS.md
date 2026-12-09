@@ -189,8 +189,11 @@ Ledger conventions:
   that charset.
 - **Consequences:**
   - `CoreTest::testRandomFunctionOnNonUTF8String` and
-    `CoreTest::testReverseFilterOnNonUTF8String` (ISO-8859-1) stay
-    `pending`, noted with this decision.
+    `CoreTest::testReverseFilterOnNonUTF8String` (ISO-8859-1) stayed
+    `pending` until 9 December 2026. Then Daniel asked for every pending
+    test to be finished: `random`, `reverse` and `shuffle` now call
+    `convertEncoding()` (php2rust-iconv) as upstream does, so these two
+    tests are ported. The `mbstring` part (escaper, `length`) stays UTF-8.
   - The README lists the difference.
 - **Other options for a future refactor:**
   - **`encoding_rs`:** Fast, maintained, and the WHATWG set of

@@ -342,11 +342,18 @@ fn assert_same(expected: &Value, actual: &Value, case: &str) {
 /// Calls a core extension helper with a `Call` of a loaded template of
 /// the `node_compile` set, in UTF-8.
 fn call(f: fn(&Call<'_>, Vec<Value>) -> R, args: Vec<Value>) -> R {
+    call_in(b"UTF-8", f, args)
+}
+
+/// [`call`] with an environment in `charset` (the `$charset` argument of
+/// the `CoreExtension` helpers).
+fn call_in(charset: &[u8], f: fn(&Call<'_>, Vec<Value>) -> R, args: Vec<Value>) -> R {
     let set = sets()
         .into_iter()
         .find(|s| s["name"] == "node_compile")
         .expect("the node_compile set");
     let env = findings_environment(&set);
+    env.set_charset(charset);
     let template = env
         .load(b"ModuleTest/layout")
         .and_then(|t| t.unwrap_template(&env))
@@ -506,6 +513,50 @@ fn testRandomFunctionReturnsAsIs() {
 fn testRandomFunctionOfEmptyArrayThrowsException() {
     let error = call(core::random, vec![Value::Array(PhpArray::new())]).expect_err("an error");
     assert_eq!(error.kind(), ErrorKind::Runtime, "{error}");
+}
+
+/// `iconv($from, $to, $string)`.
+fn iconv(from: &str, to: &str, string: &[u8]) -> Vec<u8> {
+    php_iconv::iconv(from, to, string).expect("a conversion")
+}
+
+#[test]
+fn testRandomFunctionOnNonUTF8String() {
+    let text = iconv("UTF-8", "ISO-8859-1", "Äé".as_bytes());
+    for _ in 0..30 {
+        let rand = call_in(
+            b"ISO-8859-1",
+            core::random,
+            vec![Value::String(PhpString::from(text.clone()))],
+        )
+        .expect("a character");
+        let Value::String(rand) = rand else {
+            panic!("a string, got {rand:?}");
+        };
+        let rand = iconv("ISO-8859-1", "UTF-8", rand.as_bytes());
+        assert!(
+            ["Ä".as_bytes(), "é".as_bytes()].contains(&rand.as_slice()),
+            "{rand:?}"
+        );
+    }
+}
+
+#[test]
+fn testReverseFilterOnNonUTF8String() {
+    let input = iconv("UTF-8", "ISO-8859-1", "Äé".as_bytes());
+    let output = call_in(
+        b"ISO-8859-1",
+        core::reverse,
+        vec![Value::String(PhpString::from(input))],
+    )
+    .expect("a string");
+    let Value::String(output) = output else {
+        panic!("a string, got {output:?}");
+    };
+    assert_eq!(
+        iconv("ISO-8859-1", "UTF-8", output.as_bytes()),
+        "éÄ".as_bytes()
+    );
 }
 
 fn letters() -> PhpArray {
