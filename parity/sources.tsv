@@ -454,10 +454,10 @@ tests/node_test.rs	twig/twig	tests/Node/NodeTest.php	8c737079b726af72ff8ef3c595b
 tests/optimizer_test.rs	twig/twig	tests/NodeVisitor/OptimizerTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 tests/parser_test.rs	twig/twig	tests/ParserTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 tests/profile_test.rs	twig/twig	tests/Profiler/ProfileTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
-tests/profiler_dumper_test.rs	twig/twig	tests/Profiler/Dumper/ProfilerTestCase.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
-tests/profiler_dumper_test.rs	twig/twig	tests/Profiler/Dumper/TextTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
-tests/profiler_dumper_test.rs	twig/twig	tests/Profiler/Dumper/HtmlTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
-tests/profiler_dumper_test.rs	twig/twig	tests/Profiler/Dumper/BlackfireTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
+tests/profiler/blackfire_test.rs	twig/twig	tests/Profiler/Dumper/BlackfireTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
+tests/profiler/html_test.rs	twig/twig	tests/Profiler/Dumper/HtmlTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
+tests/profiler/mod.rs	twig/twig	tests/Profiler/Dumper/ProfilerTestCase.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
+tests/profiler/text_test.rs	twig/twig	tests/Profiler/Dumper/TextTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 tests/safe_analysis_test.rs	twig/twig	tests/NodeVisitor/SafeAnalysisTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 tests/sandbox_visitor_test.rs	twig/twig	tests/NodeVisitor/SandboxTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 tests/source_test.rs	twig/twig	tests/SourceTest.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
