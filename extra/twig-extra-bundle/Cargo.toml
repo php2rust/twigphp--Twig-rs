@@ -18,6 +18,8 @@ name = "twig_extra_bundle"
 
 [dependencies]
 twig = { package = "php2rust-twig", path = "../.." }
+# league/commonmark's CommonMarkConverter, for LeagueCommonMarkConverterFactory.
+twig-markdown-extra = { package = "php2rust-twig-markdown-extra", path = "../markdown-extra" }
 php-value = { workspace = true }
 symfony-config = { workspace = true }
 symfony-dependency-injection = { workspace = true }
