@@ -3,8 +3,9 @@
 //! name the package to install when a template uses one of their filters,
 //! functions or tags, and the DI extension that loads the enabled
 //! packages' services into a symfony-rs container
-//! ([`dependency_injection`]), with its compiler passes, and the bundle
-//! ([`TwigExtraBundle`]) that adds them.
+//! ([`dependency_injection`]), with its compiler passes, the bundle
+//! ([`TwigExtraBundle`]) that adds them, and the factory of league's
+//! Markdown converter ([`LeagueCommonMarkConverterFactory`]).
 //!
 //! ```
 //! use twig::{Environment, Source};
@@ -33,9 +34,13 @@
 
 pub mod dependency_injection;
 mod extensions;
+mod league_common_mark_converter_factory;
 mod missing_extension_suggestor;
 mod twig_extra_bundle;
 
 pub use extensions::{CatalogEntry, Extensions};
+pub use league_common_mark_converter_factory::{
+    LEAGUE_COMMON_MARK_CONVERTER_FACTORY, LeagueCommonMarkConverterFactory,
+};
 pub use missing_extension_suggestor::MissingExtensionSuggestor;
 pub use twig_extra_bundle::TwigExtraBundle;

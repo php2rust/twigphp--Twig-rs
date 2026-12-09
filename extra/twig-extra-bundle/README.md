@@ -17,6 +17,7 @@ endorsed by Twig or Symfony.
 | `MissingExtensionSuggestorPass`: with `kernel.debug` set, the `twig` definition calls `registerUndefinedFilterCallback`, `registerUndefinedFunctionCallback` and `registerUndefinedTokenParserCallback` with `[twig.missing_extension_suggestor, suggest…]` | `DependencyInjection/Compiler/MissingExtensionSuggestorPass.php` | 6 containers (debug on, off, as a string; no `twig`, `twig` an alias; no parameter) processed, recorded from PHP (`tests/data/extra_bundle_passes.json`, `oracle/recorders/twig_extra_bundle_passes.php`, `scripts/record.sh twig-extra-bundle-passes`): all equal |
 | `TwigCachePoolPass`: when `.twig.cache.inner`'s class, found through its parents (definitions or aliases), is a `TagAwareAdapterInterface`, `twig.cache` becomes an alias of it; `is_a()` asks the container's class registry | `DependencyInjection/Compiler/TwigCachePoolPass.php` | 15 containers (no services, tag-aware or not, by class or parent chain, parent missing, no class, unknown or parameter class) processed, recorded from PHP: all equal |
 | The service definitions of `Resources/config/*.php` (cache, cssinliner, html, inky, intl, markdown, markdown_league, string, suggestor), as Rust ports registered on the `PhpFileLoader` | `Resources/config/*.php` | the same scenarios |
+| `LeagueCommonMarkConverterFactory`: `new CommonMarkConverter($config)` with each tagged extension added, by class; the converter is twig/markdown-extra's `league::CommonMarkConverter` (league's defaults and `StrikethroughExtension`, recorded from league) | `LeagueCommonMarkConverterFactory.php` | Rust tests: IntegrationTest's Kernel's `StrikethroughExtension` gives the `<h1>Hello <del>World</del></h1>` IntegrationTest asserts, through `LeagueMarkdown` and `MarkdownRuntime` |
 | `TwigExtraBundle`: `build()` adds `MissingExtensionSuggestorPass` and `TwigCachePoolPass` (priority 64), both before optimization; its container extension is `TwigExtraExtension` | `TwigExtraBundle.php` | TwigCachePoolPassTest (2 of 2): upstream's micro kernel with FrameworkBundle, TwigBundle and this bundle, booted on symfony-rs's kernel, gives upstream's `twig.cache` (a `TagAwareAdapter` over a `FilesystemAdapter`, or the `RedisTagAwareAdapter` itself), and the same pools as PHP's container (`tests/data/cache_kernel.json`, `oracle/recorders/twig_extra_bundle_kernel.php`, `scripts/record.sh twig-extra-bundle-kernel`, which also records the kernel's class metadata) |
 
 ExtensionsTest checks the catalog against the five extra packages this
@@ -39,8 +40,9 @@ upstream skips a package that is not installed.
 
 ## Not ported
 
-`LeagueCommonMarkConverterFactory` and IntegrationTest, which renders
-CommonMark through a booted kernel. Their rows are `pending` in
-`parity/twig/extra-bundle.tsv` and `parity/classes/twig/extra-bundle.tsv`.
+IntegrationTest, which renders a template through the `twig` service of
+a booted kernel: that needs Twig's `Environment` as a container service,
+TwigBundle's `EnvironmentConfigurator` and symfony/twig-bridge's
+extensions. Its row is `pending` in `parity/twig/extra-bundle.tsv`.
 Without the container, register the suggestor's callbacks on the
 environment yourself (the crate docs show how).

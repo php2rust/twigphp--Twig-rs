@@ -7,6 +7,7 @@
 #   scripts/record.sh twig-integration         tests/integration/tests/data/integration.json (the integration fixtures run by real Twig)
 #   scripts/record.sh twig-callable-parameters tests/data/callable_parameters.json (the sandbox's view of the core callables' parameters)
 #   scripts/record.sh twig-findings            tests/integration/tests/data/findings.json (Twig's behavior in the scenarios of the PLAN.md findings)
+#   scripts/record.sh twig-league-commonmark   extra/markdown-extra/tests/data/league_commonmark.json (league/commonmark's CommonMarkConverter, with and without StrikethroughExtension; the php-demo service)
 #   scripts/record.sh twig-markdown-extra      extra/markdown-extra/tests/data/markdown_extra.json (league/html-to-markdown's HtmlConverterTest, MarkdownExtension::htmlToMarkdown() and the markdown-extra fixtures)
 #   scripts/record.sh twig-html-extra          extra/html-extra/tests/data/html_extra.json (the html-extra test providers, edge-case templates and fixtures)
 #   scripts/record.sh twig-intl-extra          extra/intl-extra/tests/data/intl_extra.json (edge-case templates of the date filters and the intl-extra fixtures, on ICU 78.3)
@@ -66,6 +67,7 @@ twig_integration() { record "$integration/integration.json" twig_integration.php
 twig_callable_parameters() { record "$twig/callable_parameters.json" twig_callable_parameters.php; }
 twig_findings() { record "$integration/findings.json" twig_findings.php; }
 twig_markdown_extra() { record extra/markdown-extra/tests/data/markdown_extra.json twig_markdown_extra.php; }
+twig_league_commonmark() { service=php-demo record extra/markdown-extra/tests/data/league_commonmark.json twig_league_commonmark.php; }
 twig_html_extra() { record extra/html-extra/tests/data/html_extra.json twig_html_extra.php; }
 twig_intl_extra() { docker compose -f oracle/compose.yaml build php-icu78 >&2 && service=php-icu78 record extra/intl-extra/tests/data/intl_extra.json twig_intl_extra.php; }
 twig_string_extra() { record extra/string-extra/tests/data/string_extra.json twig_string_extra.php; }
@@ -101,6 +103,7 @@ case "${1:-}" in
     twig-callable-parameters) twig_callable_parameters ;;
     twig-findings) twig_findings ;;
     twig-markdown-extra) twig_markdown_extra ;;
+    twig-league-commonmark) twig_league_commonmark ;;
     twig-html-extra) twig_html_extra ;;
     twig-intl-extra) twig_intl_extra ;;
     twig-string-extra) twig_string_extra ;;
@@ -115,6 +118,6 @@ case "${1:-}" in
     intl-date) intl_date ;;
     intl-number) intl_number ;;
     intl-getters) intl_getters ;;
-    all) twig_lexer; twig_parser; twig_integration; twig_callable_parameters; twig_findings; twig_markdown_extra; twig_html_extra; twig_string_extra; twig_extra_bundle; twig_extra_bundle_di; twig_extra_bundle_passes; twig_extra_bundle_kernel; twig_intl_extra; twig_inky_extra; twig_cache_extra; twig_cssinliner_extra; php_iconv; intl_date; intl_number; intl_getters ;;
-    *) echo "usage: scripts/record.sh twig-lexer|twig-parser|twig-integration|twig-callable-parameters|twig-findings|twig-markdown-extra|twig-html-extra|twig-string-extra|twig-extra-bundle|twig-intl-extra|twig-inky-extra|twig-cache-extra|twig-cssinliner-extra|iconv|intl-date|intl-number|intl-getters|all" >&2; exit 2 ;;
+    all) twig_lexer; twig_parser; twig_integration; twig_callable_parameters; twig_findings; twig_markdown_extra; twig_league_commonmark; twig_html_extra; twig_string_extra; twig_extra_bundle; twig_extra_bundle_di; twig_extra_bundle_passes; twig_extra_bundle_kernel; twig_intl_extra; twig_inky_extra; twig_cache_extra; twig_cssinliner_extra; php_iconv; intl_date; intl_number; intl_getters ;;
+    *) echo "usage: scripts/record.sh twig-lexer|twig-parser|twig-integration|twig-callable-parameters|twig-findings|twig-markdown-extra|twig-league-commonmark|twig-html-extra|twig-string-extra|twig-extra-bundle|twig-intl-extra|twig-inky-extra|twig-cache-extra|twig-cssinliner-extra|iconv|intl-date|intl-number|intl-getters|all" >&2; exit 2 ;;
 esac

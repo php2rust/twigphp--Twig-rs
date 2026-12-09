@@ -17,11 +17,11 @@ use std::str;
 
 use php_value::serialize::serialize;
 use php_value::{PhpArray, PhpString, Value};
-use pulldown_cmark::{Options, Parser, html};
 use twig::Error;
 use twig::runtime::{Call, R, to_php_string};
 
 use crate::HtmlConverter;
+use crate::league::CommonMarkConverter;
 
 /// The class of [`MarkdownRuntime`], for the runtime loaders.
 pub const RUNTIME_CLASS: &str = "Twig\\Extra\\Markdown\\MarkdownRuntime";
@@ -36,30 +36,32 @@ pub trait MarkdownInterface {
     fn convert(&self, body: &[u8]) -> Result<Vec<u8>, Error>;
 }
 
-/// `LeagueMarkdown`: `CommonMark` (`CommonMarkConverter` with its default
-/// options).
+/// `LeagueMarkdown`: league/commonmark's converter ([`CommonMarkConverter`],
+/// by default with no option and no extension).
 #[derive(Debug, Clone, Copy, Default)]
-pub struct LeagueMarkdown;
+pub struct LeagueMarkdown {
+    converter: CommonMarkConverter,
+}
 
 impl LeagueMarkdown {
     /// `new LeagueMarkdown()`.
     #[must_use]
     pub const fn new() -> Self {
-        Self
+        Self {
+            converter: CommonMarkConverter::DEFAULT,
+        }
+    }
+
+    /// `new LeagueMarkdown($converter)`.
+    #[must_use]
+    pub const fn with_converter(converter: CommonMarkConverter) -> Self {
+        Self { converter }
     }
 }
 
 impl MarkdownInterface for LeagueMarkdown {
     fn convert(&self, body: &[u8]) -> Result<Vec<u8>, Error> {
-        let Ok(text) = str::from_utf8(body) else {
-            return Err(Error::exception(
-                "League\\CommonMark\\Exception\\UnexpectedEncodingException",
-                "Unexpected encoding - UTF-8 or ASCII was expected",
-            ));
-        };
-        let mut out = String::with_capacity(text.len() + text.len() / 4);
-        html::push_html(&mut out, Parser::new_ext(text, Options::empty()));
-        Ok(out.into_bytes())
+        self.converter.convert(body)
     }
 }
 
@@ -75,7 +77,7 @@ impl DefaultMarkdown {
     #[must_use]
     pub const fn new() -> Self {
         Self {
-            converter: LeagueMarkdown,
+            converter: LeagueMarkdown::new(),
         }
     }
 }
