@@ -286,6 +286,17 @@ const FILESYSTEM_SETS: &[(&str, &[(&str, &[&str])], bool, bool, &[(&str, &str)])
     // the two files the test writes
     ("loader_change_a", &[], false, false, &[("index.twig", "a")]),
     ("loader_change_b", &[], false, false, &[("index.twig", "b")]),
+    // environment_object_test.rs: the file the test writes
+    (
+        "environment_object",
+        &[],
+        true,
+        true,
+        &[(
+            "index.twig",
+            "{{ app }}: {{ name|upper }} {{ 1234.567|number_format }} {{ 86400|date }}",
+        )],
+    ),
 ];
 
 /// Compiles [`FILESYSTEM_SETS`] into `filesystem_sets.rs`, as the static
