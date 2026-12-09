@@ -51,7 +51,7 @@ weaker than it looks, **A** API or compatibility boundary.
 | T031 | A | No filesystem/chain loader, cache contracts, freshness or runtime source mutation | Cache, loader and profile test review | fixed (PRs #62-#64): loaders ported, compiled templates found through them; cache n/a |
 | T032 | A | No runtime loader (factory/container), no attribute-based extension discovery, no `StagingExtension` rules | Initial unmapped source review | decided (DECISIONS.md): metadata at conversion time; Phase 6. Runtime loaders done (factory PR #34, container PR #65); `AttributeExtension` over converter metadata (PR #66). `StagingExtension` rules remain until needed |
 | T033 | A | No `render_sandboxed` / sandbox bridge / output-strategy safety | Initial unmapped source review | fixed in PR #34 |
-| T034 | A | No profiler | Initial unmapped source review | decided (DECISIONS.md): with the web profiler |
+| T034 | A | No profiler | Initial unmapped source review | done (DECISIONS.md): ported 2026-12-09 for twig-bridge |
 | T035 | A | `template_from_string` / `createTemplate` only for strings known at build time | Mapped source comparison | decided (DECISIONS.md): build-time only |
 | T036 | A | Non-UTF-8 charsets not converted (escaper, `mb_strlen`, random/reverse) | Escaper runtime test review | decided (DECISIONS.md): UTF-8 until needed |
 | T037 | A | Closed enums for nodes, parsers, tokens and callables: no custom subclasses, reflection or legacy facades | Expression parser registry source review | decided (DECISIONS.md): excluded |
@@ -124,7 +124,7 @@ consequences and the other options for a future refactor.
 | T031 filesystem loader and cache | Support a build-time resolver with the same path-confinement and missing-template rules; exclude PHP bytecode cache | decided |
 | T036 non-UTF-8 charsets | Support through an existing encoding crate (for example `encoding_rs`) if an application needs it; else exclude | decided |
 | T019 streaming/flush | Support a streaming render API if Symfony's HTTP layer needs it | decided |
-| T034 profiler | Port when the Symfony web profiler is ported | decided |
+| T034 profiler | Port when the Symfony web profiler is ported; ported early for twig-bridge (2026-12-09) | done |
 
 ### Phase 4: core template execution
 
