@@ -38,6 +38,7 @@ use symfony_finder::fs::realpath;
 use symfony_framework_bundle::FrameworkBundle;
 use symfony_framework_bundle::cache_warmer::register_classes as framework_warmer_classes;
 use symfony_framework_bundle::kernel::{MicroAppKernel, MicroKernel, MicroKernelSubclass};
+use symfony_framework_bundle::secrets::register_classes as secrets_classes;
 use symfony_http_kernel::cache_warmer::register_classes as http_kernel_warmer_classes;
 use symfony_http_kernel::kernel::Kernel;
 use symfony_twig_bundle::{TwigBundle, register_classes as twig_bundle_classes};
@@ -68,6 +69,7 @@ fn classes(root: &str) -> ClassRegistry {
     service_locator_classes(&mut registry);
     http_kernel_warmer_classes(&mut registry);
     framework_warmer_classes(&mut registry);
+    secrets_classes(&mut registry);
     twig_bundle_classes(&mut registry);
     registry
 }
