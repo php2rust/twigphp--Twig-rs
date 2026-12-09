@@ -167,5 +167,75 @@
    "index": "<frame:card>",
    "card": "c"
   }
+ },
+ {
+  "name": "backtrace_plain",
+  "templates": {
+   "index": "[{{ backtrace() }}]"
+  }
+ },
+ {
+  "name": "backtrace_extends",
+  "templates": {
+   "index": "{% extends 'base' %}{% block b %}[{{ backtrace() }}]{% endblock %}",
+   "base": "<{% block b %}{% endblock %}>"
+  }
+ },
+ {
+  "name": "backtrace_parent",
+  "templates": {
+   "index": "{% extends 'base' %}{% block b %}{{ parent() }}{% endblock %}",
+   "base": "<{% block b %}[{{ backtrace() }}]{% endblock %}>"
+  }
+ },
+ {
+  "name": "backtrace_embed",
+  "templates": {
+   "index": "{% embed 'e' %}{% block b %}[{{ backtrace() }}]{% endblock %}{% endembed %}",
+   "e": "<{% block b %}{% endblock %}>"
+  }
+ },
+ {
+  "name": "backtrace_include",
+  "templates": {
+   "index": "{% include 'p' %}{{ include('p') }}",
+   "p": "[{{ backtrace() }}]"
+  }
+ },
+ {
+  "name": "backtrace_macro",
+  "templates": {
+   "index": "{% import 'm' as m %}{{ m.f() }}{{ _self.g() }}{% macro g() %}<{{ backtrace() }}>{% endmacro %}",
+   "m": "{% macro f() %}[{{ backtrace() }}]{% endmacro %}"
+  }
+ },
+ {
+  "name": "backtrace_block_function",
+  "templates": {
+   "index": "{% block a %}[{{ backtrace() }}]{% endblock %}{{ block('a') }}{{ block('c', 'other') }}",
+   "other": "{% block c %}<{{ backtrace() }}>{% endblock %}"
+  }
+ },
+ {
+  "name": "backtrace_use",
+  "templates": {
+   "index": "{% use 't' %}{{ block('a') }}{% block d %}{{ parent() }}{% endblock %}",
+   "t": "{% block a %}[{{ backtrace() }}]{% endblock %}{% block d %}<{{ backtrace() }}>{% endblock %}"
+  }
+ },
+ {
+  "name": "backtrace_frame",
+  "templates": {
+   "index": "{% frame 'f' %}{% block body %}[{{ backtrace() }}]{{ block('outer__x') }}{% endblock %}{% endframe %}{% block x %}<{{ backtrace() }}>{% endblock %}",
+   "f": "({% block body %}{% endblock %})"
+  }
+ },
+ {
+  "name": "backtrace_nested_frames",
+  "templates": {
+   "index": "{% frame 'f' %}{% block body %}{% frame 'g' %}{% block inner %}[{{ backtrace() }}]{% endblock %}{% endframe %}{% endblock %}{% endframe %}",
+   "f": "({% block body %}{% endblock %})",
+   "g": "{% extends 'f' %}{% block body %}{{ block('inner') }}{% endblock %}"
+  }
  }
 ]

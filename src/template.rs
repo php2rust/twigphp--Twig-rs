@@ -10,6 +10,12 @@
 //! error from the backtrace; compiled functions give the line of the last
 //! debug info they passed instead ([`Error::guess_line`]).
 //!
+//! PHP's call stack holds the `Template` objects whose methods run
+//! (`debug_backtrace()` gives them, and ux-twig-component's `BlockStack`
+//! reads them). Rust's call stack holds no objects, so the methods that
+//! run template code put their template on a call stack of their own
+//! while they run: [`backtrace`] gives it.
+//!
 //! Not ported: `use_yield` (output is always collected), `loadTemplate()`
 //! (deprecated).
 //!
@@ -33,6 +39,47 @@ use crate::macro_namespace::MacroNamespace;
 use crate::runtime::core;
 use crate::source::Source;
 use crate::twig_macro::TwigMacro;
+
+thread_local! {
+    /// The templates whose methods run, outermost first.
+    static CALL_STACK: RefCell<Vec<Rc<Template>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The `Template` objects on the call stack, innermost first.
+///
+/// PHP's `debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT)` lists them: the
+/// template of each `yield()` / `display()`, `yieldBlock()`,
+/// `yieldParentBlock()`, `block_<name>()` and `macro_<name>()` that runs.
+///
+/// PHP lists one frame for each method call, so a template is often
+/// there two or more times in a row (`yield()`, then `doDisplay()`); here
+/// it is there once for each of the methods above. The order of the
+/// templates is the same.
+#[must_use]
+pub fn backtrace() -> Vec<Rc<Template>> {
+    CALL_STACK.with_borrow(|stack| stack.iter().rev().cloned().collect())
+}
+
+/// A template on [`backtrace`] while one of its methods runs: it leaves
+/// the call stack when the frame is dropped.
+#[must_use]
+pub(crate) struct Frame(());
+
+impl Frame {
+    /// Puts `template` on the call stack.
+    pub(crate) fn enter(template: Rc<Template>) -> Self {
+        CALL_STACK.with_borrow_mut(|stack| stack.push(template));
+        Self(())
+    }
+}
+
+impl Drop for Frame {
+    fn drop(&mut self) {
+        CALL_STACK.with_borrow_mut(|stack| {
+            stack.pop();
+        });
+    }
+}
 
 /// A template context: PHP's `array $context`.
 pub type Context = PhpArray;
@@ -505,6 +552,7 @@ impl Template {
         context.union(&env.globals());
         let blocks = self.blocks.borrow().merge(blocks);
         let this = self.rc();
+        let _frame = Frame::enter(Rc::clone(&this));
         self.compiled
             .ensure_security_checked(&this, env)
             .and_then(|()| self.compiled.do_display(&this, env, context, &blocks, out))
@@ -527,6 +575,7 @@ impl Template {
         template_context: Option<&Self>,
         out: &mut Vec<u8>,
     ) -> Result<(), Error> {
+        let _frame = Frame::enter(self.rc());
         let own = self.blocks.borrow().get(name).cloned();
         let (block, blocks) = if use_blocks && let Some(block) = blocks.get(name) {
             (Some(block.clone()), blocks.clone())
@@ -538,6 +587,7 @@ impl Template {
         };
         if let Some(block) = block {
             let template = &block.template;
+            let _block_frame = Frame::enter(Rc::clone(template));
             return template
                 .compiled
                 .ensure_security_checked(template, env)
@@ -610,6 +660,7 @@ impl Template {
         blocks: &Blocks,
         out: &mut Vec<u8>,
     ) -> Result<(), Error> {
+        let _frame = Frame::enter(self.rc());
         let trait_block = self.traits.borrow().get(name).cloned();
         if let Some(block) = trait_block {
             let alias = self

@@ -2,7 +2,9 @@
 //! needs.
 //!
 //! Tags whose statement nodes the extension compiles, an embedded
-//! template with an index of its own, and a `Lexer` subclass. The same
+//! template with an index of its own, a `Lexer` subclass, and a
+//! function that reads the templates on the call stack
+//! ([`crate::extension_api::backtrace`]). The same
 //! extension in PHP is in `oracle/recorders/twig_extension_api.php`,
 //! which records `tests/data/extension_api.json` from the sets of
 //! `tests/data/extension_api_templates.json`; `tests/extension_api_test.rs`
@@ -23,7 +25,7 @@ use twig::parser::{EndTest, Parser};
 use twig::token::{Token, TokenType};
 use twig::token_parser::{TokenParser, line_of};
 use twig::token_stream::TokenStream;
-use twig::{Attr, Error, Key, Node, Source};
+use twig::{Attr, Error, Key, Node, Source, TwigCallable};
 
 /// The extension's PHP class.
 pub const EXTENSION: &str = "ExtensionApiExtension";
@@ -44,6 +46,13 @@ impl Extension for ExtensionApiExtension {
             Rc::new(ShoutTokenParser),
             Rc::new(DefaultsTokenParser),
             self.frame.clone(),
+        ]
+    }
+
+    fn functions(&self) -> Vec<TwigCallable> {
+        vec![
+            TwigCallable::function("backtrace", Some("{closure}"))
+                .rust("::twig_integration::extension_api::backtrace", Vec::new()),
         ]
     }
 

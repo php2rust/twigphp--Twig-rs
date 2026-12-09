@@ -21,6 +21,11 @@
 // - FrameLexer: a Lexer subclass (as ux-twig-component's ComponentLexer)
 //   that rewrites `<frame:name>`, `<frame:name />` and `</frame>` before
 //   Lexer::tokenize(); a set with "lexer" uses it (setLexer()).
+// - `backtrace()`: the Template objects of debug_backtrace(), innermost
+//   first, as "name#index" (index: the `N` of the class name
+//   `__TwigTemplate_<hash>___N`, 0 without one, as ux-twig-component's
+//   BlockStack reads it), each frame once where PHP lists the same
+//   template two or more times in a row.
 
 require '/work/upstream/symfony/deprecation-contracts/function.php';
 spl_autoload_register(function (string $class): void {
@@ -43,9 +48,11 @@ use Twig\Loader\ArrayLoader;
 use Twig\Node\Node;
 use Twig\Node\NodeOutputInterface;
 use Twig\Source;
+use Twig\Template;
 use Twig\Token;
 use Twig\TokenParser\AbstractTokenParser;
 use Twig\TokenStream;
+use Twig\TwigFunction;
 
 #[YieldReady]
 final class ShoutNode extends Node implements NodeOutputInterface
@@ -256,6 +263,26 @@ final class ExtensionApiExtension extends AbstractExtension
     public function getTokenParsers(): array
     {
         return [new ShoutTokenParser(), new DefaultsTokenParser(), new FrameTokenParser()];
+    }
+
+    public function getFunctions(): array
+    {
+        return [new TwigFunction('backtrace', static function (): string {
+            $frames = [];
+            foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS | \DEBUG_BACKTRACE_PROVIDE_OBJECT) as $trace) {
+                if (!isset($trace['object']) || !$trace['object'] instanceof Template) {
+                    continue;
+                }
+                $class = $trace['object']::class;
+                $index = str_contains($class, '___') ? (int) substr($class, strrpos($class, '___') + 3) : 0;
+                $frame = $trace['object']->getTemplateName().'#'.$index;
+                if ([] === $frames || $frames[array_key_last($frames)] !== $frame) {
+                    $frames[] = $frame;
+                }
+            }
+
+            return implode(' ', $frames);
+        })];
     }
 }
 

@@ -22,7 +22,7 @@ use symfony_deprecation_contracts::trigger_deprecation;
 use crate::environment::Environment;
 use crate::error::Error;
 use crate::source::Source;
-use crate::template::Template;
+use crate::template::{Frame, Template};
 
 /// A compiled macro body: the template, the environment, one slot per
 /// declared argument (`None` when the call does not give it), and the
@@ -183,6 +183,8 @@ impl TwigMacro {
         env: &Environment,
         arguments: &PhpArray,
     ) -> Result<Value, Error> {
+        // `macro_<name>()` runs on the template that defines the macro
+        let _frame = Frame::enter(Rc::clone(template));
         let mut slots: Vec<Option<Value>> = vec![None; self.arguments.len()];
         let mut bucket = PhpArray::new();
         let mut position = 0;
