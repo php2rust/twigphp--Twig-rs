@@ -543,6 +543,8 @@
 "tests/Extension/CoreTest.php"	"CoreTest::testRandomFunction"	"tests/integration/tests/core_test.rs::testRandomFunction"	"reviewed"	"Templates and assertions as upstream"
 "tests/Extension/CoreTest.php"	"CoreTest::testRandomFunctionOfEmptyArrayThrowsException"	"tests/integration/tests/core_test.rs::testRandomFunctionOfEmptyArrayThrowsException"	"reviewed"	"Templates and assertions as upstream"
 "tests/Extension/CoreTest.php"	"CoreTest::testRandomFunctionReturnsAsIs"	"tests/integration/tests/core_test.rs::testRandomFunctionReturnsAsIs"	"reviewed"	"Templates and assertions as upstream"
+"tests/Extension/CoreTest.php"	"CoreTest::testRandomFunctionOnNonUTF8String"	"tests/integration/tests/core_test.rs::testRandomFunctionOnNonUTF8String"	"reviewed"	"ISO-8859-1 environment charset; 30 picks checked against Ä and é after iconv, as upstream (T036)"
+"tests/Extension/CoreTest.php"	"CoreTest::testReverseFilterOnNonUTF8String"	"tests/integration/tests/core_test.rs::testReverseFilterOnNonUTF8String"	"reviewed"	"ISO-8859-1 environment charset; reversed string compared after iconv, as upstream (T036)"
 "tests/Extension/CoreTest.php"	"CoreTest::testRandomFunctionWithoutParameter"	"tests/integration/tests/core_test.rs::testRandomFunctionWithoutParameter"	"reviewed"	"Templates and assertions as upstream"
 "tests/Extension/CoreTest.php"	"CoreTest::testSliceFilter"	"tests/integration/tests/core_test.rs::testSliceFilter"	"known_limit"	"The SimpleXMLElement provider case is not ported: there is no SimpleXML object in Rust; the other cases match"
 "tests/Extension/CoreTest.php"	"CoreTest::testTwigFirst"	"tests/integration/tests/core_test.rs::testTwigFirst"	"reviewed"	"Templates and assertions as upstream"

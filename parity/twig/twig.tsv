@@ -193,10 +193,10 @@ tests/Extension/CoreTest.php	CoreTest::testIncludeReturnsMarkupForRenderedConten
 tests/Extension/CoreTest.php	CoreTest::testLastModified	n/a: getLastModified() feeds the template cache freshness check; there is no template cache (T031, DECISIONS.md)	
 tests/Extension/CoreTest.php	CoreTest::testRandomFunction	ported	tests/integration/tests/core_test.rs::testRandomFunction
 tests/Extension/CoreTest.php	CoreTest::testRandomFunctionOfEmptyArrayThrowsException	ported	tests/integration/tests/core_test.rs::testRandomFunctionOfEmptyArrayThrowsException
-tests/Extension/CoreTest.php	CoreTest::testRandomFunctionOnNonUTF8String	pending	
+tests/Extension/CoreTest.php	CoreTest::testRandomFunctionOnNonUTF8String	ported	tests/integration/tests/core_test.rs::testRandomFunctionOnNonUTF8String
 tests/Extension/CoreTest.php	CoreTest::testRandomFunctionReturnsAsIs	ported	tests/integration/tests/core_test.rs::testRandomFunctionReturnsAsIs
 tests/Extension/CoreTest.php	CoreTest::testRandomFunctionWithoutParameter	ported	tests/integration/tests/core_test.rs::testRandomFunctionWithoutParameter
-tests/Extension/CoreTest.php	CoreTest::testReverseFilterOnNonUTF8String	pending	
+tests/Extension/CoreTest.php	CoreTest::testReverseFilterOnNonUTF8String	ported	tests/integration/tests/core_test.rs::testReverseFilterOnNonUTF8String
 tests/Extension/CoreTest.php	CoreTest::testSandboxedInclude	ported	tests/integration/tests/core_test.rs::testSandboxedInclude
 tests/Extension/CoreTest.php	CoreTest::testSandboxedIncludeResultStaysEscapedWhenAssigned	ported	tests/integration/tests/core_test.rs::testSandboxedIncludeResultStaysEscapedWhenAssigned
 tests/Extension/CoreTest.php	CoreTest::testSandboxedIncludeWithPreloadedTemplate	ported	tests/integration/tests/core_test.rs::testSandboxedIncludeWithPreloadedTemplate

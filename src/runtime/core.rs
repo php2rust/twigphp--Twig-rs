@@ -952,20 +952,51 @@ pub fn convert_encoding(_: &Call<'_>, args: Vec<Value>) -> R {
     let string = string_or_empty(&arg(&args, 0))?;
     let to = string_of(&arg(&args, 1))?;
     let from = string_of(&arg(&args, 2))?;
+    Ok(Value::String(PhpString::from(iconv_string(
+        &string, &to, &from,
+    )?)))
+}
+
+/// `CoreExtension::convertEncoding($string, $to, $from)` on a string.
+fn iconv_string(string: &[u8], to: &[u8], from: &[u8]) -> Result<Vec<u8>, Error> {
     match php_iconv::iconv(
-        &String::from_utf8_lossy(&from),
-        &String::from_utf8_lossy(&to),
-        &string,
+        &String::from_utf8_lossy(from),
+        &String::from_utf8_lossy(to),
+        string,
     ) {
-        Ok(out) => Ok(Value::String(PhpString::from(out))),
+        Ok(out) => Ok(out),
         Err(php_iconv::Error::Unsupported(_)) => Err(Error::logic(format!(
             "The \"convert_encoding\" filter from \"{}\" to \"{}\" is not supported.",
-            String::from_utf8_lossy(&from),
-            String::from_utf8_lossy(&to)
+            String::from_utf8_lossy(from),
+            String::from_utf8_lossy(to)
         ))),
         Err(_) => Err(type_error(
             "Twig\\Extension\\CoreExtension::convertEncoding(): Return value must be of type string, false returned",
         )),
+    }
+}
+
+/// The environment's charset when it is not UTF-8 (`'UTF-8' !== $charset`):
+/// `reverse`, `shuffle` and `random` then convert a string to UTF-8 to
+/// split it into characters, and convert the result back.
+fn other_charset(call: &Call<'_>) -> Option<Vec<u8>> {
+    let charset = call.charset();
+    (&*charset != b"UTF-8").then(|| charset.to_vec())
+}
+
+/// The characters of `s` in UTF-8, from the charset `from` when it is set.
+fn utf8_characters(s: &[u8], from: Option<&[u8]>, name: &str) -> Result<Vec<Vec<u8>>, Error> {
+    match from {
+        Some(charset) => mb::split_into_characters(&iconv_string(s, b"UTF-8", charset)?, name),
+        None => mb::split_into_characters(s, name),
+    }
+}
+
+/// A UTF-8 string in the charset `to` when it is set.
+fn from_utf8(s: Vec<u8>, to: Option<&[u8]>) -> Result<Vec<u8>, Error> {
+    match to {
+        Some(charset) => iconv_string(&s, charset, b"UTF-8"),
+        None => Ok(s),
     }
 }
 
@@ -1512,9 +1543,13 @@ pub fn reverse(call: &Call<'_>, args: Vec<Value>) -> R {
         return Ok(Value::Array(reverse_array(a, preserve_keys)));
     }
     let s = string_of(&item)?;
-    let mut chars = mb::split_into_characters(&s, "reverse")?;
+    let charset = other_charset(call);
+    let mut chars = utf8_characters(&s, charset.as_deref(), "reverse")?;
     chars.reverse();
-    Ok(Value::String(PhpString::from(chars.concat())))
+    Ok(Value::String(PhpString::from(from_utf8(
+        chars.concat(),
+        charset.as_deref(),
+    )?)))
 }
 
 fn random_index(len: usize) -> usize {
@@ -1538,9 +1573,13 @@ fn shuffle_vec<T>(items: &mut [T]) {
 pub fn shuffle(call: &Call<'_>, args: Vec<Value>) -> R {
     let item = arg(&args, 0);
     if let Value::String(s) = &item {
-        let mut chars = mb::split_into_characters(s.as_bytes(), "shuffle")?;
+        let charset = other_charset(call);
+        let mut chars = utf8_characters(s.as_bytes(), charset.as_deref(), "shuffle")?;
         shuffle_vec(&mut chars);
-        return Ok(Value::String(PhpString::from(chars.concat())));
+        return Ok(Value::String(PhpString::from(from_utf8(
+            chars.concat(),
+            charset.as_deref(),
+        )?)));
     }
     if is_iterable_value(&item) {
         let mut values: Vec<Value> = array_of(call.env, &item, false)?
@@ -2355,9 +2394,15 @@ pub fn random(call: &Call<'_>, args: Vec<Value>) -> R {
             if s.is_empty() {
                 return Ok(Value::from(""));
             }
-            let chars = mb::split_into_characters(s.as_bytes(), "random")?;
+            let charset = other_charset(call);
+            let chars = utf8_characters(s.as_bytes(), charset.as_deref(), "random")?
+                .into_iter()
+                .map(|c| from_utf8(c, charset.as_deref()))
+                .collect::<Result<Vec<_>, _>>()?;
             let i = random_index(chars.len());
-            Ok(Value::String(PhpString::from(chars[i].clone())))
+            Ok(Value::String(PhpString::from(
+                chars.get(i).cloned().unwrap_or_default(),
+            )))
         }
         other if !is_iterable_value(other) => Ok(other.clone()),
         other => {
