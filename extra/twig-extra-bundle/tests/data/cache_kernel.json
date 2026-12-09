@@ -35718,7 +35718,7 @@
             "constants": []
         },
         {
-            "name": "Symfony\\Component\\DependencyInjection\\Compiler\\CompilerPassInterface@anonymous\u0000/work/oracle/recorders/twig_extra_bundle_kernel.php:157$0",
+            "name": "Symfony\\Component\\DependencyInjection\\Compiler\\CompilerPassInterface@anonymous\u0000/work/oracle/recorders/twig_extra_bundle_kernel.php:89$0",
             "kind": "class",
             "internal": false,
             "file": "/work/oracle/recorders/twig_extra_bundle_kernel.php",
