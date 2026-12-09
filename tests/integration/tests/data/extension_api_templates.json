@@ -1,0 +1,171 @@
+[
+ {
+  "name": "shout",
+  "templates": {
+   "index": "a{% shout %}b{{ x }}{% set y = 'z' %}{% endshout %}{{ y }}"
+  },
+  "context": {
+   "x": "c"
+  }
+ },
+ {
+  "name": "shout_escaped",
+  "autoescape": "html",
+  "templates": {
+   "index": "{% shout %}<i>{{ x }}</i>{% endshout %}"
+  },
+  "context": {
+   "x": "<b>&"
+  }
+ },
+ {
+  "name": "shout_empty",
+  "templates": {
+   "index": "[{% shout %}{% endshout %}]"
+  }
+ },
+ {
+  "name": "shout_in_child_block",
+  "templates": {
+   "index": "{% extends 'base' %}{% block b %}{% shout %}in{% endshout %}{% endblock %}",
+   "base": "<{% block b %}{% endblock %}>"
+  }
+ },
+ {
+  "name": "shout_outside_child_block",
+  "templates": {
+   "index": "{% extends 'base' %}\n{% shout %}out{% endshout %}",
+   "base": "<{% block b %}{% endblock %}>"
+  }
+ },
+ {
+  "name": "shout_unclosed",
+  "templates": {
+   "index": "{% shout %}x"
+  }
+ },
+ {
+  "name": "defaults",
+  "templates": {
+   "index": "{% defaults a = 'A', b = x ~ '!', c %}{{ a }}|{{ b }}|{{ c }}"
+  },
+  "context": {
+   "a": "given",
+   "x": "X",
+   "c": "C"
+  }
+ },
+ {
+  "name": "defaults_missing",
+  "templates": {
+   "index": "\n{% defaults a = 1, b %}{{ a }}{{ b }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "defaults_null_is_defined",
+  "templates": {
+   "index": "{% defaults a = 'A' %}[{{ a }}]"
+  },
+  "context": {
+   "a": null
+  }
+ },
+ {
+  "name": "defaults_outside_child_block",
+  "templates": {
+   "index": "{% extends 'base' %}{% defaults a = 'A' %}",
+   "base": "[{{ a }}]"
+  },
+  "context": {}
+ },
+ {
+  "name": "frame",
+  "templates": {
+   "index": "<{% block content %}C{% endblock %}>{% frame 'card' with {title: 'T'} %}{% block body %}[{{ title }}|{{ block('outer__content') }}|{{ x }}]{% endblock %}{% endframe %}",
+   "card": "<card>{% block body %}default{% endblock %}</card>"
+  },
+  "context": {
+   "x": "ctx"
+  }
+ },
+ {
+  "name": "frame_default_block",
+  "templates": {
+   "index": "{% frame 'card' %}{% endframe %}",
+   "card": "<card>{% block body %}default{% endblock %}</card>"
+  }
+ },
+ {
+  "name": "frame_twice",
+  "templates": {
+   "index": "{% frame 'card' %}{% block body %}1{% endblock %}{% endframe %}\n{% frame 'card' %}{% block body %}2{% endblock %}{% endframe %}",
+   "card": "<{% block body %}{% endblock %}>"
+  }
+ },
+ {
+  "name": "frame_nested",
+  "templates": {
+   "index": "{% frame 'card' %}{% block body %}({% frame 'card' %}{% block body %}inner{% endblock %}{% endframe %}){% endblock %}{% endframe %}",
+   "card": "<{% block body %}{% endblock %}>"
+  }
+ },
+ {
+  "name": "frame_missing_template",
+  "templates": {
+   "index": "\n\n{% frame 'nope' %}{% endframe %}"
+  }
+ },
+ {
+  "name": "frame_outside_child_block",
+  "templates": {
+   "index": "{% extends 'base' %}{% frame 'card' %}{% endframe %}",
+   "base": "B",
+   "card": "<card>"
+  }
+ },
+ {
+  "name": "frame_variables_not_mapping",
+  "templates": {
+   "index": "{% frame 'card' with 3 %}{% endframe %}",
+   "card": "<card>"
+  }
+ },
+ {
+  "name": "lexer",
+  "lexer": true,
+  "templates": {
+   "index": "x<frame:card>{% block body %}{{ title|default('none') }}{% endblock %}</frame>y<frame:card />z",
+   "card": "<card>{% block body %}default{% endblock %}</card>"
+  }
+ },
+ {
+  "name": "lexer_line",
+  "lexer": true,
+  "templates": {
+   "index": "<frame:card\n\n/>\n{{ 1 + }}",
+   "card": "c"
+  }
+ },
+ {
+  "name": "lexer_not_a_tag",
+  "lexer": true,
+  "templates": {
+   "index": "<frame:>|<frame: card>|<frame:a-b/>"
+  }
+ },
+ {
+  "name": "lexer_off",
+  "templates": {
+   "index": "x<frame:card />y"
+  }
+ },
+ {
+  "name": "lexer_unclosed",
+  "lexer": true,
+  "templates": {
+   "index": "<frame:card>",
+   "card": "c"
+  }
+ }
+]

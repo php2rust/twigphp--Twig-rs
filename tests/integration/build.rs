@@ -33,10 +33,12 @@ use twig::extension::string_loader::StringLoaderExtension;
 use twig::loader::{FilesystemLoader, Loader};
 use twig::profiler::Profile;
 use twig::sandbox::SecurityPolicy;
-use twig::{Autoescape, Environment, EnvironmentOptions, Source, compiler};
+use twig::{Autoescape, Environment, EnvironmentOptions, LexerOptions, Source, compiler};
 
 #[path = "src/extension.rs"]
 mod extension;
+#[path = "src/extension_api_extension.rs"]
+mod extension_api_extension;
 #[path = "src/findings_extension.rs"]
 mod findings_extension;
 #[path = "src/legacy_sandbox_extension.rs"]
@@ -182,6 +184,7 @@ fn build() {
     sandbox_sets();
     legacy_sandbox_sets();
     findings_sets();
+    extension_api_sets();
     block_chain_sets();
     profiler_sets();
     filesystem_sets();
@@ -219,6 +222,19 @@ fn findings_sets() {
         "findings_sets",
         "FINDINGS_SETS",
         Kind::Findings,
+    );
+}
+
+/// The template sets of `tests/data/extension_api_templates.json`: a
+/// third-party extension's tags, nodes and lexer, run by
+/// `tests/extension_api_test.rs`.
+fn extension_api_sets() {
+    println!("cargo:rerun-if-changed=src/extension_api_extension.rs");
+    template_sets(
+        "extension_api_templates",
+        "extension_api_sets",
+        "EXTENSION_API_SETS",
+        Kind::ExtensionApi,
     );
 }
 
@@ -371,6 +387,8 @@ enum Kind {
     LegacySandbox,
     /// The PLAN.md finding scenarios.
     Findings,
+    /// The third-party extension of `src/extension_api_extension.rs`.
+    ExtensionApi,
     /// tests/BlockChainTest.php.
     BlockChain,
     /// The `ProfilerExtension` renderings of tests/data/profiler.json.
@@ -393,6 +411,9 @@ fn set_extensions(set: &Json, kind: Kind) -> Vec<Rc<dyn Extension>> {
         ],
         Kind::Sandbox => vec![Rc::new(sandbox_extension::SandboxTestExtension)],
         Kind::Findings => vec![Rc::new(findings_extension::FindingsExtension)],
+        Kind::ExtensionApi => vec![Rc::new(
+            extension_api_extension::ExtensionApiExtension::default(),
+        )],
         Kind::BlockChain => Vec::new(),
         Kind::Profiler => vec![Rc::new(ProfilerExtension::new(Rc::new(Profile::root())))],
     };
@@ -407,7 +428,7 @@ fn set_extensions(set: &Json, kind: Kind) -> Vec<Rc<dyn Extension>> {
     }
     if set["sandbox"].as_bool().unwrap_or(!matches!(
         kind,
-        Kind::Findings | Kind::BlockChain | Kind::Profiler
+        Kind::Findings | Kind::ExtensionApi | Kind::BlockChain | Kind::Profiler
     )) {
         extensions.push(Rc::new(SandboxExtension::new(
             Rc::new(SecurityPolicy::default()),
@@ -448,7 +469,14 @@ fn template_sets(data: &str, out: &str, name: &str, kind: Kind) {
         if let Some(charset) = set["charset"].as_str() {
             options.charset = charset.as_bytes().to_vec();
         }
-        let env = Environment::with_options(extensions, options).unwrap();
+        let mut env = Environment::with_options(extensions, options).unwrap();
+        if set["lexer"].as_bool().unwrap_or(false) {
+            // `$twig->setLexer(new FrameLexer($twig))`
+            let lexer = env
+                .new_lexer(LexerOptions::default())
+                .with_override(Rc::new(extension_api_extension::FrameLexer));
+            env.set_lexer(lexer);
+        }
         if set["undefined_callbacks"].as_bool().unwrap_or(false) {
             legacy_sandbox_extension::register_undefined_callbacks(&env);
         }
