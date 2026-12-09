@@ -165,7 +165,7 @@ fn typed(value: &Value) -> Json {
             }
             let properties = o
                 .downcast_ref::<ArrayIterator>()
-                .map_or_else(|| o.properties(), |i| i.storage().clone());
+                .map_or_else(|| o.properties(), ArrayIterator::storage);
             json!(["o", o.class(), typed(&Value::Array(properties))])
         }
         Value::Resource(_) => json!(["r"]),
