@@ -479,7 +479,7 @@ pub fn test_mapping(call: &Call<'_>, args: Vec<Value>) -> R {
     let mut value = arg(&args, 0);
     if let Value::Object(o) = &value {
         if let Some(a) = o.downcast_ref::<ArrayObject>() {
-            value = Value::Array(a.storage().clone());
+            value = Value::Array(a.storage());
         } else if o.instance_of("Traversable") {
             value = to_array(call.env, &value, true)?;
         }
