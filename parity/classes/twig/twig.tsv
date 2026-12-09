@@ -52,7 +52,7 @@ src/Extension/ExtensionInterface.php	ExtensionInterface	20	ported	src/extension/
 src/Extension/GlobalsInterface.php	GlobalsInterface	5	pending	
 src/Extension/LastModifiedExtensionInterface.php	LastModifiedExtensionInterface	5	pending	
 src/Extension/OptimizerExtension.php	OptimizerExtension	13	ported	src/extension/optimizer.rs
-src/Extension/ProfilerExtension.php	ProfilerExtension	28	pending	
+src/Extension/ProfilerExtension.php	ProfilerExtension	28	ported	src/extension/profiler.rs tests/integration/tests/profiler_test.rs
 src/Extension/RuntimeExtensionInterface.php	RuntimeExtensionInterface	4	pending	
 src/Extension/SandboxBridgeExtension.php	SandboxBridgeExtension	20	ported	src/extension/sandbox_bridge.rs
 src/Extension/SandboxExtension.php	SandboxExtension	84	ported	src/extension/sandbox.rs
@@ -215,14 +215,14 @@ src/NodeVisitor/SandboxNodeVisitor.php	SandboxNodeVisitor	208	ported	src/node_vi
 src/NodeVisitor/YieldNotReadyNodeVisitor.php	YieldNotReadyNodeVisitor	35	n/a: reports node classes without #[YieldReady]; every node class of the port is ready and there are no user node classes	
 src/OperatorPrecedenceChange.php	OperatorPrecedenceChange	13	pending	
 src/Parser.php	Parser	490	ported	src/parser.rs
-src/Profiler/Dumper/BaseDumper.php	BaseDumper	42	pending	
-src/Profiler/Dumper/BlackfireDumper.php	BlackfireDumper	51	pending	
-src/Profiler/Dumper/HtmlDumper.php	HtmlDumper	35	pending	
-src/Profiler/Dumper/TextDumper.php	TextDumper	17	pending	
-src/Profiler/Node/EnterProfileNode.php	EnterProfileNode	25	pending	
-src/Profiler/Node/LeaveProfileNode.php	LeaveProfileNode	19	pending	
-src/Profiler/NodeVisitor/ProfilerNodeVisitor.php	ProfilerNodeVisitor	49	pending	
-src/Profiler/Profile.php	Profile	123	pending	
+src/Profiler/Dumper/BaseDumper.php	BaseDumper	42	ported	src/profiler/dumper.rs
+src/Profiler/Dumper/BlackfireDumper.php	BlackfireDumper	51	ported	src/profiler/dumper.rs
+src/Profiler/Dumper/HtmlDumper.php	HtmlDumper	35	ported	src/profiler/dumper.rs
+src/Profiler/Dumper/TextDumper.php	TextDumper	17	ported	src/profiler/dumper.rs
+src/Profiler/Node/EnterProfileNode.php	EnterProfileNode	25	ported	src/profiler/node_visitor.rs src/runtime/profiler.rs
+src/Profiler/Node/LeaveProfileNode.php	LeaveProfileNode	19	ported	src/profiler/node_visitor.rs src/runtime/profiler.rs
+src/Profiler/NodeVisitor/ProfilerNodeVisitor.php	ProfilerNodeVisitor	49	ported	src/profiler/node_visitor.rs tests/integration/tests/profiler_test.rs
+src/Profiler/Profile.php	Profile	123	ported	src/profiler/profile.rs
 src/Resources/core.php	-	241	pending	
 src/Resources/debug.php	-	7	pending	
 src/Resources/escaper.php	-	19	pending	

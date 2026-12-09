@@ -14,6 +14,7 @@ pub mod core;
 pub mod debug;
 pub mod escaper;
 pub mod iteration;
+pub mod profiler;
 pub mod sandbox;
 pub mod sandbox_bridge;
 pub mod string;

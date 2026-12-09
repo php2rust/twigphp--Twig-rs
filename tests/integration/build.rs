@@ -26,10 +26,12 @@ use std::{env, fs};
 use php_value::base64;
 use serde_json::Value as Json;
 use twig::extension::Extension;
+use twig::extension::profiler::ProfilerExtension;
 use twig::extension::sandbox::SandboxExtension;
 use twig::extension::sandbox_bridge::SandboxBridgeExtension;
 use twig::extension::string_loader::StringLoaderExtension;
 use twig::loader::{FilesystemLoader, Loader};
+use twig::profiler::Profile;
 use twig::sandbox::SecurityPolicy;
 use twig::{Autoescape, Environment, EnvironmentOptions, Source, compiler};
 
@@ -181,6 +183,7 @@ fn build() {
     legacy_sandbox_sets();
     findings_sets();
     block_chain_sets();
+    profiler_sets();
     filesystem_sets();
 }
 
@@ -228,6 +231,12 @@ fn block_chain_sets() {
         "BLOCK_CHAIN_SETS",
         Kind::BlockChain,
     );
+}
+
+/// The scenarios of `tests/data/profiler.json`, run by
+/// `tests/profiler_test.rs`.
+fn profiler_sets() {
+    template_sets("profiler", "profiler_sets", "PROFILER_SETS", Kind::Profiler);
 }
 
 /// The fixtures of the loader tests: twig/twig's `tests/` directory.
@@ -364,6 +373,8 @@ enum Kind {
     Findings,
     /// tests/BlockChainTest.php.
     BlockChain,
+    /// The `ProfilerExtension` renderings of tests/data/profiler.json.
+    Profiler,
 }
 
 /// Compiles the sets of `tests/data/<data>.json` into `<out>.rs`, as the
@@ -383,17 +394,21 @@ fn set_extensions(set: &Json, kind: Kind) -> Vec<Rc<dyn Extension>> {
         Kind::Sandbox => vec![Rc::new(sandbox_extension::SandboxTestExtension)],
         Kind::Findings => vec![Rc::new(findings_extension::FindingsExtension)],
         Kind::BlockChain => Vec::new(),
+        Kind::Profiler => vec![Rc::new(ProfilerExtension::new(Rc::new(Profile::root())))],
     };
     if set["string_loader"].as_bool().unwrap_or(false) {
         extensions.push(Rc::new(StringLoaderExtension));
     }
+    if set["profiler"].as_bool().unwrap_or(false) {
+        extensions.push(Rc::new(ProfilerExtension::new(Rc::new(Profile::root()))));
+    }
     if set["sandbox_bridge"].is_string() {
         extensions.push(Rc::new(SandboxBridgeExtension));
     }
-    if set["sandbox"]
-        .as_bool()
-        .unwrap_or(!matches!(kind, Kind::Findings | Kind::BlockChain))
-    {
+    if set["sandbox"].as_bool().unwrap_or(!matches!(
+        kind,
+        Kind::Findings | Kind::BlockChain | Kind::Profiler
+    )) {
         extensions.push(Rc::new(SandboxExtension::new(
             Rc::new(SecurityPolicy::default()),
             false,

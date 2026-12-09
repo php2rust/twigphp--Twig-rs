@@ -25,6 +25,7 @@ pub mod node;
 pub mod node_visitor;
 pub mod object;
 pub mod parser;
+pub mod profiler;
 pub mod runtime;
 pub mod runtime_loader;
 pub mod sandbox;

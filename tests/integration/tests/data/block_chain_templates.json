@@ -127,6 +127,14 @@
   "sandbox": true
  },
  {
+  "name": "profiler",
+  "templates": {
+   "theme": "{% extends \"parent\" %}{% block field %}field{% endblock %}",
+   "parent": ""
+  },
+  "profiler": true
+ },
+ {
   "name": "sandbox_policy",
   "templates": {
    "policy_theme": "{% extends \"parent\" %}{% block field %}{{ value|upper }}{% endblock %}",

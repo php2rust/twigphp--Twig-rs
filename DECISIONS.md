@@ -230,6 +230,10 @@ Ledger conventions:
   - The 16 profiler methods (`Profiler/ProfileTest` and the dumper tests)
     and the 9 profiler sources stay `pending`, noted with this decision.
     They are Phase 6 work.
+- **Update (2026-12-09):** ported now. symfony/twig-bridge's
+  `ProfilerExtension` (a subclass) is in the container of
+  twig/extra-bundle's IntegrationTest, as in any debug Symfony
+  application, so the bridge needs it before the web profiler.
 - **Other options for a future refactor:**
   - **`tracing` spans:** Emit a span per template, block and macro. This
     integrates with the Rust observability tools, but it is not PHP's

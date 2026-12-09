@@ -17,8 +17,10 @@ use php_value::value::Value;
 use twig::block_chain::{BlockChain, ChainTemplate};
 use twig::error::{Error, ErrorKind};
 use twig::extension::Extension;
+use twig::extension::profiler::ProfilerExtension;
 use twig::extension::sandbox::SandboxExtension;
 use twig::loader::{CompiledArrayLoader, CompiledEntry};
+use twig::profiler::Profile;
 use twig::sandbox::SecurityPolicy;
 use twig::source::Source;
 use twig::template::{Blocks, CompiledTemplate, Context, Template, TemplateWrapper};
@@ -54,6 +56,15 @@ fn env_with(set: &str, strict_variables: bool, sandbox: Option<SandboxExtension>
     if let Some(sandbox) = sandbox {
         extensions.push(Rc::new(sandbox));
     }
+    env_with_extensions(set, strict_variables, extensions)
+}
+
+/// The environment of a set with the extensions given.
+fn env_with_extensions(
+    set: &str,
+    strict_variables: bool,
+    extensions: Vec<Rc<dyn Extension>>,
+) -> Environment {
     let env = Environment::with_options(
         extensions,
         EnvironmentOptions {
@@ -625,6 +636,25 @@ fn testImportedMacroNamespacesObserveSandboxPolicyChanges() {
         ErrorKind::SecurityNotAllowedFilter,
         "",
     );
+}
+
+#[test]
+fn testProfilerKeepsTheDefiningTemplateAndBlockAttribution() {
+    let profile = Rc::new(Profile::root());
+    let twig = env_with_extensions(
+        "profiler",
+        false,
+        vec![Rc::new(ProfilerExtension::new(Rc::clone(&profile)))],
+    );
+    let chain = chain(&twig, names(&["theme"]), PhpArray::new());
+
+    rendered(&chain, &twig, "field", PhpArray::new());
+
+    let profiles = profile.profiles();
+    assert_eq!(profiles.len(), 1);
+    assert_eq!(profiles[0].template(), b"theme");
+    assert_eq!(profiles[0].kind(), Profile::BLOCK.as_bytes());
+    assert_eq!(profiles[0].name(), b"field");
 }
 
 #[test]

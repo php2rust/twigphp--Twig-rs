@@ -14,6 +14,7 @@ pub mod core;
 pub mod debug;
 pub mod escaper;
 pub mod optimizer;
+pub mod profiler;
 pub mod sandbox;
 pub mod sandbox_bridge;
 pub mod string_loader;
@@ -75,6 +76,13 @@ pub trait Extension {
     /// The extension as a [`sandbox::SandboxExtension`]
     /// (`getExtension(SandboxExtension::class)`).
     fn sandbox(&self) -> Option<&sandbox::SandboxExtension> {
+        None
+    }
+
+    /// The extension's profile hooks (`enter()` and `leave()`), which a
+    /// template compiled with its profile nodes calls
+    /// ([`profiler::ProfilerExtension`] and its subclasses).
+    fn profiler(&self) -> Option<&dyn profiler::ProfilerHooks> {
         None
     }
 
