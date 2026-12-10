@@ -30,7 +30,9 @@ pub fn backtrace(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
 }
 
 /// `template_line()`: `name-line` of the template that is rendering
-/// ([`template::current_line`]). The PHP function
+/// ([`template::current_line`]).
+///
+/// The PHP function
 /// (`oracle/recorders/twig_extension_api.php`) is ux-live-component's
 /// `DeterministicTwigIdCalculator::guessTemplateInfo()`.
 pub fn template_line(_call: &Call<'_>, _arguments: Vec<Value>) -> R {

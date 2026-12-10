@@ -62,10 +62,12 @@ pub fn backtrace() -> Vec<Rc<Template>> {
 }
 
 /// The innermost template on the call stack, with the template line of
-/// the statement it runs: what PHP finds from the first `Template` of
-/// `debug_backtrace()` and the line of its frame mapped through
-/// `getDebugInfo()` (as `Twig\Error\Error::guessTemplateInfo()` does).
-/// The line is -1 before the template's first statement.
+/// the statement it runs.
+///
+/// PHP finds them from the first `Template` of `debug_backtrace()` and
+/// the line of its frame mapped through `getDebugInfo()` (as
+/// `Twig\Error\Error::guessTemplateInfo()` does). The line is -1 before
+/// the template's first statement.
 #[must_use]
 pub fn current_line() -> Option<(Rc<Template>, i64)> {
     CALL_STACK.with_borrow(|stack| stack.last().map(|(t, line)| (Rc::clone(t), *line)))

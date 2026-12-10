@@ -39,6 +39,7 @@ pub use crate::loader::{CompiledArrayLoader, TemplateLoader};
 pub use crate::macro_namespace::MacroNamespace;
 pub use crate::markup::Markup;
 pub use crate::source::Source;
+use crate::template::set_current_line;
 pub use crate::template::{
     BlockRef, Blocks, CompiledTemplate, Context, Macros, Template, TemplateWrapper,
 };
@@ -552,7 +553,7 @@ fn call_php_function(name: &[u8], arguments: &[Value]) -> Option<R> {
 /// [`crate::template::current_line`] reports.
 #[must_use]
 pub fn line(line: i64) -> i64 {
-    crate::template::set_current_line(line);
+    set_current_line(line);
     line
 }
 
