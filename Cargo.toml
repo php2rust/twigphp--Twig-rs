@@ -77,14 +77,14 @@ resolver = "3"
 # work on both repositories, override the git source with a local path in
 # an uncommitted .cargo/config.toml (see README.md).
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "d43c8bc0bde10cfc60748ec818f93d78e7cb97e3" }
-php-pcre = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "d43c8bc0bde10cfc60748ec818f93d78e7cb97e3" }
-php-date = { package = "php2rust-date", git = "https://github.com/php2rust/compatibility-tools", rev = "d43c8bc0bde10cfc60748ec818f93d78e7cb97e3" }
-php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "d43c8bc0bde10cfc60748ec818f93d78e7cb97e3" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "69f64a930d9f5b473893ce6e0006012a23f39c55" }
+php-pcre = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "69f64a930d9f5b473893ce6e0006012a23f39c55" }
+php-date = { package = "php2rust-date", git = "https://github.com/php2rust/compatibility-tools", rev = "69f64a930d9f5b473893ce6e0006012a23f39c55" }
+php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "69f64a930d9f5b473893ce6e0006012a23f39c55" }
 # lorenzo/pinky (inky-extra) and league/html-to-markdown (markdown-extra),
 # each in its own repository; both on compatibility-tools' php2rust-dom-html.
 php2rust-pinky = { git = "https://github.com/php2rust/lorenzo--pinky-rs", rev = "ad13809c567b769ff6848cfe34c67acc39a8e3df" }
-php2rust-html-to-markdown = { git = "https://github.com/php2rust/thephpleague--html-to-markdown-rs", rev = "13545365506b5e247f9c75bfa6da7464c2d765a0" }
+php2rust-html-to-markdown = { git = "https://github.com/php2rust/thephpleague--html-to-markdown-rs", rev = "6483cab5e7d5cfd88be4d0e07c28ad074517b309" }
 # tijsverkoyen/css-to-inline-styles, for cssinliner-extra.
 php2rust-css-to-inline-styles = { git = "https://github.com/php2rust/tijsverkoyen--CssToInlineStyles-rs", rev = "a0598a63ce516c8da3e79e8a3be7ce51ab54bcad" }
 # iconv() (ext/iconv) and IntlDateFormatter (ext/intl), in this
@@ -120,9 +120,9 @@ symfony-dotenv = { git = "https://github.com/php2rust/symfony--symfony-rs", rev 
 symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "575b15a56a800127bfc492482527641c6c3f666a" }
 symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "575b15a56a800127bfc492482527641c6c3f666a" }
 # psr/cache (PSR-6), the errors of cache-extra's pools.
-psr-cache = { git = "https://github.com/php2rust/php-fig--cache-rs", rev = "91471c010f2ab7126a29e8d5bebfab7dbf2c87d6" }
+psr-cache = { git = "https://github.com/php2rust/php-fig--cache-rs", rev = "292d8dde742a39692745186d04c6701511151e15" }
 # psr/container (PSR-11), for `ContainerRuntimeLoader`.
-psr-container = { git = "https://github.com/php2rust/php-fig--container-rs", rev = "6a76115e0cf192d96ddf72d376b37defc7bd0351" }
+psr-container = { git = "https://github.com/php2rust/php-fig--container-rs", rev = "2500d62562f51db2ab017a89f4e5fd404abbce73" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust/compatibility-tools, plus the Google Rust style
