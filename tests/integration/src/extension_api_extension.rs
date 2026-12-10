@@ -4,7 +4,8 @@
 //! Tags whose statement nodes the extension compiles, an embedded
 //! template with an index of its own, a `Lexer` subclass, and a
 //! function that reads the templates on the call stack
-//! ([`crate::extension_api::backtrace`]). The same
+//! ([`crate::extension_api::backtrace`]) and one that reads the line of
+//! the template that is rendering ([`crate::extension_api::template_line`]). The same
 //! extension in PHP is in `oracle/recorders/twig_extension_api.php`,
 //! which records `tests/data/extension_api.json` from the sets of
 //! `tests/data/extension_api_templates.json`; `tests/extension_api_test.rs`
@@ -53,6 +54,10 @@ impl Extension for ExtensionApiExtension {
         vec![
             TwigCallable::function("backtrace", Some("{closure}"))
                 .rust("::twig_integration::extension_api::backtrace", Vec::new()),
+            TwigCallable::function("template_line", Some("{closure}")).rust(
+                "::twig_integration::extension_api::template_line",
+                Vec::new(),
+            ),
         ]
     }
 

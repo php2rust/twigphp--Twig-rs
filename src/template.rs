@@ -41,8 +41,9 @@ use crate::source::Source;
 use crate::twig_macro::TwigMacro;
 
 thread_local! {
-    /// The templates whose methods run, outermost first.
-    static CALL_STACK: RefCell<Vec<Rc<Template>>> = const { RefCell::new(Vec::new()) };
+    /// The templates whose methods run, outermost first, each with the
+    /// template line of the statement it runs (-1 before the first).
+    static CALL_STACK: RefCell<Vec<(Rc<Template>, i64)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The `Template` objects on the call stack, innermost first.
@@ -57,7 +58,29 @@ thread_local! {
 /// templates is the same.
 #[must_use]
 pub fn backtrace() -> Vec<Rc<Template>> {
-    CALL_STACK.with_borrow(|stack| stack.iter().rev().cloned().collect())
+    CALL_STACK.with_borrow(|stack| stack.iter().rev().map(|(t, _)| Rc::clone(t)).collect())
+}
+
+/// The innermost template on the call stack, with the template line of
+/// the statement it runs.
+///
+/// PHP finds them from the first `Template` of `debug_backtrace()` and
+/// the line of its frame mapped through `getDebugInfo()` (as
+/// `Twig\Error\Error::guessTemplateInfo()` does). The line is -1 before
+/// the template's first statement.
+#[must_use]
+pub fn current_line() -> Option<(Rc<Template>, i64)> {
+    CALL_STACK.with_borrow(|stack| stack.last().map(|(t, line)| (Rc::clone(t), *line)))
+}
+
+/// Records `line` as the line of the innermost template on the call
+/// stack: compiled code calls it at each statement (`addDebugInfo()`).
+pub(crate) fn set_current_line(line: i64) {
+    CALL_STACK.with_borrow_mut(|stack| {
+        if let Some((_, current)) = stack.last_mut() {
+            *current = line;
+        }
+    });
 }
 
 /// A template on [`backtrace`] while one of its methods runs: it leaves
@@ -68,7 +91,7 @@ pub(crate) struct Frame(());
 impl Frame {
     /// Puts `template` on the call stack.
     pub(crate) fn enter(template: Rc<Template>) -> Self {
-        CALL_STACK.with_borrow_mut(|stack| stack.push(template));
+        CALL_STACK.with_borrow_mut(|stack| stack.push((template, -1)));
         Self(())
     }
 }

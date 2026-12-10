@@ -237,5 +237,51 @@
    "f": "({% block body %}{% endblock %})",
    "g": "{% extends 'f' %}{% block body %}{{ block('inner') }}{% endblock %}"
   }
+ },
+ {
+  "name": "template_line_plain",
+  "templates": {
+   "index": "a\n{{ template_line() }}\n\n{{ template_line() }} {{ template_line() }}\n"
+  }
+ },
+ {
+  "name": "template_line_multiline",
+  "templates": {
+   "index": "{{ 'x' ~\n  template_line()\n}}\n{% if true\n  %}{{\n template_line() }}{% endif %}"
+  }
+ },
+ {
+  "name": "template_line_include",
+  "templates": {
+   "index": "1\n{% include 'p' %}\n{{ template_line() }}\n{{ include('p') }}{{ template_line() }}",
+   "p": "\n\n[{{ template_line() }}]"
+  }
+ },
+ {
+  "name": "template_line_extends",
+  "templates": {
+   "index": "{% extends 'base' %}\n{% block b %}\n[{{ template_line() }}]{{ parent() }}\n{% endblock %}",
+   "base": "<\n{% block b %}{{ template_line() }}{% endblock %}\n{{ template_line() }}>"
+  }
+ },
+ {
+  "name": "template_line_macro",
+  "templates": {
+   "index": "{% import 'm' as m %}\n{{ m.f() }}\n{{ template_line() }}",
+   "m": "{% macro f() %}\n\n[{{ template_line() }}]{% endmacro %}"
+  }
+ },
+ {
+  "name": "template_line_loop",
+  "templates": {
+   "index": "{% for i in [1, 2] %}\n{{ i }}:{{ template_line() }}\n{% endfor %}\n{% set x %}\n{{ template_line() }}{% endset %}{{ x }}"
+  }
+ },
+ {
+  "name": "template_line_frame",
+  "templates": {
+   "index": "\n{% frame 'f' %}{% block body %}\n[{{ template_line() }}]{% endblock %}{% endframe %}\n{{ template_line() }}",
+   "f": "(\n{% block body %}{% endblock %})"
+  }
  }
 ]

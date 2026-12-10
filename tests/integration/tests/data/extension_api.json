@@ -30,5 +30,12 @@
     "backtrace_block_function": "[index#0][index#0]<other#0 index#0>",
     "backtrace_use": "[t#0 index#0]<t#0 index#0>",
     "backtrace_frame": "([index#1001 f#0 index#1001 index#0]<index#0 index#1001 f#0 index#1001 index#0>)<index#0>",
-    "backtrace_nested_frames": "(([index#1001 g#0 f#0 g#0 index#1001 index#1002 f#0 index#1002 index#0]))"
+    "backtrace_nested_frames": "(([index#1001 g#0 f#0 g#0 index#1001 index#1002 f#0 index#1002 index#0]))",
+    "template_line_plain": "a\nindex-2\n\nindex-4 index-4\n",
+    "template_line_multiline": "xindex-1\nindex-5",
+    "template_line_include": "1\n\n\n[p-3]index-3\n\n\n[p-3]index-4",
+    "template_line_extends": "<\n[index-3]base-2\nbase-3>",
+    "template_line_macro": "\n[m-3]\nindex-3",
+    "template_line_loop": "1:index-2\n2:index-2\nindex-5",
+    "template_line_frame": "\n(\n[index-3])index-4"
 }

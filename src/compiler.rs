@@ -561,7 +561,7 @@ pub struct Compiler<'a> {
     indentation: usize,
     var_name_salt: usize,
     /// The template lines of the `__line` assignments, patched once the
-    /// statement is compiled (`__line = \0N\0;`).
+    /// statement is compiled (`__line = rt::line(\0N\0);`).
     lines: Vec<i64>,
     current_line_slot: Option<usize>,
     /// The template line of the last debug info of the module: PHP's line
@@ -646,7 +646,9 @@ impl<'a> Compiler<'a> {
         self.compile_statement(node)
     }
 
-    /// `addDebugInfo()` at the start of a statement: `__line = N;`.
+    /// `addDebugInfo()` at the start of a statement: `__line =
+    /// rt::line(N);` (the call records the line for
+    /// [`crate::template::current_line`]).
     pub fn add_debug_info(&mut self, node: &Node) {
         if self.scope == Scope::Arrow {
             return;
@@ -655,7 +657,7 @@ impl<'a> Compiler<'a> {
         self.lines.push(node.line());
         self.current_line_slot = Some(slot);
         self.last_debug_line = node.line();
-        self.line(&format!("__line = {LINE_MARK}{slot}{LINE_MARK};"));
+        self.line(&format!("__line = rt::line({LINE_MARK}{slot}{LINE_MARK});"));
     }
 
     /// `addDebugInfo()` inside an expression: PHP maps the whole PHP line
