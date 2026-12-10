@@ -26,6 +26,11 @@
 //   `__TwigTemplate_<hash>___N`, 0 without one, as ux-twig-component's
 //   BlockStack reads it), each frame once where PHP lists the same
 //   template two or more times in a row.
+// - `template_line()`: "name-line" of the template that is rendering, as
+//   ux-live-component's DeterministicTwigIdCalculator::guessTemplateInfo()
+//   finds them (the first Template of debug_backtrace(), and the line of
+//   the first frame of its file mapped through getDebugInfo()), or its
+//   LogicException.
 
 require '/work/upstream/symfony/deprecation-contracts/function.php';
 spl_autoload_register(function (string $class): void {
@@ -282,6 +287,37 @@ final class ExtensionApiExtension extends AbstractExtension
             }
 
             return implode(' ', $frames);
+        }), new TwigFunction('template_line', static function (): string {
+            // symfony/ux-live-component src/Twig/DeterministicTwigIdCalculator.php
+            // (MIT, Symfony): guessTemplateInfo(), adapted from
+            // Twig\Error\Error::guessTemplateInfo()
+            $template = null;
+            foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS | \DEBUG_BACKTRACE_PROVIDE_OBJECT) as $trace) {
+                if (isset($trace['object']) && $trace['object'] instanceof Template) {
+                    $template = $trace['object'];
+                    break;
+                }
+            }
+            if (null === $template) {
+                throw new \LogicException('Could not determine template while generating deterministic id.');
+            }
+            $name = $template->getTemplateName();
+            $file = (new \ReflectionObject($template))->getFileName();
+            $e = new \Twig\Error\Error('');
+            $traces = $e->getTrace();
+            array_unshift($traces, ['file' => $e->getFile(), 'line' => $e->getLine()]);
+            while ($trace = array_shift($traces)) {
+                if (!isset($trace['file']) || !isset($trace['line']) || $file != $trace['file']) {
+                    continue;
+                }
+                foreach ($template->getDebugInfo() as $codeLine => $templateLine) {
+                    if ($codeLine <= $trace['line']) {
+                        return $name.'-'.$templateLine;
+                    }
+                }
+            }
+
+            throw new \LogicException(sprintf('Could not find line number in template "%s" while generating deterministic id.', $name));
         })];
     }
 }

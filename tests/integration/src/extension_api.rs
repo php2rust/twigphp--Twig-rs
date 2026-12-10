@@ -28,3 +28,19 @@ pub fn backtrace(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
     }
     Ok(Value::from(frames.join(" ").as_str()))
 }
+
+/// `template_line()`: `name-line` of the template that is rendering
+/// ([`template::current_line`]). The PHP function
+/// (`oracle/recorders/twig_extension_api.php`) is ux-live-component's
+/// `DeterministicTwigIdCalculator::guessTemplateInfo()`.
+pub fn template_line(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
+    let Some((template, line)) = template::current_line() else {
+        return Err(twig::Error::exception(
+            "LogicException",
+            "Could not determine template while generating deterministic id.",
+        ));
+    };
+    Ok(Value::from(
+        format!("{}-{line}", String::from_utf8_lossy(template.name())).as_str(),
+    ))
+}

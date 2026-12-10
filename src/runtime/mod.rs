@@ -547,6 +547,15 @@ fn call_php_function(name: &[u8], arguments: &[Value]) -> Option<R> {
     Some(result)
 }
 
+/// `addDebugInfo()`: compiled code gives the template line of each
+/// statement it starts (`__line = rt::line(N);`), which
+/// [`crate::template::current_line`] reports.
+#[must_use]
+pub fn line(line: i64) -> i64 {
+    crate::template::set_current_line(line);
+    line
+}
+
 /// Ends a generated method: the line of the last debug info the method
 /// passed, and its template, go to the error (`handleException()`).
 pub fn guess<T>(result: R<T>, line: i64, template: &Template) -> R<T> {
