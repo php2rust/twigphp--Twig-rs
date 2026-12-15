@@ -303,7 +303,7 @@ fn testFormatterWithoutProto() {
 fn testFormatterWithoutProtoFallsBackToCoreExtensionTimezone() {
     check(
         Some("testFormatterWithoutProtoFallsBackToCoreExtensionTimezone"),
-        1,
+        0,
     );
 }
 

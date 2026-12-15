@@ -122,6 +122,7 @@ pub fn thrown(error: symfony_string::Error) -> Thrown {
         Error::Php(m) => ("ValueError", m),
         // what the port does not reproduce (README, "Known differences")
         Error::Unsupported(m) => ("LogicException", m),
+        Error::Logic(m) => ("LogicException", m),
     };
     Thrown::new(class, message.into_bytes(), 0)
 }
@@ -613,7 +614,7 @@ macro_rules! unicode {
                 $s.folded_compat($args.bool(0, true)),
             ))),
             "normalize" => Some(same($s.normalize($args.int(0, 16)))),
-            "ascii" => Some(same($s.ascii())),
+            "ascii" => Some(same($s.ascii(&[]))),
             "localeLower" | "localeUpper" | "localeTitle" => Some(Err(Thrown::new(
                 "LogicException",
                 format!(
