@@ -76,14 +76,13 @@ fn testIntegration() {
 
 /// Templates whose output differs from PHP's (README.md, "Known
 /// differences"): what needs ICU's transliterators and locale case
-/// mappings (`slug`, `ascii()`, `locale*()`), and an encoding PHP's
+/// mappings (`slug`, `locale*()`), and an encoding PHP's
 /// `iconv()` refuses with a warning, which symfony-string refuses with an
 /// exception.
 const KNOWN_DIFFERENCES: &[&str] = &[
     r#"{{ "i"|u.localeUpper("tr") }}"#,
     r#"{{ "i"|u.localeLower("tr") }}"#,
     r#"{{ "i"|u.localeTitle("tr") }}"#,
-    r#"{{ "Wôrķšƥáçè"|u.ascii }}"#,
     r#"{{ "é"|u.toByteString("x-unknown") }}"#,
     r#"{{ "Hello World"|slug }}"#,
     r#"{{ "Hello World"|slug("_", "en") }}"#,

@@ -121,8 +121,7 @@ pub fn thrown(error: symfony_string::Error) -> Thrown {
         // a native function's \ValueError or \TypeError, uncaught upstream
         Error::Php(m) => ("ValueError", m),
         // what the port does not reproduce (README, "Known differences")
-        Error::Unsupported(m) => ("LogicException", m),
-        Error::Logic(m) => ("LogicException", m),
+        Error::Unsupported(m) | Error::Logic(m) => ("LogicException", m),
     };
     Thrown::new(class, message.into_bytes(), 0)
 }
