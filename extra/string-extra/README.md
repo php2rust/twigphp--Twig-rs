@@ -32,7 +32,7 @@ this workspace, so one `Value` type and one regex engine are built.
 | Area | PHP | This port | Why |
 |---|---|---|---|
 | The `slug` filter | `AsciiSlugger::slug()` (ICU transliterators) | throws a `Twig\Error\RuntimeError` | symfony-string has no transliterator; the follow-up is an AsciiSlugger on ICU4X (PLAN.md). `slug.test` and two recorded templates differ |
-| `ascii()`, `localeLower()`, `localeUpper()`, `localeTitle()` | ICU transliterators and locale case mappings | throw a `LogicException` | the same; four recorded templates differ |
+| `localeLower()`, `localeUpper()`, `localeTitle()` | ICU locale case mappings | throw a `LogicException` | symfony-string has no locale-dependent case mapping; three recorded templates differ |
 | `toByteString()` to an encoding mbstring and iconv do not know | `''`, with iconv's warning | throws a `LogicException` | symfony-string converts to UTF-8, Windows-1252 and windows-1250 only (its README); one recorded template differs |
 | `replaceMatches()` with a callable `$to` | calls it for each match | throws a `LogicException` | the object has no way to call a template's arrow function |
 | `TypeError` and `ArgumentCountError` texts | name the PHP file and line of the call (`, called in <file> on line <n>`) | without them | compiled templates have no PHP call site; the tests compare the texts without it |
