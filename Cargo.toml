@@ -77,10 +77,10 @@ resolver = "3"
 # work on both repositories, override the git source with a local path in
 # an uncommitted .cargo/config.toml (see README.md).
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
-php-pcre = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
-php-date = { package = "php2rust-date", git = "https://github.com/php2rust/compatibility-tools", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
-php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php-pcre = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php-date = { package = "php2rust-date", git = "https://github.com/php2rust/compatibility-tools", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
 # lorenzo/pinky (inky-extra) and league/html-to-markdown (markdown-extra),
 # each in its own repository; both on compatibility-tools' php2rust-dom-html.
 php2rust-pinky = { git = "https://github.com/php2rust/lorenzo--pinky-rs", rev = "ad13809c567b769ff6848cfe34c67acc39a8e3df" }
@@ -93,32 +93,32 @@ php-iconv = { package = "php2rust-iconv", path = "ext/iconv" }
 php-ext-intl = { package = "php2rust-ext-intl", path = "ext/intl" }
 # symfony/deprecation-contracts (`trigger_deprecation()`). One git source
 # for every port, so that one deprecation handler sees all of them.
-symfony-deprecation-contracts = { package = "php2rust-symfony-deprecation-contracts", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-deprecation-contracts = { package = "php2rust-symfony-deprecation-contracts", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
 # symfony/mime (`MimeTypes`), for html-extra's `data_uri` filter.
-symfony-mime = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-mime = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
 # symfony/string (`UnicodeString`, the inflectors), for string-extra.
-symfony-string = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-string = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
 # symfony/intl (the names of countries, currencies, languages, locales,
 # scripts and time zones), for intl-extra.
-symfony-intl = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-intl = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
 # symfony/cache (`ArrayAdapter`, `CacheItem`) and symfony/cache-contracts
 # (`CacheInterface`), for cache-extra's `CacheRuntime`.
-symfony-cache = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-cache-contracts = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-cache = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-cache-contracts = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
 # symfony/dependency-injection and symfony/config (the container, its
 # PHP-file loader and configurators, `Extension`; config trees), for
 # twig-extra-bundle's DI extension.
-symfony-dependency-injection = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-config = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-dependency-injection = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-config = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
 # symfony/http-kernel (`Bundle`), for `TwigExtraBundle`; with
 # symfony/framework-bundle, symfony/twig-bundle and the rest, for the
 # kernel TwigCachePoolPassTest boots.
-symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-framework-bundle = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-twig-bundle = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-dotenv = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
-symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "b6f0cbd631b92e3487a5e12a0481fdffd7e7c9fc" }
+symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-framework-bundle = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-twig-bundle = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-dotenv = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
+symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "ad2963dee214fa463467f138395fd1e56f368a3f" }
 # psr/cache (PSR-6), the errors of cache-extra's pools.
 psr-cache = { git = "https://github.com/php2rust/php-fig--cache-rs", rev = "292d8dde742a39692745186d04c6701511151e15" }
 # psr/container (PSR-11), for `ContainerRuntimeLoader`.
@@ -262,9 +262,9 @@ debug = "line-tables-only"
 # symfony-rs dependencies pin other revisions of it (the old URL
 # compatibility-tools-rs is a GitHub redirect to the same repository).
 [patch."https://github.com/php2rust/compatibility-tools"]
-php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
-php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
-php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
-php2rust-dom-html = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
-php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
-php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "9563d6bde58c90443d0209cf49a0dee28b4f7786" }
+php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-dom-html = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
+php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "7ba204b424f74b849683bad93e61fec4d54429d1" }
