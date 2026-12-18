@@ -36,6 +36,12 @@ symfony-dotenv = { workspace = true }
 symfony-event-dispatcher = { workspace = true, features = ["dependency-injection"] }
 symfony-finder = { workspace = true }
 serde_json = "1.0.154"
+# IntegrationTest renders with the `twig` service of its booted kernel:
+# twig-bridge's extension and runtime services, the cache-extra and
+# markdown-extra extensions the bundle loads.
+symfony-twig-bridge = { workspace = true }
+symfony-cache = { workspace = true }
+twig-cache-extra = { package = "php2rust-twig-cache-extra", path = "../cache-extra" }
 # ExtensionsTest loads every extra package the catalog lists that is
 # ported (twig/cache-extra and twig/cssinliner-extra are not: their cases
 # are skipped, as upstream skips a package that is not installed).
@@ -44,6 +50,11 @@ twig-inky-extra = { package = "php2rust-twig-inky-extra", path = "../inky-extra"
 twig-intl-extra = { package = "php2rust-twig-intl-extra", path = "../intl-extra" }
 twig-markdown-extra = { package = "php2rust-twig-markdown-extra", path = "../markdown-extra" }
 twig-string-extra = { package = "php2rust-twig-string-extra", path = "../string-extra" }
+
+[build-dependencies]
+# build.rs compiles the fixture's templates (Tests/Fixture/views) with
+# markdown-extra's filters.
+twig = { package = "php2rust-twig", path = "../.." }
 
 [lints]
 workspace = true
