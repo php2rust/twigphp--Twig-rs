@@ -3,15 +3,15 @@ src/AbstractTwigCallable.php	AbstractTwigCallable	134	ported	src/callable.rs
 src/Attribute/AsTwigFilter.php	AsTwigFilter	21	ported	src/extension/attribute.rs
 src/Attribute/AsTwigFunction.php	AsTwigFunction	19	ported	src/extension/attribute.rs
 src/Attribute/AsTwigTest.php	AsTwigTest	17	ported	src/extension/attribute.rs
-src/Attribute/FirstClassTwigCallableReady.php	FirstClassTwigCallableReady	5	pending	
-src/Attribute/YieldReady.php	YieldReady	5	pending	
+src/Attribute/FirstClassTwigCallableReady.php	FirstClassTwigCallableReady	5	n/a: marker for PHP code generation of third-party nodes and callables	
+src/Attribute/YieldReady.php	YieldReady	5	n/a: marker for PHP code generation of third-party nodes and callables	
 src/BlockChain.php	BlockChain	135	ported	src/block_chain.rs
-src/Cache/CacheInterface.php	CacheInterface	8	pending	
-src/Cache/ChainCache.php	ChainCache	51	pending	
-src/Cache/FilesystemCache.php	FilesystemCache	64	pending	
-src/Cache/NullCache.php	NullCache	21	pending	
-src/Cache/ReadOnlyFilesystemCache.php	ReadOnlyFilesystemCache	7	pending	
-src/Cache/RemovableCacheInterface.php	RemovableCacheInterface	5	pending	
+src/Cache/CacheInterface.php	CacheInterface	8	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
+src/Cache/ChainCache.php	ChainCache	51	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
+src/Cache/FilesystemCache.php	FilesystemCache	64	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
+src/Cache/NullCache.php	NullCache	21	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
+src/Cache/ReadOnlyFilesystemCache.php	ReadOnlyFilesystemCache	7	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
+src/Cache/RemovableCacheInterface.php	RemovableCacheInterface	5	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
 src/Compiler.php	Compiler	160	ported	src/compiler.rs
 src/DeprecatedCallableInfo.php	DeprecatedCallableInfo	44	ported	src/callable.rs
 src/Environment.php	Environment	489	ported	src/environment.rs src/loader/compiled_loader.rs src/object/environment.rs src/runtime/string_loader.rs
@@ -19,7 +19,7 @@ src/Error/Error.php	Error	131	ported	src/error.rs
 src/Error/LoaderError.php	LoaderError	4	ported	src/error.rs
 src/Error/RuntimeError.php	RuntimeError	4	ported	src/error.rs
 src/Error/SyntaxError.php	SyntaxError	19	ported	src/error.rs
-src/ExpressionParser.php	ExpressionParser	231	pending	
+src/ExpressionParser.php	ExpressionParser	231	n/a: deprecated class (Twig 3.21)	
 src/ExpressionParser/AbstractExpressionParser.php	AbstractExpressionParser	20	ported	src/expression_parser/mod.rs
 src/ExpressionParser/ExpressionParserDescriptionInterface.php	ExpressionParserDescriptionInterface	5	ported	src/expression_parser/mod.rs
 src/ExpressionParser/ExpressionParserInterface.php	ExpressionParserInterface	9	ported	src/expression_parser/mod.rs
@@ -49,8 +49,8 @@ src/Extension/CoreExtension.php	CoreExtension	1352	ported	src/extension/core.rs 
 src/Extension/DebugExtension.php	DebugExtension	38	ported	src/extension/debug.rs src/runtime/debug.rs
 src/Extension/EscaperExtension.php	EscaperExtension	118	ported	src/extension/escaper.rs
 src/Extension/ExtensionInterface.php	ExtensionInterface	20	ported	src/extension/mod.rs
-src/Extension/GlobalsInterface.php	GlobalsInterface	5	pending	
-src/Extension/LastModifiedExtensionInterface.php	LastModifiedExtensionInterface	5	pending	
+src/Extension/GlobalsInterface.php	GlobalsInterface	5	ported	src/extension/mod.rs
+src/Extension/LastModifiedExtensionInterface.php	LastModifiedExtensionInterface	5	n/a: used only for template cache freshness; no runtime cache	
 src/Extension/OptimizerExtension.php	OptimizerExtension	13	ported	src/extension/optimizer.rs
 src/Extension/ProfilerExtension.php	ProfilerExtension	28	ported	src/extension/profiler.rs tests/integration/tests/profiler_test.rs
 src/Extension/RuntimeExtensionInterface.php	RuntimeExtensionInterface	4	pending	
@@ -89,7 +89,7 @@ src/Node/Expression/AssignNameExpression.php	AssignNameExpression	26	ported	src/
 src/Node/Expression/Binary/AbstractBinary.php	AbstractBinary	32	ported	src/node/expression.rs
 src/Node/Expression/Binary/AddBinary.php	AddBinary	10	ported	src/compiler.rs
 src/Node/Expression/Binary/AndBinary.php	AndBinary	16	ported	src/compiler.rs
-src/Node/Expression/Binary/BinaryInterface.php	BinaryInterface	6	pending	
+src/Node/Expression/Binary/BinaryInterface.php	BinaryInterface	6	ported	src/node/class.rs
 src/Node/Expression/Binary/BitwiseAndBinary.php	BitwiseAndBinary	10	ported	src/compiler.rs
 src/Node/Expression/Binary/BitwiseOrBinary.php	BitwiseOrBinary	10	ported	src/compiler.rs
 src/Node/Expression/Binary/BitwiseXorBinary.php	BitwiseXorBinary	10	ported	src/compiler.rs
@@ -144,15 +144,15 @@ src/Node/Expression/MacroReferenceExpression.php	MacroReferenceExpression	66	por
 src/Node/Expression/MethodCallExpression.php	MethodCallExpression	39	ported	src/compiler.rs
 src/Node/Expression/NameExpression.php	NameExpression	85	ported	src/compiler.rs src/node/expression.rs
 src/Node/Expression/NullCoalesceExpression.php	NullCoalesceExpression	48	ported	src/compiler.rs
-src/Node/Expression/OperatorEscapeInterface.php	OperatorEscapeInterface	5	pending	
+src/Node/Expression/OperatorEscapeInterface.php	OperatorEscapeInterface	5	ported	src/node/class.rs
 src/Node/Expression/ParentExpression.php	ParentExpression	26	ported	src/node/expression.rs
-src/Node/Expression/ReturnArrayInterface.php	ReturnArrayInterface	4	pending	
-src/Node/Expression/ReturnBoolInterface.php	ReturnBoolInterface	4	pending	
-src/Node/Expression/ReturnNumberInterface.php	ReturnNumberInterface	4	pending	
-src/Node/Expression/ReturnPrimitiveTypeInterface.php	ReturnPrimitiveTypeInterface	4	pending	
-src/Node/Expression/ReturnStringInterface.php	ReturnStringInterface	4	pending	
-src/Node/Expression/SupportDefinedTestDeprecationTrait.php	SupportDefinedTestDeprecationTrait	21	pending	
-src/Node/Expression/SupportDefinedTestInterface.php	SupportDefinedTestInterface	6	pending	
+src/Node/Expression/ReturnArrayInterface.php	ReturnArrayInterface	4	ported	src/node/class.rs
+src/Node/Expression/ReturnBoolInterface.php	ReturnBoolInterface	4	ported	src/node/class.rs
+src/Node/Expression/ReturnNumberInterface.php	ReturnNumberInterface	4	ported	src/node/class.rs
+src/Node/Expression/ReturnPrimitiveTypeInterface.php	ReturnPrimitiveTypeInterface	4	ported	src/node/class.rs
+src/Node/Expression/ReturnStringInterface.php	ReturnStringInterface	4	ported	src/node/class.rs
+src/Node/Expression/SupportDefinedTestDeprecationTrait.php	SupportDefinedTestDeprecationTrait	21	ported	src/node/expression.rs
+src/Node/Expression/SupportDefinedTestInterface.php	SupportDefinedTestInterface	6	ported	src/node/class.rs
 src/Node/Expression/SupportDefinedTestTrait.php	SupportDefinedTestTrait	13	ported	src/node/expression.rs
 src/Node/Expression/TempNameExpression.php	TempNameExpression	30	ported	src/node/expression.rs
 src/Node/Expression/Ternary/ConditionalTernary.php	ConditionalTernary	28	ported	src/node/expression.rs
@@ -171,14 +171,14 @@ src/Node/Expression/Unary/NotUnary.php	NotUnary	16	ported	src/compiler.rs
 src/Node/Expression/Unary/PosUnary.php	PosUnary	9	ported	src/compiler.rs
 src/Node/Expression/Unary/SpreadUnary.php	SpreadUnary	9	ported	src/compiler.rs
 src/Node/Expression/Unary/StringCastUnary.php	StringCastUnary	9	ported	src/compiler.rs
-src/Node/Expression/Unary/UnaryInterface.php	UnaryInterface	6	pending	
+src/Node/Expression/Unary/UnaryInterface.php	UnaryInterface	6	ported	src/node/class.rs
 src/Node/Expression/Variable/AssignContextVariable.php	AssignContextVariable	5	ported	src/compiler.rs
 src/Node/Expression/Variable/AssignMacroVariable.php	AssignMacroVariable	27	ported	src/node/expression.rs
-src/Node/Expression/Variable/AssignTemplateVariable.php	AssignTemplateVariable	9	pending	
+src/Node/Expression/Variable/AssignTemplateVariable.php	AssignTemplateVariable	9	ported	src/node/expression.rs
 src/Node/Expression/Variable/ContextVariable.php	ContextVariable	5	ported	src/compiler.rs
 src/Node/Expression/Variable/LocalVariable.php	LocalVariable	5	ported	src/compiler.rs
 src/Node/Expression/Variable/MacroVariable.php	MacroVariable	28	ported	src/node/expression.rs
-src/Node/Expression/Variable/TemplateVariable.php	TemplateVariable	11	pending	
+src/Node/Expression/Variable/TemplateVariable.php	TemplateVariable	11	ported	src/node/expression.rs
 src/Node/Expression/VariadicExpression.php	VariadicExpression	10	ported	src/compiler.rs
 src/Node/FlushNode.php	FlushNode	19	ported	src/node/statement.rs
 src/Node/ForElseNode.php	ForElseNode	22	ported	src/node/statement.rs
@@ -191,11 +191,11 @@ src/Node/MacroDeclarationNode.php	MacroDeclarationNode	11	ported	src/node/statem
 src/Node/MacroNode.php	MacroNode	114	ported	src/compiler.rs src/node/statement.rs
 src/Node/MacrosNode.php	MacrosNode	50	ported	src/node/statement.rs
 src/Node/ModuleNode.php	ModuleNode	422	ported	src/compiler.rs src/node/statement.rs
-src/Node/NameDeprecation.php	NameDeprecation	25	pending	
+src/Node/NameDeprecation.php	NameDeprecation	25	ported	src/node/mod.rs
 src/Node/Node.php	Node	213	ported	src/node/mod.rs
-src/Node/NodeCaptureInterface.php	NodeCaptureInterface	4	pending	
+src/Node/NodeCaptureInterface.php	NodeCaptureInterface	4	ported	src/node/class.rs
 src/Node/NodeDocumentation.php	NodeDocumentation	34	ported	src/node/mod.rs
-src/Node/NodeOutputInterface.php	NodeOutputInterface	4	pending	
+src/Node/NodeOutputInterface.php	NodeOutputInterface	4	ported	src/node/class.rs
 src/Node/Nodes.php	Nodes	10	ported	src/node/mod.rs
 src/Node/PrintNode.php	PrintNode	42	ported	src/compiler.rs src/node/statement.rs
 src/Node/SandboxNode.php	SandboxNode	35	ported	src/node/statement.rs
@@ -213,7 +213,7 @@ src/NodeVisitor/OptimizerNodeVisitor.php	OptimizerNodeVisitor	136	ported	src/nod
 src/NodeVisitor/SafeAnalysisNodeVisitor.php	SafeAnalysisNodeVisitor	120	ported	src/node_visitor/safe_analysis.rs
 src/NodeVisitor/SandboxNodeVisitor.php	SandboxNodeVisitor	208	ported	src/node_visitor/sandbox.rs
 src/NodeVisitor/YieldNotReadyNodeVisitor.php	YieldNotReadyNodeVisitor	35	n/a: reports node classes without #[YieldReady]; every node class of the port is ready and there are no user node classes	
-src/OperatorPrecedenceChange.php	OperatorPrecedenceChange	13	pending	
+src/OperatorPrecedenceChange.php	OperatorPrecedenceChange	13	n/a: deprecated class (Twig 3.21)	
 src/Parser.php	Parser	490	ported	src/parser.rs
 src/Profiler/Dumper/BaseDumper.php	BaseDumper	42	ported	src/profiler/dumper.rs
 src/Profiler/Dumper/BlackfireDumper.php	BlackfireDumper	51	ported	src/profiler/dumper.rs
@@ -223,10 +223,10 @@ src/Profiler/Node/EnterProfileNode.php	EnterProfileNode	25	ported	src/profiler/n
 src/Profiler/Node/LeaveProfileNode.php	LeaveProfileNode	19	ported	src/profiler/node_visitor.rs src/runtime/profiler.rs
 src/Profiler/NodeVisitor/ProfilerNodeVisitor.php	ProfilerNodeVisitor	49	ported	src/profiler/node_visitor.rs tests/integration/tests/profiler_test.rs
 src/Profiler/Profile.php	Profile	123	ported	src/profiler/profile.rs
-src/Resources/core.php	-	241	pending	
-src/Resources/debug.php	-	7	pending	
-src/Resources/escaper.php	-	19	pending	
-src/Resources/string_loader.php	-	8	pending	
+src/Resources/core.php	-	241	n/a: deprecated (Twig 3.9) global function aliases	
+src/Resources/debug.php	-	7	n/a: deprecated (Twig 3.9) global function aliases	
+src/Resources/escaper.php	-	19	n/a: deprecated (Twig 3.9) global function aliases	
+src/Resources/string_loader.php	-	8	n/a: deprecated (Twig 3.9) global function aliases	
 src/Runtime/EscaperRuntime.php	EscaperRuntime	205	ported	src/runtime/escaper.rs
 src/Runtime/SandboxBridgeRuntime.php	SandboxBridgeRuntime	14	ported	src/extension/sandbox_bridge.rs src/runtime/sandbox_bridge.rs
 src/RuntimeLoader/ContainerRuntimeLoader.php	ContainerRuntimeLoader	13	ported	src/runtime_loader.rs
@@ -249,7 +249,7 @@ src/Source.php	Source	31	ported	src/source.rs
 src/Template.php	Template	332	ported	src/template.rs
 src/TemplateWrapper.php	TemplateWrapper	70	ported	src/template.rs
 src/Test/IntegrationTestCase.php	IntegrationTestCase	255	ported	tests/integration/tests/integration.rs
-src/Test/NodeTestCase.php	NodeTestCase	75	pending	
+src/Test/NodeTestCase.php	NodeTestCase	75	n/a: PHPUnit base test case; tests/integration/tests/node_compile/ has the tests	
 src/Token.php	Token	195	ported	src/token.rs
 src/TokenParser/AbstractTokenParser.php	AbstractTokenParser	39	ported	src/token_parser/mod.rs
 src/TokenParser/ApplyTokenParser.php	ApplyTokenParser	40	ported	src/token_parser/apply.rs
@@ -274,7 +274,7 @@ src/TokenParser/TypesTokenParser.php	TypesTokenParser	61	ported	src/token_parser
 src/TokenParser/UseTokenParser.php	UseTokenParser	39	ported	src/token_parser/use_tag.rs
 src/TokenParser/WithTokenParser.php	WithTokenParser	29	ported	src/token_parser/with.rs
 src/TokenStream.php	TokenStream	75	ported	src/token_stream.rs
-src/TwigCallableInterface.php	TwigCallableInterface	20	pending	
+src/TwigCallableInterface.php	TwigCallableInterface	20	ported	src/callable.rs
 src/TwigFilter.php	TwigFilter	43	ported	src/callable.rs
 src/TwigFunction.php	TwigFunction	34	ported	src/callable.rs
 src/TwigMacro.php	TwigMacro	111	ported	src/twig_macro.rs
