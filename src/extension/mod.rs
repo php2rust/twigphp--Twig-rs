@@ -7,7 +7,7 @@
 //! undefined-callable callbacks are the environment's. The runtime part of an extension's callables
 //! is the Rust function each callable names (see [`TwigCallable`]).
 //!
-//! Upstream: twig/twig src/Extension/ExtensionInterface.php src/Extension/AbstractExtension.php src/ExtensionSet.php
+//! Upstream: twig/twig src/Extension/ExtensionInterface.php src/Extension/AbstractExtension.php src/ExtensionSet.php src/Extension/GlobalsInterface.php
 
 pub mod attribute;
 pub mod core;

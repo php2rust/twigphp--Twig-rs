@@ -5,7 +5,7 @@
 //! Derived from the class declarations; the classes' constructors and
 //! behaviour are in the sibling modules.
 //!
-//! Upstream: none
+//! Upstream: twig/twig src/Node/Expression/Binary/BinaryInterface.php src/Node/Expression/OperatorEscapeInterface.php src/Node/Expression/ReturnArrayInterface.php src/Node/Expression/ReturnBoolInterface.php src/Node/Expression/ReturnNumberInterface.php src/Node/Expression/ReturnPrimitiveTypeInterface.php src/Node/Expression/ReturnStringInterface.php src/Node/Expression/SupportDefinedTestInterface.php src/Node/Expression/Unary/UnaryInterface.php src/Node/NodeCaptureInterface.php src/Node/NodeOutputInterface.php
 
 // A generated table: one match arm per class.
 #![allow(clippy::too_many_lines, clippy::match_same_arms)]

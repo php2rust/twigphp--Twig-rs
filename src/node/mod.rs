@@ -12,7 +12,7 @@
 //! attribute names that upstream deprecates (`NameDeprecation`) are not
 //! tracked: no ported code reads them.
 //!
-//! Upstream: twig/twig src/Node/Node.php src/Node/Nodes.php src/Node/EmptyNode.php src/Node/NodeDocumentation.php
+//! Upstream: twig/twig src/Node/Node.php src/Node/Nodes.php src/Node/EmptyNode.php src/Node/NodeDocumentation.php src/Node/NameDeprecation.php
 
 pub mod class;
 pub mod expression;

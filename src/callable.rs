@@ -6,7 +6,7 @@
 //! a Rust implementation; the parser only needs to know if there is one.
 //! `parser_callable` and `is_safe_callback` are Rust functions.
 //!
-//! Upstream: twig/twig src/AbstractTwigCallable.php src/TwigFilter.php src/TwigFunction.php src/TwigTest.php src/DeprecatedCallableInfo.php
+//! Upstream: twig/twig src/AbstractTwigCallable.php src/TwigFilter.php src/TwigFunction.php src/TwigTest.php src/DeprecatedCallableInfo.php src/TwigCallableInterface.php
 
 use std::fmt;
 use std::rc::Rc;
