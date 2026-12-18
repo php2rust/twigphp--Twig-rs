@@ -15,8 +15,10 @@ pub mod debug;
 pub mod escaper;
 pub mod optimizer;
 pub mod profiler;
+pub mod runtime_extension;
 pub mod sandbox;
 pub mod sandbox_bridge;
+pub mod staging;
 pub mod string_loader;
 
 use std::any::Any;
@@ -231,12 +233,25 @@ pub struct ExtensionSet {
     expression_parsers: ExpressionParsers,
     /// The first error of [`Extension::check`].
     init_error: Option<Error>,
+    /// `$staging`: what was added to the environment itself, read after
+    /// the extensions.
+    staging: Option<Rc<staging::StagingExtension>>,
 }
 
 impl ExtensionSet {
     /// `initExtensions()` over these extensions, in order.
     #[must_use]
     pub fn new(extensions: Vec<Rc<dyn Extension>>) -> Self {
+        Self::with_staging(extensions, None)
+    }
+
+    /// `initExtensions()` over these extensions, then over the staging
+    /// extension, which [`Self::extensions`] does not list.
+    #[must_use]
+    pub fn with_staging(
+        extensions: Vec<Rc<dyn Extension>>,
+        staging: Option<Rc<staging::StagingExtension>>,
+    ) -> Self {
         let mut set = Self {
             extensions: Vec::new(),
             filters: CallableMap::default(),
@@ -245,8 +260,10 @@ impl ExtensionSet {
             token_parsers: Vec::new(),
             expression_parsers: ExpressionParsers::default(),
             init_error: None,
+            staging: None,
         };
-        for extension in extensions {
+        let staged = staging.clone().map(|s| s as Rc<dyn Extension>);
+        for extension in extensions.into_iter().chain(staged) {
             if let Err(e) = extension.check()
                 && set.init_error.is_none()
             {
@@ -272,6 +289,10 @@ impl ExtensionSet {
             set.expression_parsers.add(extension.expression_parsers());
             set.extensions.push(extension);
         }
+        if staging.is_some() {
+            set.extensions.pop();
+        }
+        set.staging = staging;
         set
     }
 
@@ -368,6 +389,7 @@ impl ExtensionSet {
         self.extensions
             .iter()
             .flat_map(|e| e.node_visitors())
+            .chain(self.staging.iter().flat_map(|s| s.node_visitors()))
             .collect()
     }
 }

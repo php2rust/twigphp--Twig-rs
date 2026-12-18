@@ -43,5 +43,6 @@ mod profiler;
 mod safe_analysis_test;
 mod sandbox_visitor_test;
 mod source_test;
+mod staging_extension_test;
 mod token_stream_test;
 mod types_token_parser_test;
