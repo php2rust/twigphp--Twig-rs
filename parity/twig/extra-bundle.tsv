@@ -5,4 +5,4 @@ Tests/DependencyInjection/TwigExtraExtensionTest.php	TwigExtraExtensionTest::tes
 Tests/ExtensionsTest.php	ExtensionsTest::testCatalogListsEveryDeclaredCallable	ported	extra/twig-extra-bundle/tests/extensions_test.rs::testCatalogListsEveryDeclaredCallable
 Tests/ExtensionsTest.php	ExtensionsTest::testCatalogOnlyListsDeclaredCallables	ported	extra/twig-extra-bundle/tests/extensions_test.rs::testCatalogOnlyListsDeclaredCallables
 Tests/ExtensionsTest.php	ExtensionsTest::testCatalogUsesExtensionsFromCurrentCheckout	n/a: PHP reflection (the file that declares an extension class); loadExtension() checks the class the catalog names	
-Tests/IntegrationTest.php	IntegrationTest::testCommonMarkRendering	pending	
+Tests/IntegrationTest.php	IntegrationTest::testCommonMarkRendering	ported	extra/twig-extra-bundle/tests/integration_test.rs::testCommonMarkRendering

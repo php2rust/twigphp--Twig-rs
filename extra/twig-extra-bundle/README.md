@@ -38,11 +38,18 @@ upstream skips a package that is not installed.
   the packages an application uses, and `CommonMarkConverter` to get
   `markdown_league.php`'s services.
 
-## Not ported
+## IntegrationTest
 
-IntegrationTest, which renders a template through the `twig` service of
-a booted kernel: that needs Twig's `Environment` as a container service,
-TwigBundle's `EnvironmentConfigurator` and symfony/twig-bridge's
-extensions. Its row is `pending` in `parity/twig/extra-bundle.tsv`.
-Without the container, register the suggestor's callbacks on the
-environment yourself (the crate docs show how).
+IntegrationTest renders its fixture template through the `twig` service
+of its booted kernel (`tests/integration_test.rs`): symfony-rs's
+FrameworkBundle and TwigBundle with this bundle, on the classes PHP
+declared for the same kernel (`tests/data/integration_kernel.json`,
+`scripts/record.sh twig-extra-bundle-integration`). The test declares
+the Rust constructors of the services `markdown.php`,
+`markdown_league.php` and `cache.php` define (the `twig.runtime.cache`
+runtime is not made: the template has no `cache` tag), and `build.rs`
+compiles the template, as an application compiles the templates its
+`twig` service loads. The workspace patches symfony-rs's git dependency
+on this repository to the local crates, so the `twig` service runs on
+this workspace's twig. Without the container, register the suggestor's
+callbacks on the environment yourself (the crate docs show how).
