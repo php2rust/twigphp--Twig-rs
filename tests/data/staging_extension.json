@@ -1,0 +1,375 @@
+{
+    "cases": [
+        {
+            "name": "filter",
+            "steps": [
+                [
+                    "add_filter",
+                    "staged",
+                    "strtoupper"
+                ],
+                [
+                    "filter",
+                    "staged"
+                ],
+                [
+                    "compile",
+                    "{{ 'a'|staged }}"
+                ]
+            ],
+            "results": [
+                "ok",
+                "filter staged: 'strtoupper'",
+                "ok"
+            ]
+        },
+        {
+            "name": "function",
+            "steps": [
+                [
+                    "add_function",
+                    "staged",
+                    "time"
+                ],
+                [
+                    "function",
+                    "staged"
+                ],
+                [
+                    "compile",
+                    "{{ staged() }}"
+                ]
+            ],
+            "results": [
+                "ok",
+                "function staged: 'time'",
+                "ok"
+            ]
+        },
+        {
+            "name": "test",
+            "steps": [
+                [
+                    "add_test",
+                    "staged",
+                    "is_int"
+                ],
+                [
+                    "test",
+                    "staged"
+                ],
+                [
+                    "compile",
+                    "{{ 1 is staged }}"
+                ]
+            ],
+            "results": [
+                "ok",
+                "test staged: 'is_int'",
+                "ok"
+            ]
+        },
+        {
+            "name": "missing_filter",
+            "steps": [
+                [
+                    "compile",
+                    "{{ 'a'|staged }}"
+                ]
+            ],
+            "results": [
+                "Twig\\Error\\SyntaxError: Unknown \"staged\" filter in \"index\" at line 1."
+            ]
+        },
+        {
+            "name": "duplicate_filter",
+            "steps": [
+                [
+                    "add_filter",
+                    "x",
+                    null
+                ],
+                [
+                    "add_filter",
+                    "x",
+                    null
+                ]
+            ],
+            "results": [
+                "ok",
+                "LogicException: Filter \"x\" is already registered."
+            ]
+        },
+        {
+            "name": "duplicate_function",
+            "steps": [
+                [
+                    "add_function",
+                    "x",
+                    null
+                ],
+                [
+                    "add_function",
+                    "x",
+                    null
+                ]
+            ],
+            "results": [
+                "ok",
+                "LogicException: Function \"x\" is already registered."
+            ]
+        },
+        {
+            "name": "duplicate_test",
+            "steps": [
+                [
+                    "add_test",
+                    "x",
+                    null
+                ],
+                [
+                    "add_test",
+                    "x",
+                    null
+                ]
+            ],
+            "results": [
+                "ok",
+                "LogicException: Test \"x\" is already registered."
+            ]
+        },
+        {
+            "name": "duplicate_tag",
+            "steps": [
+                [
+                    "add_token_parser"
+                ],
+                [
+                    "add_token_parser"
+                ]
+            ],
+            "results": [
+                "ok",
+                "LogicException: Tag \"do\" is already registered."
+            ]
+        },
+        {
+            "name": "tag",
+            "steps": [
+                [
+                    "add_token_parser"
+                ],
+                [
+                    "tags"
+                ],
+                [
+                    "compile",
+                    "{% do 1 %}"
+                ]
+            ],
+            "results": [
+                "ok",
+                "tags: deprecated,guard,autoescape",
+                "ok"
+            ]
+        },
+        {
+            "name": "override",
+            "steps": [
+                [
+                    "add_filter",
+                    "upper",
+                    "strtolower"
+                ],
+                [
+                    "filter",
+                    "upper"
+                ],
+                [
+                    "names"
+                ],
+                [
+                    "has_staging"
+                ]
+            ],
+            "results": [
+                "ok",
+                "filter upper: 'strtolower'",
+                "filters: escape,e,raw upper at 12",
+                "staging listed: false"
+            ]
+        },
+        {
+            "name": "dynamic",
+            "steps": [
+                [
+                    "add_filter",
+                    "pre_*",
+                    null
+                ],
+                [
+                    "filter",
+                    "pre_x"
+                ],
+                [
+                    "names"
+                ]
+            ],
+            "results": [
+                "ok",
+                "filter pre_x: NULL",
+                "filters: e,raw,pre_* upper at 12"
+            ]
+        },
+        {
+            "name": "after_init_filter",
+            "steps": [
+                [
+                    "names"
+                ],
+                [
+                    "add_filter",
+                    "late",
+                    null
+                ]
+            ],
+            "results": [
+                "filters: escape,e,raw upper at 12",
+                "LogicException: Unable to add filter \"late\" as extensions have already been initialized."
+            ]
+        },
+        {
+            "name": "after_init_function",
+            "steps": [
+                [
+                    "compile",
+                    "{{ 1 }}"
+                ],
+                [
+                    "add_function",
+                    "late",
+                    null
+                ]
+            ],
+            "results": [
+                "ok",
+                "LogicException: Unable to add function \"late\" as extensions have already been initialized."
+            ]
+        },
+        {
+            "name": "after_init_test",
+            "steps": [
+                [
+                    "filter",
+                    "staged"
+                ],
+                [
+                    "add_test",
+                    "late",
+                    null
+                ]
+            ],
+            "results": [
+                "missing",
+                "LogicException: Unable to add test \"late\" as extensions have already been initialized."
+            ]
+        },
+        {
+            "name": "after_init_tag",
+            "steps": [
+                [
+                    "tags"
+                ],
+                [
+                    "add_token_parser"
+                ]
+            ],
+            "results": [
+                "tags: deprecated,guard,autoescape",
+                "LogicException: Unable to add a token parser as extensions have already been initialized."
+            ]
+        },
+        {
+            "name": "after_init_visitor",
+            "steps": [
+                [
+                    "compile",
+                    "{{ 1 }}"
+                ],
+                [
+                    "add_node_visitor"
+                ]
+            ],
+            "results": [
+                "ok",
+                "LogicException: Unable to add a node visitor as extensions have already been initialized."
+            ]
+        },
+        {
+            "name": "error_keeps_staging",
+            "steps": [
+                [
+                    "add_filter",
+                    "x",
+                    null
+                ],
+                [
+                    "add_filter",
+                    "x",
+                    null
+                ],
+                [
+                    "add_filter",
+                    "y",
+                    null
+                ],
+                [
+                    "filter",
+                    "y"
+                ]
+            ],
+            "results": [
+                "ok",
+                "LogicException: Filter \"x\" is already registered.",
+                "ok",
+                "filter y: NULL"
+            ]
+        },
+        {
+            "name": "visitor",
+            "steps": [
+                [
+                    "add_node_visitor"
+                ],
+                [
+                    "visit",
+                    "{% if a %}{{ b|upper }}{% endif %}"
+                ]
+            ],
+            "results": [
+                "ok",
+                "visited: 25"
+            ]
+        },
+        {
+            "name": "two_visitors",
+            "steps": [
+                [
+                    "add_node_visitor"
+                ],
+                [
+                    "add_node_visitor"
+                ],
+                [
+                    "visit",
+                    "{{ b }}"
+                ]
+            ],
+            "results": [
+                "ok",
+                "ok",
+                "visited: 36"
+            ]
+        }
+    ]
+}

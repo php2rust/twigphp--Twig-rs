@@ -204,9 +204,11 @@ src/extension/mod.rs	twig/twig	src/ExtensionSet.php	8c737079b726af72ff8ef3c595be
 src/extension/mod.rs	twig/twig	src/Extension/GlobalsInterface.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/extension/optimizer.rs	twig/twig	src/Extension/OptimizerExtension.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/extension/profiler.rs	twig/twig	src/Extension/ProfilerExtension.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
+src/extension/runtime_extension.rs	twig/twig	src/Extension/RuntimeExtensionInterface.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/extension/sandbox.rs	twig/twig	src/Extension/SandboxExtension.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/extension/sandbox_bridge.rs	twig/twig	src/Extension/SandboxBridgeExtension.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/extension/sandbox_bridge.rs	twig/twig	src/Runtime/SandboxBridgeRuntime.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
+src/extension/staging.rs	twig/twig	src/Extension/StagingExtension.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/extension/string_loader.rs	twig/twig	src/Extension/StringLoaderExtension.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/file_extension_escaping_strategy.rs	twig/twig	src/FileExtensionEscapingStrategy.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef
 src/lexer.rs	twig/twig	src/Lexer.php	8c737079b726af72ff8ef3c595be9f6a810ea1ef

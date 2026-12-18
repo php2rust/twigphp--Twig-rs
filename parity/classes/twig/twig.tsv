@@ -53,10 +53,10 @@ src/Extension/GlobalsInterface.php	GlobalsInterface	5	ported	src/extension/mod.r
 src/Extension/LastModifiedExtensionInterface.php	LastModifiedExtensionInterface	5	n/a: used only for template cache freshness; no runtime cache	
 src/Extension/OptimizerExtension.php	OptimizerExtension	13	ported	src/extension/optimizer.rs
 src/Extension/ProfilerExtension.php	ProfilerExtension	28	ported	src/extension/profiler.rs tests/integration/tests/profiler_test.rs
-src/Extension/RuntimeExtensionInterface.php	RuntimeExtensionInterface	4	pending	
+src/Extension/RuntimeExtensionInterface.php	RuntimeExtensionInterface	4	ported	src/extension/runtime_extension.rs
 src/Extension/SandboxBridgeExtension.php	SandboxBridgeExtension	20	ported	src/extension/sandbox_bridge.rs
 src/Extension/SandboxExtension.php	SandboxExtension	84	ported	src/extension/sandbox.rs
-src/Extension/StagingExtension.php	StagingExtension	66	pending	
+src/Extension/StagingExtension.php	StagingExtension	66	ported	src/extension/staging.rs
 src/Extension/StringLoaderExtension.php	StringLoaderExtension	17	ported	src/extension/string_loader.rs src/runtime/string_loader.rs
 src/Extension/YieldNotReadyExtension.php	YieldNotReadyExtension	13	n/a: only registers YieldNotReadyNodeVisitor (n/a)	
 src/ExtensionSet.php	ExtensionSet	400	ported	src/extension/mod.rs

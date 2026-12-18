@@ -28,6 +28,7 @@ use crate::extension::core::CoreExtension;
 use crate::extension::escaper::EscaperExtension;
 use crate::extension::optimizer::OptimizerExtension;
 use crate::extension::sandbox::SandboxExtension;
+use crate::extension::staging::{NodeVisitorFactory, StagingExtension};
 use crate::extension::{Extension, ExtensionSet};
 use crate::file_extension_escaping_strategy;
 use crate::lexer::{Lexer, LexerOptions};
@@ -162,6 +163,9 @@ pub struct Environment {
     /// `TemplateWrapper` works only with the environment that made it.
     id: usize,
     extension_set: ExtensionSet,
+    /// `ExtensionSet::$staging`: the callables, tags and visitors added
+    /// with `add_filter()` and the other `add_*` methods.
+    staging: StagingExtension,
     lexer: Lexer,
     autoescape: Autoescape,
     /// `ExtensionSet::$visitors`: one set for the environment, made at the
@@ -277,6 +281,7 @@ impl Environment {
         Self {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
             extension_set,
+            staging: StagingExtension::default(),
             lexer,
             autoescape: options.autoescape,
             visitors: RefCell::new(None),
@@ -752,6 +757,97 @@ impl Environment {
     pub fn expression_parsers(&self) -> &ExpressionParsers {
         self.init_extensions();
         self.extension_set.expression_parsers()
+    }
+
+    /// The error of an `add_*` method once the extensions are initialized
+    /// (`ExtensionSet::$initialized`; a loaded runtime does not count).
+    fn check_not_initialized(&self, what: &str) -> Result<(), Error> {
+        if self.extensions_initialized.get() {
+            return Err(Error::logic(format!(
+                "Unable to add {what} as extensions have already been initialized."
+            )));
+        }
+        Ok(())
+    }
+
+    /// The extension set again, with the staging extension as it is now.
+    fn restage(&mut self) {
+        let extensions = self.extension_set.extensions().to_vec();
+        self.extension_set =
+            ExtensionSet::with_staging(extensions, Some(Rc::new(self.staging.clone())));
+    }
+
+    /// `addFilter()`.
+    ///
+    /// # Errors
+    ///
+    /// A `LogicException` once the extensions are initialized, or when
+    /// this filter name was already added.
+    pub fn add_filter(&mut self, filter: TwigCallable) -> Result<(), Error> {
+        self.check_not_initialized(&format!(
+            "filter \"{}\"",
+            String::from_utf8_lossy(filter.name())
+        ))?;
+        self.staging.add_filter(filter)?;
+        self.restage();
+        Ok(())
+    }
+
+    /// `addFunction()`.
+    ///
+    /// # Errors
+    ///
+    /// A `LogicException` once the extensions are initialized, or when
+    /// this function name was already added.
+    pub fn add_function(&mut self, function: TwigCallable) -> Result<(), Error> {
+        self.check_not_initialized(&format!(
+            "function \"{}\"",
+            String::from_utf8_lossy(function.name())
+        ))?;
+        self.staging.add_function(function)?;
+        self.restage();
+        Ok(())
+    }
+
+    /// `addTest()`.
+    ///
+    /// # Errors
+    ///
+    /// A `LogicException` once the extensions are initialized, or when
+    /// this test name was already added.
+    pub fn add_test(&mut self, test: TwigCallable) -> Result<(), Error> {
+        self.check_not_initialized(&format!(
+            "test \"{}\"",
+            String::from_utf8_lossy(test.name())
+        ))?;
+        self.staging.add_test(test)?;
+        self.restage();
+        Ok(())
+    }
+
+    /// `addTokenParser()`.
+    ///
+    /// # Errors
+    ///
+    /// A `LogicException` once the extensions are initialized, or when
+    /// a parser for this tag was already added.
+    pub fn add_token_parser(&mut self, parser: Rc<dyn TokenParser>) -> Result<(), Error> {
+        self.check_not_initialized("a token parser")?;
+        self.staging.add_token_parser(parser)?;
+        self.restage();
+        Ok(())
+    }
+
+    /// `addNodeVisitor()`: `make` gives the visitor of each parse.
+    ///
+    /// # Errors
+    ///
+    /// A `LogicException` once the extensions are initialized.
+    pub fn add_node_visitor(&mut self, make: NodeVisitorFactory) -> Result<(), Error> {
+        self.check_not_initialized("a node visitor")?;
+        self.staging.add_node_visitor(make);
+        self.restage();
+        Ok(())
     }
 
     /// `getFilter()`: a registered or dynamic filter, else the first one
