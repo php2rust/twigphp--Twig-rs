@@ -94,33 +94,33 @@ php-iconv = { package = "php2rust-iconv", path = "ext/iconv" }
 php-ext-intl = { package = "php2rust-ext-intl", path = "ext/intl" }
 # symfony/deprecation-contracts (`trigger_deprecation()`). One git source
 # for every port, so that one deprecation handler sees all of them.
-symfony-deprecation-contracts = { package = "php2rust-symfony-deprecation-contracts", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
+symfony-deprecation-contracts = { package = "php2rust-symfony-deprecation-contracts", git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
 # symfony/mime (`MimeTypes`), for html-extra's `data_uri` filter.
-symfony-mime = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
+symfony-mime = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
 # symfony/string (`UnicodeString`, the inflectors), for string-extra.
-symfony-string = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
+symfony-string = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
 # symfony/intl (the names of countries, currencies, languages, locales,
 # scripts and time zones), for intl-extra.
-symfony-intl = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
+symfony-intl = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
 # symfony/cache (`ArrayAdapter`, `CacheItem`) and symfony/cache-contracts
 # (`CacheInterface`), for cache-extra's `CacheRuntime`.
-symfony-cache = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
-symfony-cache-contracts = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
+symfony-cache = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
+symfony-cache-contracts = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
 # symfony/dependency-injection and symfony/config (the container, its
 # PHP-file loader and configurators, `Extension`; config trees), for
 # twig-extra-bundle's DI extension.
-symfony-dependency-injection = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
-symfony-config = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
+symfony-dependency-injection = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
+symfony-config = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
 # symfony/http-kernel (`Bundle`), for `TwigExtraBundle`; with
 # symfony/framework-bundle, symfony/twig-bundle and the rest, for the
 # kernel TwigCachePoolPassTest boots.
-symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
-symfony-framework-bundle = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
-symfony-twig-bundle = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
-symfony-twig-bridge = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
-symfony-dotenv = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
-symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
-symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "6a54f71e3453f54f0094469c957b5054d10d5879" }
+symfony-http-kernel = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
+symfony-framework-bundle = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
+symfony-twig-bundle = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
+symfony-twig-bridge = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
+symfony-dotenv = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
+symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
+symfony-finder = { git = "https://github.com/php2rust/symfony--symfony-rs", rev = "SYMFONY_NEXT" }
 # psr/cache (PSR-6), the errors of cache-extra's pools.
 psr-cache = { git = "https://github.com/php2rust/php-fig--cache-rs", rev = "292d8dde742a39692745186d04c6701511151e15" }
 # psr/container (PSR-11), for `ContainerRuntimeLoader`.
