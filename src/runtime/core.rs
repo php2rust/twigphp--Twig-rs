@@ -2479,7 +2479,8 @@ pub fn enum_first(call: &Call<'_>, args: Vec<Value>) -> R {
     }
 }
 
-/// The PHP constants the port knows.
+/// The PHP constants the port knows, with the values of PHP 8.4
+/// (`tests/data/constants.json`; add a new name to its recorder too).
 #[allow(clippy::match_same_arms)] // a table of names
 fn builtin_constant(name: &[u8]) -> Option<Value> {
     Some(match name {
@@ -2489,10 +2490,20 @@ fn builtin_constant(name: &[u8]) -> Option<Value> {
         b"PHP_INT_SIZE" => Value::Int(8),
         b"PHP_VERSION_ID" => Value::Int(80427),
         b"M_PI" => Value::Float(PI),
-        b"E_ALL" => Value::Int(32767),
+        // PHP 8.4 leaves the deprecated E_STRICT out of E_ALL.
+        b"E_ALL" => Value::Int(30719),
         b"E_ERROR" => Value::Int(1),
         b"E_WARNING" => Value::Int(2),
+        b"E_PARSE" => Value::Int(4),
         b"E_NOTICE" => Value::Int(8),
+        b"E_CORE_ERROR" => Value::Int(16),
+        b"E_CORE_WARNING" => Value::Int(32),
+        b"E_COMPILE_ERROR" => Value::Int(64),
+        b"E_COMPILE_WARNING" => Value::Int(128),
+        b"E_USER_ERROR" => Value::Int(256),
+        b"E_USER_WARNING" => Value::Int(512),
+        b"E_USER_NOTICE" => Value::Int(1024),
+        b"E_RECOVERABLE_ERROR" => Value::Int(4096),
         b"E_DEPRECATED" => Value::Int(8192),
         b"E_USER_DEPRECATED" => Value::Int(16384),
         b"DATE_W3C" | b"DATE_ATOM" | b"DATE_RFC3339" => Value::from("Y-m-d\\TH:i:sP"),

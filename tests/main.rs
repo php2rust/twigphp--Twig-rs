@@ -17,6 +17,7 @@ mod block_token_parser_test;
 mod callable_arguments_extractor_test;
 mod callable_parameters;
 mod chain_loader_test;
+mod constants_test;
 mod container_runtime_loader_test;
 mod correctness_test;
 mod deprecated_callable_info_test;
