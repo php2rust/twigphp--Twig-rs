@@ -6,6 +6,7 @@
 #   scripts/record.sh twig-parser              tests/data/parser.json, parser_visitors.json and parser_sandbox.json (parser trees without and with the node visitors, and with the sandbox visitor)
 #   scripts/record.sh twig-integration         tests/integration/tests/data/integration.json (the integration fixtures run by real Twig)
 #   scripts/record.sh twig-callable-parameters tests/data/callable_parameters.json (the sandbox's view of the core callables' parameters)
+#   scripts/record.sh twig-constants           tests/data/constants.json (the PHP constants the constant function knows by itself)
 #   scripts/record.sh twig-findings            tests/integration/tests/data/findings.json (Twig's behavior in the scenarios of the PLAN.md findings)
 #   scripts/record.sh twig-extension-api       tests/integration/tests/data/extension_api.json (a third-party extension's tags, statement nodes, embedded templates and Lexer subclass)
 #   scripts/record.sh twig-staging-extension   tests/data/staging_extension.json (filters, functions, tests, tags and node visitors added to the Environment: StagingExtension)
@@ -69,6 +70,7 @@ twig_parser() {
 }
 twig_integration() { record "$integration/integration.json" twig_integration.php; }
 twig_callable_parameters() { record "$twig/callable_parameters.json" twig_callable_parameters.php; }
+twig_constants() { record "$twig/constants.json" twig_constants.php; }
 twig_extension_api() { record "$integration/extension_api.json" twig_extension_api.php; }
 twig_staging_extension() { record "$twig/staging_extension.json" twig_staging_extension.php; }
 twig_findings() { record "$integration/findings.json" twig_findings.php; }
@@ -109,6 +111,7 @@ case "${1:-}" in
     twig-parser) twig_parser ;;
     twig-integration) twig_integration ;;
     twig-callable-parameters) twig_callable_parameters ;;
+    twig-constants) twig_constants ;;
     twig-findings) twig_findings ;;
     twig-extension-api) twig_extension_api ;;
     twig-staging-extension) twig_staging_extension ;;
@@ -130,6 +133,6 @@ case "${1:-}" in
     intl-date) intl_date ;;
     intl-number) intl_number ;;
     intl-getters) intl_getters ;;
-    all) twig_lexer; twig_parser; twig_integration; twig_callable_parameters; twig_findings; twig_extension_api; twig_staging_extension; twig_profiler; twig_markdown_extra; twig_league_commonmark; twig_html_extra; twig_string_extra; twig_extra_bundle; twig_extra_bundle_di; twig_extra_bundle_passes; twig_extra_bundle_kernel; twig_extra_bundle_integration; twig_intl_extra; twig_inky_extra; twig_cache_extra; twig_cssinliner_extra; php_iconv; intl_date; intl_number; intl_getters ;;
-    *) echo "usage: scripts/record.sh twig-lexer|twig-parser|twig-integration|twig-callable-parameters|twig-findings|twig-extension-api|twig-staging-extension|twig-profiler|twig-markdown-extra|twig-league-commonmark|twig-html-extra|twig-string-extra|twig-extra-bundle|twig-extra-bundle-integration|twig-intl-extra|twig-inky-extra|twig-cache-extra|twig-cssinliner-extra|iconv|intl-date|intl-number|intl-getters|all" >&2; exit 2 ;;
+    all) twig_lexer; twig_parser; twig_integration; twig_callable_parameters; twig_constants; twig_findings; twig_extension_api; twig_staging_extension; twig_profiler; twig_markdown_extra; twig_league_commonmark; twig_html_extra; twig_string_extra; twig_extra_bundle; twig_extra_bundle_di; twig_extra_bundle_passes; twig_extra_bundle_kernel; twig_extra_bundle_integration; twig_intl_extra; twig_inky_extra; twig_cache_extra; twig_cssinliner_extra; php_iconv; intl_date; intl_number; intl_getters ;;
+    *) echo "usage: scripts/record.sh twig-lexer|twig-parser|twig-integration|twig-callable-parameters|twig-constants|twig-findings|twig-extension-api|twig-staging-extension|twig-profiler|twig-markdown-extra|twig-league-commonmark|twig-html-extra|twig-string-extra|twig-extra-bundle|twig-extra-bundle-integration|twig-intl-extra|twig-inky-extra|twig-cache-extra|twig-cssinliner-extra|iconv|intl-date|intl-number|intl-getters|all" >&2; exit 2 ;;
 esac

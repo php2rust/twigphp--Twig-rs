@@ -130,7 +130,7 @@ has a 1 MB stack: to check on Linux, run the build and tests under
 `scripts/fetch-upstream.sh` checks out twig/twig and
 symfony/deprecation-contracts at the pinned commits
 (`parity/packages.tsv`, `upstream.tsv`) into `upstream/` (ignored by Git, read only).
-`scripts/record.sh twig-lexer|twig-parser|twig-integration|twig-callable-parameters|all`
+`scripts/record.sh twig-lexer|twig-parser|twig-integration|twig-callable-parameters|twig-constants|all`
 runs the recorders in `oracle/recorders/` in the PHP 8.4.27 image
 (`oracle/`, Docker) and writes the packages' `tests/data/`. Without the
 image, `docker run --rm -v "$PWD:/work:ro" -w /work php:8.4.27-cli-bookworm
@@ -225,6 +225,7 @@ a gap in the PHP behaviour crates.
 | `convert_encoding` | glibc's `iconv()`, any charset | UTF-8, UTF-16/32, UCS-2, ASCII, Latin-1, Latin-9, Windows-1252, ISO-2022-JP (php2rust-iconv); other charsets are a logic error | Only these charsets are checked against glibc's answers; decision T036 |
 | `createTemplate()` | Compiles any string at run time | Loads a string compiled at build time (`compile_set_with()`); any other string gives a runtime error | As `template_from_string()` (T035) |
 | Callable strings (`sort("strnatcasecmp")` and the other arrow filters, deprecated since Twig 3.15) | Any PHP function | `strnatcmp`, `strnatcasecmp`, `strtoupper`, `strtolower`, `trim`, `intval`, `is_string`, `is_int`; others are not callable | There is no PHP function table; php2rust-value could hold one later |
+| `constant` and PHP's own constants | Every constant of the running PHP is known; reading `E_STRICT` triggers PHP's deprecation | Those in `tests/data/constants.json` are known, with PHP 8.4.27's values (`PHP_EOL` is the platform's); another one, `E_STRICT` included, is undefined unless the application adds it to `CoreOptions::constants` |
 | Sandbox string coercion of custom callables | `CallableParameters::isStringCoercionSafe()` reflects each parameter's type | A custom callable's parameter is unsafe (its `__toString()` is checked) unless declared `Parameter::coercion_safe()`; the core, debug and string loader callables match PHP (`tests/callable_parameters.rs`) | No PHP reflection; the conservative default can refuse a `__toString()` PHP would skip, never the reverse |
 | Charset | Any charset `mbstring`/`iconv` handle (escaper, `length`, `slice`, `random`, `reverse`, `shuffle`) | `random`, `reverse` and `shuffle` convert a string through UTF-8 as upstream does, with php2rust-iconv's charsets (as `convert_encoding`); the escaper, `length` and `slice` read UTF-8 | Decision T036: an encoding crate is added when an application needs another charset for `mbstring` |
 | File-extension escaping (`FileExtensionEscapingStrategy::guess()`) | `pathinfo()` follows the host: on Windows `\` also separates directories | Linux basename rules on every platform: only `/` separates directories, so on Windows `foo\bar.js` is read as one name | Decision T018: template names are logical names, and a template must compile to the same strategy wherever it is built |
@@ -250,7 +251,9 @@ writes `tests/data/parser.json` (visitors off) and
 `tests/data/parser_sandbox.json` (with the sandbox visitor);
 `scripts/record.sh twig-callable-parameters` writes
 `tests/data/callable_parameters.json` (the parameters of the core
-callables, for the sandbox's to-string checks).
+callables, for the sandbox's to-string checks);
+`scripts/record.sh twig-constants` writes `tests/data/constants.json`
+(the PHP constants the `constant` function knows by itself).
 
 Dependencies: `php-pcre` (php2rust-regex) checks the `matches` regex as PHP's
 `preg_match()` does; `php-value` and `php-date` (workspace, from
