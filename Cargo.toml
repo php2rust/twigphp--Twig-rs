@@ -278,6 +278,8 @@ php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", re
 # (301). Move this rev together with the other symfony-rs revs.
 [patch."https://github.com/php2rust/symfony--symfony-rs"]
 php2rust-symfony-deprecation-contracts = { git = "https://github.com/php2rust/symfony-rs", rev = "SYMFONY_NEXT" }
+# css-to-inline-styles pins its own; it keeps a cache and its size.
+symfony-css-selector = { git = "https://github.com/php2rust/symfony-rs", rev = "SYMFONY_NEXT" }
 
 # symfony-rs's twig-bridge and twig-bundle depend on this repository by
 # git: the `twig` service of a booted kernel (twig/extra-bundle's
