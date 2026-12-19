@@ -78,10 +78,10 @@ resolver = "3"
 # work on both repositories, override the git source with a local path in
 # an uncommitted .cargo/config.toml (see README.md).
 [workspace.dependencies]
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
-php-pcre = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
-php-date = { package = "php2rust-date", git = "https://github.com/php2rust/compatibility-tools", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
-php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
+php-pcre = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
+php-date = { package = "php2rust-date", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
+php-intl = { package = "php2rust-intl", git = "https://github.com/php2rust/compatibility-tools", rev = "CT_NEXT" }
 # lorenzo/pinky (inky-extra) and league/html-to-markdown (markdown-extra),
 # each in its own repository; both on compatibility-tools' php2rust-dom-html.
 php2rust-pinky = { git = "https://github.com/php2rust/lorenzo--pinky-rs", rev = "ad13809c567b769ff6848cfe34c67acc39a8e3df" }
@@ -264,12 +264,12 @@ debug = "line-tables-only"
 # symfony-rs dependencies pin other revisions of it (the old URL
 # compatibility-tools-rs is a GitHub redirect to the same repository).
 [patch."https://github.com/php2rust/compatibility-tools"]
-php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
-php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
-php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
-php2rust-dom-html = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
-php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
-php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "b28aed5cc2e6dee7cb958ed4095e8489a1d51a83" }
+php2rust-value = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-regex = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-dom = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-dom-html = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-date = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
+php2rust-intl = { git = "https://github.com/php2rust/compatibility-tools-rs", rev = "CT_NEXT" }
 
 # symfony-rs's twig-bridge and twig-bundle depend on this repository by
 # git: the `twig` service of a booted kernel (twig/extra-bundle's

@@ -553,7 +553,7 @@ fn callable_result<T>(callable: &Value, name: &[u8]) -> Result<Option<T>, Error>
             })?
         }
         Value::Object(object) => match object.downcast_ref::<Closure>() {
-            Some(closure) => closure.call(&arguments),
+            Some(closure) => closure.call(&arguments)?,
             None => return Err(Error::logic("The callback is not callable.")),
         },
         _ => return Err(Error::logic("The callback is not callable.")),

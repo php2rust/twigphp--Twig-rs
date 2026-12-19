@@ -12,7 +12,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::{env, fs, process};
 
-use php_value::{Key, PhpArray, Value};
+use php_value::object::Closure;
+use php_value::{Key, PhpArray, Thrown, Value};
 use twig::environment::{
     EXTRA_VERSION, MAJOR_VERSION, MINOR_VERSION, RELEASE_VERSION, VERSION, VERSION_ID,
 };
@@ -20,6 +21,7 @@ use twig::expression_parser::{Associativity, ExpressionParser, ExpressionParserT
 use twig::extension::Extension;
 use twig::loader::{FilesystemLoader, Loader};
 use twig::node_visitor::NodeVisitor;
+use twig::runtime::call_arrow;
 use twig::token_parser::TokenParser;
 use twig::{
     Environment, EnvironmentOptions, Error, ErrorKind, Node, NodeClass, Parser, Token, TokenType,
@@ -527,4 +529,15 @@ fn testLoadFollowsALoaderThatResolvesANameDifferently() {
         .unwrap();
 
     assert_eq!(b"b", render().as_slice());
+}
+
+/// `$arrow(...$arguments)` of a PHP closure that throws: its exception comes
+/// out of the rendering.
+#[test]
+fn a_php_closure_that_throws() {
+    let closure =
+        Closure::throwing_object(|_| Err(Thrown::new("RuntimeException", "For test.", 0)));
+    let error = call_arrow(&Environment::default(), &closure, &[]).unwrap_err();
+    assert_eq!("RuntimeException", error.class());
+    assert_eq!(b"For test.", error.message());
 }

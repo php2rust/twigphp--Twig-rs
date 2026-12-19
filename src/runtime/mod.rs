@@ -512,7 +512,7 @@ pub fn call_arrow(env: &Environment, arrow: &Value, arguments: &[Value]) -> R {
             return f(env, arguments);
         }
         if let Some(closure) = o.downcast_ref::<object::Closure>() {
-            return Ok(closure.call(arguments));
+            return Ok(closure.call(arguments)?);
         }
         return Err(Error::exception(
             "Error",
