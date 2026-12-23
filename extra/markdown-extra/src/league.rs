@@ -13,8 +13,10 @@
 //!
 //! Upstream: none
 
+use std::borrow::Cow;
+
 use php_value::PhpArray;
-use pulldown_cmark::{Options, Parser, html};
+use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, html};
 use twig::Error;
 
 /// `League\CommonMark\CommonMarkConverter`.
@@ -91,8 +93,42 @@ impl CommonMarkConverter {
         if self.strikethrough {
             options.insert(Options::ENABLE_STRIKETHROUGH);
         }
+        // league ends every line of a block with a line break, also the last
+        // line of the input; pulldown-cmark copies an HTML block as it is.
+        let text = if text.is_empty() || text.ends_with('\n') {
+            Cow::Borrowed(text)
+        } else {
+            Cow::Owned(format!("{text}\n"))
+        };
         let mut out = String::with_capacity(text.len() + text.len() / 4);
-        html::push_html(&mut out, Parser::new_ext(text, options));
+        let mut line_is_open = false;
+        let events = Parser::new_ext(&text, options).flat_map(|event| {
+            // league starts an HTML block on a new line, also in a list item.
+            let html_block = matches!(event, Event::Start(Tag::HtmlBlock));
+            let line_break = (html_block && line_is_open).then_some(Event::Html("\n".into()));
+            line_is_open = leaves_line_open(&event);
+            line_break.into_iter().chain([event])
+        });
+        html::push_html(&mut out, events);
         Ok(out.into_bytes())
     }
+}
+
+/// Whether the HTML of an event before an HTML block does not end its line:
+/// the start of a list item, and what the text of a tight item ends with.
+const fn leaves_line_open(event: &Event<'_>) -> bool {
+    matches!(
+        event,
+        Event::Start(Tag::Item)
+            | Event::Text(_)
+            | Event::Code(_)
+            | Event::InlineHtml(_)
+            | Event::End(
+                TagEnd::Emphasis
+                    | TagEnd::Strong
+                    | TagEnd::Strikethrough
+                    | TagEnd::Link
+                    | TagEnd::Image
+            )
+    )
 }

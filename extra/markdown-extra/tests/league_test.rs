@@ -23,7 +23,7 @@ fn the_converters_give_leagues_html() {
     let league = LeagueMarkdown::new();
 
     let cases = data["cases"].as_array().unwrap();
-    assert_eq!(19, cases.len());
+    assert_eq!(54, cases.len());
     for case in cases {
         let input = bytes(&case["input"]);
         let shown = String::from_utf8_lossy(&input);
