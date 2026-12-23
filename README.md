@@ -45,9 +45,9 @@ their own Composer packages.
 | [`extra/cache-extra/`](extra/cache-extra) | php2rust-twig-cache-extra | twig/cache-extra: the `cache` tag, over symfony-rs's symfony-cache |
 | [`extra/cssinliner-extra/`](extra/cssinliner-extra) | php2rust-twig-cssinliner-extra | twig/cssinliner-extra: the `inline_css` filter, over php2rust/tijsverkoyen--CssToInlineStyles-rs |
 | [`extra/html-extra/`](extra/html-extra) | php2rust-twig-html-extra | twig/html-extra |
-| [`extra/inky-extra/`](extra/inky-extra) | php2rust-twig-inky-extra | twig/inky-extra, with lorenzo/pinky ([php2rust-pinky](https://github.com/php2rust/lorenzo--pinky-rs), by git rev) |
+| [`extra/inky-extra/`](extra/inky-extra) | php2rust-twig-inky-extra | twig/inky-extra, with lorenzo/pinky ([php2rust-pinky](https://github.com/php2rust/lorenzo--pinky-rs), by git) |
 | [`extra/intl-extra/`](extra/intl-extra) | php2rust-twig-intl-extra | twig/intl-extra (the date, number and name filters; README) |
-| [`extra/markdown-extra/`](extra/markdown-extra) | php2rust-twig-markdown-extra | twig/markdown-extra, with league/html-to-markdown ([php2rust-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs), by git rev) |
+| [`extra/markdown-extra/`](extra/markdown-extra) | php2rust-twig-markdown-extra | twig/markdown-extra, with league/html-to-markdown ([php2rust-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs), by git) |
 | [`extra/string-extra/`](extra/string-extra) | php2rust-twig-string-extra | twig/string-extra |
 | [`extra/twig-extra-bundle/`](extra/twig-extra-bundle) | php2rust-twig-extra-bundle | twig/extra-bundle: the Symfony bundle (its extension, configuration and compiler passes), the extra packages' catalog and the missing-extension suggestor |
 | [`ext/iconv/`](ext/iconv) | php2rust-iconv | PHP's `iconv()` as glibc converts, for a set of charsets; used by the core's `convert_encoding` |
@@ -56,11 +56,13 @@ their own Composer packages.
 **Status.** Work in progress: see the [contract table](#core-twigtwig), the
 list of known differences from PHP, and the test manifest `parity/twig/twig.tsv`
 (`ported`, `n/a` or `pending` for every upstream test). Not published to
-crates.io (`publish = false`); use a git dependency pinned to a commit:
+crates.io (`publish = false`); use a git dependency on the `main`
+branch, as all php2rust repositories do; your `Cargo.lock` records the
+commit:
 
 ```toml
 [dependencies]
-php2rust-twig = { git = "https://github.com/php2rust/twigphp--Twig-rs", rev = "<commit>" }
+php2rust-twig = { git = "https://github.com/php2rust/twigphp--Twig-rs", branch = "main" }
 ```
 
 The library is named `twig`, as the compiled templates call it
@@ -78,7 +80,7 @@ add an uncommitted `.cargo/config.toml`:
 php2rust-value = { path = "../compatibility-tools/crates/php2rust-value" }
 ```
 
-When the change is merged there, update `rev` in the root `Cargo.toml`.
+When the change is merged there, run `cargo update php2rust-value` here.
 
 ## Twig extras
 
