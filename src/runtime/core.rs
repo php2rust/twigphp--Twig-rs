@@ -721,6 +721,20 @@ fn converted(call: &Call<'_>, date: &Value, timezone: &Value) -> R<Value> {
             }
             return Ok(Value::Object(Arc::new(copy)));
         }
+        // A date of php-value (what the databases of Doctrine give), or of
+        // a class that extends a date class.
+        if let Some(other) = date_object::date_of(date) {
+            let class = date.debug_type();
+            let other = match &zone {
+                Some(zone) => other.set_timezone(zone),
+                None => other,
+            };
+            return Ok(if class.eq_ignore_ascii_case("DateTimeImmutable") {
+                Value::Object(Arc::new(other))
+            } else {
+                DateTime::object(other)
+            });
+        }
     }
     let now = match date {
         Value::Null => true,
@@ -2948,7 +2962,9 @@ pub fn get_attribute(
             }
             return Ok(value);
         }
-        if o.properties().contains_key(&Key::from_bytes(&item)) {
+        // A property that only `property()` gives is not public: a method
+        // answers for it.
+        if o.property(&item).is_none() && o.properties().contains_key(&Key::from_bytes(&item)) {
             if is_defined_test {
                 return Ok(Value::Bool(true));
             }

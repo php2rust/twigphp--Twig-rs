@@ -568,6 +568,9 @@ pub struct Compiler<'a> {
     /// guess for an error of the methods generated after it
     /// (`checkSecurity()`, `checkTraitsAllowed()` at the end of the class).
     last_debug_line: i64,
+    /// The template line of the last debug info of the running statement:
+    /// that of the statement, or of a node of its expression.
+    expression_line: i64,
     scope: Scope,
     /// The functions of the module (blocks, macros), after the impl.
     functions: Vec<String>,
@@ -590,6 +593,7 @@ impl<'a> Compiler<'a> {
             lines: Vec::new(),
             current_line_slot: None,
             last_debug_line: -1,
+            expression_line: -1,
             scope: Scope::Method,
             functions: Vec::new(),
             expr_depth: 0,
@@ -657,20 +661,36 @@ impl<'a> Compiler<'a> {
         self.lines.push(node.line());
         self.current_line_slot = Some(slot);
         self.last_debug_line = node.line();
+        self.expression_line = node.line();
         self.line(&format!("__line = rt::line({LINE_MARK}{slot}{LINE_MARK});"));
     }
 
-    /// `addDebugInfo()` inside an expression: PHP maps the whole PHP line
-    /// to the last node it was called for.
+    /// `addDebugInfo()` inside an expression: for a node of another
+    /// template line, PHP continues the code on a new line, which it maps
+    /// to that template line.
     fn expression_debug_info(&mut self, node: &Node) {
-        if let Some(slot) = self.current_line_slot
-            && let Some(line) = self.lines.get_mut(slot)
-        {
-            *line = node.line();
+        if let Some(slot) = self.current_line_slot {
+            self.expression_line = node.line();
             if slot + 1 == self.lines.len() {
                 self.last_debug_line = node.line();
             }
         }
+    }
+
+    /// The template line of a call whose code started at the expression
+    /// line `started`, as a statement before the call. PHP runs a call at
+    /// the line where its code starts. Empty when the statement and its
+    /// expression are on one line.
+    fn call_line(&self, started: i64) -> String {
+        let statement = self
+            .current_line_slot
+            .and_then(|slot| self.lines.get(slot).copied());
+        if self.scope == Scope::Arrow
+            || statement.is_none_or(|line| line == started && line == self.expression_line)
+        {
+            return String::new();
+        }
+        format!("__line = rt::line({started}); ")
     }
 
     /// Replaces the line marks of a compiled function.
@@ -2127,6 +2147,7 @@ impl<'a> Compiler<'a> {
             " } }".clone_into(&mut suffix);
             ns.set_attr("is_short_circuited", true);
         }
+        let started = self.expression_line;
         let object = if null_safe {
             self.null_safe_var(node)
         } else {
@@ -2141,8 +2162,25 @@ impl<'a> Compiler<'a> {
             None => "&rt::PhpArray::new()".to_owned(),
         };
         let kind = node.attr_bytes("type").unwrap_or_else(|| b"any".to_vec());
+        let line = self.call_line(started);
+        // The values are made before the line of the call is set.
+        let (object, attribute, arguments, open, close) = if line.is_empty() {
+            (
+                format!("&{object}"),
+                format!("&{attribute}"),
+                arguments,
+                String::new(),
+                "",
+            )
+        } else {
+            let open = format!(
+                "{{ let __o = {object}; let __i = {attribute}; let __p = {arguments}; {line}"
+            );
+            let [object, attribute, arguments] = ["&__o", "&__i", "__p"].map(str::to_owned);
+            (object, attribute, arguments, open, " }")
+        };
         Ok(format!(
-            "{prefix}rt::core::get_attribute(env, this.source(), &{object}, &{attribute}, {arguments}, {}, {}, {}, {}, {})?{suffix}",
+            "{prefix}{open}rt::core::get_attribute(env, this.source(), {object}, {attribute}, {arguments}, {}, {}, {}, {}, {})?{close}{suffix}",
             str_lit(&String::from_utf8_lossy(&kind)),
             node.is_defined_test_enabled(),
             node.attr_true("ignore_strict_check"),
@@ -2358,6 +2396,7 @@ impl<'a> Compiler<'a> {
         } else {
             resolve_callable(&callable)?
         };
+        let started = self.expression_line;
         let mut pushes: Vec<String> = Vec::new();
         for argument in callable.arguments() {
             pushes.push(format!("__a.push(rt::s({}));", byte_lit(argument)));
@@ -2390,8 +2429,9 @@ impl<'a> Compiler<'a> {
             }
         }
         Ok(format!(
-            "{{ let mut __a: Vec<rt::Value> = Vec::new(); {} {path}(&rt::Call::new(env, this, &context, {}), __a)? }}",
+            "{{ let mut __a: Vec<rt::Value> = Vec::new(); {} {}{path}(&rt::Call::new(env, this, &context, {}), __a)? }}",
             pushes.join(" "),
+            self.call_line(started),
             node.line()
         ))
     }
