@@ -14,8 +14,8 @@ affiliated with or endorsed by Twig or Symfony.
 |---|---|---|
 | symfony/string `UnicodeString`, `CodePointString`, `ByteString` and the English, French and Spanish inflectors | `symfony-string` from [php2rust/symfony--symfony-rs](https://github.com/php2rust/symfony--symfony-rs) (`crates/string`), the port of the same classes | the port of the upstream dependency, tested there against PHP (its README); the Rust string crates (unicode-segmentation, heck, convert_case, Inflector) each have their own rules, not symfony/string's |
 
-symfony-string comes from the same symfony-rs revision as the other
-symfony crates here, which pins the same compatibility-tools revision as
+symfony-string comes from the same git source as the other symfony crates
+here, and symfony-rs takes compatibility-tools from the same git source as
 this workspace, so one `Value` type and one regex engine are built.
 
 ## Contract

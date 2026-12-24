@@ -9,7 +9,7 @@ affiliated with or endorsed by Twig, Inky or libxml2.
 ## Backend
 
 The filter calls lorenzo/pinky 1.1.0 (`Pinky\transformString()`, then
-`saveHTML()`), ported as [php2rust-pinky](https://github.com/php2rust/lorenzo--pinky-rs) (by git rev in the root
+`saveHTML()`), ported as [php2rust-pinky](https://github.com/php2rust/lorenzo--pinky-rs) (by git in the root
 `Cargo.toml`, re-exported as `twig_inky_extra::pinky`), on
 php2rust-compatibility-tools' php2rust-dom-html (libxml2 2.9.14's HTML
 parser and serializer). pinky was ported here first and moved there with
