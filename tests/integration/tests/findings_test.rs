@@ -575,3 +575,25 @@ fn whitespace_line_chars_is_a_character_class() {
         );
     }
 }
+
+/// The date objects of php-value, which the Doctrine packages make, are
+/// dates for the `date` and `date_modify` filters.
+#[test]
+fn dates_of_php_value() {
+    use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+
+    let set = sets()
+        .into_iter()
+        .find(|set| set["name"] == "date_of_a_database")
+        .expect("the set");
+    let env = environment(&set);
+    let date = DateTimeImmutable::from_timestamp(1_600_000_000, 0, TimeZone::Utc);
+    for date in [DateTime::object(date.clone()), date.object()] {
+        let mut context = PhpArray::new();
+        context.insert("d", date);
+        assert_eq!(
+            "2020-09-13 12:26:40 UTC|21:26|2020-09-14",
+            String::from_utf8_lossy(&env.render(b"t", context).expect("the output"))
+        );
+    }
+}

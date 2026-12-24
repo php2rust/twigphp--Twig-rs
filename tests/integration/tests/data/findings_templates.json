@@ -1999,5 +1999,11 @@
   "templates": {
    "template": "{% do [result_first, result_second] = ({first, second} = next_value()) %}{{ first }} {{ second }} {{ result_first }} {{ result_second }}"
   }
+ },
+ {
+  "name": "date_of_a_database",
+  "templates": {
+   "t": "{{ d is defined ? d|date('Y-m-d H:i:s e') ~ '|' ~ d|date('H:i', 'Asia/Tokyo') ~ '|' ~ d|date_modify('+1 day')|date('Y-m-d') : 'none' }}"
+  }
  }
 ]

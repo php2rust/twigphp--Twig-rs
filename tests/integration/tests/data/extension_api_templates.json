@@ -251,6 +251,24 @@
   }
  },
  {
+  "name": "template_line_arguments",
+  "templates": {
+   "index": "{{ [a,\n b,\n template_line()]|join(\n '') }}\n{{ [template_line(), a,\n b,\n template_line()]|join('|') }}"
+  }
+ },
+ {
+  "name": "error_line_arguments",
+  "templates": {
+   "index": "1\n{{ include('nope', {\n 'x': a,\n 'y': b\n}) }}"
+  }
+ },
+ {
+  "name": "error_line_nested",
+  "templates": {
+   "index": "1\n{{ [a,\n b,\n include('nope', {\n 'x': a})]|join }}"
+  }
+ },
+ {
   "name": "template_line_include",
   "templates": {
    "index": "1\n{% include 'p' %}\n{{ template_line() }}\n{{ include('p') }}{{ template_line() }}",

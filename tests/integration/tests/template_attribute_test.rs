@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use php_value::compare::loose_equals;
 use php_value::object::{ArrayObject, Closure, StdClass};
-use php_value::{Key, PhpArray, PhpObject, Value};
+use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
 use twig::extension::sandbox::SandboxExtension;
 use twig::runtime::core::get_attribute;
 use twig::sandbox::security_policy::SecurityPolicy;
@@ -641,6 +641,51 @@ fn testGetAttributeExceptions() {
             String::from_utf8_lossy(error.message()),
             message.replace("%s", name),
             "{name}"
+        );
+    }
+}
+
+/// An object that keeps a private property, as the entities of the
+/// Doctrine packages do.
+#[derive(Debug)]
+struct PrivateProperty(Value);
+
+impl PhpObject for PrivateProperty {
+    fn class(&self) -> &'static str {
+        "PrivateProperty"
+    }
+
+    /// `ReflectionProperty` reads the property here.
+    fn properties(&self) -> PhpArray {
+        array(&[("name", self.0.clone())])
+    }
+
+    fn try_property(&self, _: &[u8]) -> Result<Option<Value>, Thrown> {
+        Ok(None)
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["getName".to_owned()]
+    }
+
+    fn call_method(&self, name: &str, _: &[Value]) -> Option<Result<Value, Thrown>> {
+        (name == "getName").then(|| Ok(s("from the method")))
+    }
+}
+
+#[test]
+fn a_method_answers_for_a_private_property() {
+    for value in [Value::Null, s("private")] {
+        assert_eq!(
+            s("from the method"),
+            attribute(
+                &twig(true),
+                &object(PrivateProperty(value)),
+                &s("name"),
+                ANY_CALL,
+                false
+            )
+            .expect("the value")
         );
     }
 }
