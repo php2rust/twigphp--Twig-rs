@@ -61,15 +61,9 @@ fn testIntegration() {
 }
 
 /// Templates whose output differs from PHP's (README.md, "Known
-/// differences"): what needs ICU's locale case mappings
-/// (`locale*()`), and an encoding PHP's `iconv()` refuses with a warning,
+/// differences"): an encoding PHP's `iconv()` refuses with a warning,
 /// which symfony-string refuses with an exception.
-const KNOWN_DIFFERENCES: &[&str] = &[
-    r#"{{ "i"|u.localeUpper("tr") }}"#,
-    r#"{{ "i"|u.localeLower("tr") }}"#,
-    r#"{{ "i"|u.localeTitle("tr") }}"#,
-    r#"{{ "é"|u.toByteString("x-unknown") }}"#,
-];
+const KNOWN_DIFFERENCES: &[&str] = &[r#"{{ "é"|u.toByteString("x-unknown") }}"#];
 
 #[test]
 fn edge_case_templates_render_as_in_php() {

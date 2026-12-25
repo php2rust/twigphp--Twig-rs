@@ -15,6 +15,7 @@
 use std::cmp::Ordering;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 
+use php_pcre::Pcre;
 use php_value::args::Parameter;
 use php_value::object::EnumCase;
 use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, compare, ops};
@@ -228,6 +229,11 @@ impl Args {
         }
     }
 
+    /// A `string $locale` parameter.
+    fn locale(&self, i: usize) -> String {
+        String::from_utf8_lossy(&self.bytes(i, b"")).into_owned()
+    }
+
     fn opt_bytes(&self, i: usize) -> Option<Vec<u8>> {
         match self.get(i) {
             Some(Arg::Str(v)) => Some(v.clone()),
@@ -318,7 +324,9 @@ fn coerce(function: &str, position: usize, param: &Param, value: &Value) -> Resu
             Value::Array(_) | Value::Object(_) if php::string(value).is_none() => {
                 return Err(Thrown::new(
                     "LogicException",
-                    format!("{function}(): a callable replacement is not supported by this port"),
+                    format!(
+                        "{function}(): a callable replacement that is not a \\Closure is not supported by this port"
+                    ),
                     0,
                 ));
             }
@@ -614,20 +622,118 @@ macro_rules! unicode {
             ))),
             "normalize" => Some(same($s.normalize($args.int(0, 16)))),
             "ascii" => Some(same($s.ascii(&[]))),
-            "localeLower" | "localeUpper" | "localeTitle" => Some(Err(Thrown::new(
-                "LogicException",
-                format!(
-                    "{}() needs ICU's locale-dependent case mapping, which this port does not have",
-                    $name
-                ),
-                0,
-            ))),
+            "localeLower" => Some(Ok(StringObject::value($s.locale_lower(&$args.locale(0))))),
+            "localeUpper" => Some(Ok(StringObject::value($s.locale_upper(&$args.locale(0))))),
+            "localeTitle" => Some(Ok(StringObject::value($s.locale_title(&$args.locale(0))))),
             "fromCodePoints" => Some(same(<$class>::from_code_points(&$args.rest_ints()))),
             "toCodePointString" => Some(same($s.to_code_point_string())),
             "toUnicodeString" => Some(same($s.to_unicode_string())),
             _ => None,
         }
     };
+}
+
+/// `$object->replaceMatches($fromRegexp, $to)` with a `\Closure` as `$to`,
+/// which `call` calls; `None` when `$to` is something else or `object` is not
+/// a string object.
+pub fn replace_matches_with(
+    object: &Value,
+    arguments: &[Value],
+    call: impl FnMut(&[Value]) -> Result<Value, twig::Error>,
+) -> Option<Result<Value, twig::Error>> {
+    let str = StringObject::of(object)?;
+    let method = methods::find(str.methods(), "replaceMatches")?;
+    let [from_regexp, Value::Object(to), ..] = arguments else {
+        return None;
+    };
+    if to.class() != "Closure" {
+        return None;
+    }
+    let function = format!("{}::{}", method.class, method.name);
+    let from_regexp = match coerce(&function, 1, &method.params[0], from_regexp) {
+        Ok(Arg::Str(from_regexp)) => from_regexp,
+        Ok(_) => return None,
+        Err(e) => return Some(Err(e.into())),
+    };
+    Some({
+        let unicode = !matches!(str, Str::Byte(_));
+        each!(&str, s => replace_with(s, &from_regexp, unicode, call))
+    })
+}
+
+/// The `$m` that `preg_replace_callback()` gives: the groups by number and
+/// name, without the unmatched ones at the end; the others are `''`.
+fn matched_groups(groups: &[Option<&[u8]>], names: &[Option<Vec<u8>>]) -> PhpArray {
+    let count = groups
+        .iter()
+        .rposition(Option::is_some)
+        .map_or(0, |last| last + 1);
+    let mut out = PhpArray::new();
+    for (i, group) in groups[..count].iter().enumerate() {
+        let group = bytes_value(group.unwrap_or_default().to_vec());
+        if let Some(Some(name)) = names.get(i) {
+            out.insert(Key::from_bytes(name), group.clone());
+        }
+        let _ = out.push(group);
+    }
+    out
+}
+
+fn invalid_argument(message: &str) -> Thrown {
+    Thrown::new(
+        "Symfony\\Component\\String\\Exception\\InvalidArgumentException",
+        message,
+        0,
+    )
+}
+
+/// What a callback of `replaceMatches()` returned, as the replacement.
+fn replacement(value: &Value, unicode: bool) -> Result<Vec<u8>, Thrown> {
+    match value {
+        // Invalid UTF-8 is refused by symfony-string
+        Value::String(s) => Ok(s.as_bytes().to_vec()),
+        _ if unicode => Err(invalid_argument(
+            "Replace callback must return a valid UTF-8 string.",
+        )),
+        Value::Array(_) => Err(invalid_argument("Array to string conversion")),
+        value => php::cast(value),
+    }
+}
+
+/// `replaceMatches()` with a callback.
+fn replace_with<S: AbstractString + Into<Str>>(
+    s: &S,
+    from_regexp: &[u8],
+    unicode: bool,
+    mut call: impl FnMut(&[Value]) -> Result<Value, twig::Error>,
+) -> Result<Value, twig::Error> {
+    // A pattern that does not compile is symfony-string's error
+    let names: Vec<Option<Vec<u8>>> = Pcre::new(from_regexp).map_or_else(
+        |_| Vec::new(),
+        |pcre| {
+            pcre.group_names()
+                .into_iter()
+                .map(|name| name.map(<[u8]>::to_vec))
+                .collect()
+        },
+    );
+    let mut error = None;
+    let mut callback = |groups: &[Option<&[u8]>]| {
+        if error.is_some() {
+            return Vec::new();
+        }
+        call(&[Value::Array(matched_groups(groups, &names))])
+            .and_then(|to| Ok(replacement(&to, unicode)?))
+            .unwrap_or_else(|e| {
+                error = Some(e);
+                Vec::new()
+            })
+    };
+    let result = s.replace_matches(from_regexp, Replacement::Callback(&mut callback));
+    match error {
+        Some(e) => Err(e),
+        None => Ok(same(result)?),
+    }
 }
 
 impl StringObject {

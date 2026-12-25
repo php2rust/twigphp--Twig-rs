@@ -3076,6 +3076,17 @@ pub fn get_attribute(
     if o.class() == "Closure" && method.eq_ignore_ascii_case("__invoke") {
         return super::call_arrow(env, object, &arguments);
     }
+    if arguments
+        .iter()
+        .any(|a| matches!(a, Value::Object(o) if o.class() == "Closure"))
+        && let Some(result) = env
+            .extension_set()
+            .extensions()
+            .iter()
+            .find_map(|e| e.call_method(env, object, &method, &arguments))
+    {
+        return result;
+    }
     match o.call_method(&method, &arguments) {
         Some(Ok(value)) => Ok(value),
         Some(Err(thrown)) => {

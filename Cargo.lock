@@ -3112,6 +3112,7 @@ dependencies = [
 name = "php2rust-twig-string-extra"
 version = "0.1.0"
 dependencies = [
+ "php2rust-regex",
  "php2rust-twig",
  "php2rust-value",
  "serde_json",

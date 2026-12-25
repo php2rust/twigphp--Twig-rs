@@ -11,11 +11,13 @@ use std::any::Any;
 use std::fmt;
 use std::rc::Rc;
 
+use php_value::Value;
 use symfony_string::slugger::{AsciiSlugger, SluggerInterface};
-use twig::TwigCallable;
 use twig::extension::Extension;
+use twig::runtime::call_arrow;
+use twig::{Environment, Error, TwigCallable};
 
-use crate::callables;
+use crate::{callables, string_object};
 
 /// The extension's class.
 pub const EXTENSION: &str = "Twig\\Extra\\String\\StringExtension";
@@ -64,6 +66,20 @@ impl Extension for StringExtension {
 
     fn filters(&self) -> Vec<TwigCallable> {
         callables::filters()
+    }
+
+    fn call_method(
+        &self,
+        env: &Environment,
+        object: &Value,
+        method: &str,
+        arguments: &[Value],
+    ) -> Option<Result<Value, Error>> {
+        if !method.eq_ignore_ascii_case("replaceMatches") {
+            return None;
+        }
+        let [_, to, ..] = arguments else { return None };
+        string_object::replace_matches_with(object, arguments, |groups| call_arrow(env, to, groups))
     }
 
     fn as_any(&self) -> Option<&dyn Any> {

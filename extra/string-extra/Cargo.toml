@@ -18,6 +18,7 @@ path = "tests/main.rs"
 name = "twig_string_extra"
 
 [dependencies]
+php-pcre = { workspace = true }
 php-value = { workspace = true }
 # UnicodeString, the slugger and the inflectors (php2rust/symfony--symfony-rs).
 symfony-string = { workspace = true }

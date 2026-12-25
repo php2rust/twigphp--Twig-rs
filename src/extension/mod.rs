@@ -25,11 +25,12 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use php_value::Key;
+use php_value::{Key, Value};
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::callable::TwigCallable;
 use crate::compiler::Compiler;
+use crate::environment::Environment;
 use crate::error::Error;
 use crate::expression_parser::{ExpressionParser, ExpressionParsers};
 use crate::node::Node;
@@ -142,6 +143,23 @@ pub trait Extension: Any {
                     .unwrap_or_default()
             )
         )))
+    }
+
+    /// `$object->$method(...$arguments)` of a template, for a method that
+    /// calls a `\Closure` it is given: a template's arrow function needs its
+    /// environment ([`crate::runtime::call_arrow`]), which
+    /// [`php_value::PhpObject::call_method`] does not have. Asked only when
+    /// one of the arguments is a `\Closure`; `None` for the methods that the
+    /// extension does not answer for.
+    fn call_method(
+        &self,
+        env: &Environment,
+        object: &Value,
+        method: &str,
+        arguments: &[Value],
+    ) -> Option<Result<Value, Error>> {
+        let _ = (env, object, method, arguments);
+        None
     }
 
     /// The extension as its Rust type, for a callable on the extension
