@@ -4,10 +4,10 @@
 # php-src is not fetched: PHP behaviour comes only from the oracle and
 # PHP's documentation.
 symfony/deprecation-contracts	https://github.com/symfony/deprecation-contracts.git	f3202fa1b5097b0af062dc978b32ecf63404e31d
-# league/html-to-markdown 5.1.1, the HtmlConverter that twig/markdown-extra's
+# league/html-to-markdown 5.2.7, the HtmlConverter that twig/markdown-extra's
 # html_to_markdown filter uses (the recorder loads it; ported in
 # php2rust/thephpleague--html-to-markdown-rs).
-league/html-to-markdown	https://github.com/thephpleague/html-to-markdown.git	0b4066eede55c48f38bcee4fb8f0aa85654390fd
+league/html-to-markdown	https://github.com/thephpleague/html-to-markdown.git	447070ed7dbd13349f13288a859ac634b4304f4e
 # symfony/mime v8.1.15, the MimeTypes that twig/html-extra's data_uri filter
 # guesses with (the recorder loads it; php2rust symfony-mime ports it).
 symfony/mime	https://github.com/symfony/mime.git	ca9fd32aa7db6c4040516e7162e7fb9cb60d92e1
@@ -59,13 +59,13 @@ symfony/css-selector	https://github.com/symfony/css-selector.git	8eac8b05530c233
 # Resources/config files into a ContainerBuilder; php2rust/symfony--symfony-rs
 # ports the two Symfony packages): symfony/dependency-injection v8.1.15,
 # symfony/config v8.1.15 and psr/container 2.0.2, as symfony/demo f42980c
-# installs them, and league/commonmark 2.10.3 (its composer.lock), whose
+# installs them, and league/commonmark 2.11.5, whose
 # CommonMarkConverter's existence makes the extension load
 # markdown_league.php, with league/config v1.2.0 and psr/event-dispatcher
 # 1.0.0, the interfaces class_exists() needs to load it.
 symfony/dependency-injection	https://github.com/symfony/dependency-injection.git	351e4d1b5688aa08b4dad69b237240306f0ce6f6
 symfony/config	https://github.com/symfony/config.git	6bd333b54b79bc5cce8129b59018bc0f179e9165
 psr/container	https://github.com/php-fig/container.git	c71ecc56dfe541dbd90c5360474fbc405f8d5963
-league/commonmark	https://github.com/thephpleague/commonmark.git	6efbd9c472b91db0a3350fcd601c8332c2382e1f
+league/commonmark	https://github.com/thephpleague/commonmark.git	e2a3df68b1ab87afda1929016432f63f9c429809
 league/config	https://github.com/thephpleague/config.git	754b3604fb2984c71f4af4a9cbe7b57f346ec1f3
 psr/event-dispatcher	https://github.com/php-fig/event-dispatcher.git	dbefd12671e8a14ec7f180cab83036ed26714bb0
