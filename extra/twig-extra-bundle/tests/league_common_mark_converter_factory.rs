@@ -43,16 +43,17 @@ fn without_extensions_it_is_commonmark() {
 }
 
 #[test]
-fn what_the_converter_does_not_support_is_refused() {
+fn the_configuration_is_used_and_an_unknown_extension_is_refused() {
     let factory = LeagueCommonMarkConverterFactory::new(
         [],
         php_array!["renderer" => php_array!["soft_break" => "<br>"]],
     );
-    assert!(factory.invoke().is_err());
-
-    let factory = LeagueCommonMarkConverterFactory::new(
-        ["League\\CommonMark\\Extension\\Autolink\\AutolinkExtension".to_owned()],
-        PhpArray::new(),
+    assert_eq!(
+        b"<p>a<br>b</p>\n".to_vec(),
+        factory.invoke().unwrap().convert(b"a\nb").unwrap()
     );
+
+    let factory =
+        LeagueCommonMarkConverterFactory::new(["App\\Extension".to_owned()], PhpArray::new());
     assert!(factory.invoke().is_err());
 }

@@ -40,10 +40,14 @@ require_once '/work/upstream/twig/twig/tests/DummyUnitEnum.php';
 
 namespace Twig\Tests {
 
+use Twig\Attribute\AsTwigFilter;
+use Twig\Attribute\AsTwigFunction;
+use Twig\Attribute\AsTwigTest;
 use Twig\DeprecatedCallableInfo;
 use Twig\Environment;
 use Twig\Error\SyntaxError;
 use Twig\Extension\AbstractExtension;
+use Twig\Extension\AttributeExtension;
 use Twig\Extension\DebugExtension;
 use Twig\Extension\SandboxExtension;
 use Twig\Extension\StringLoaderExtension;
@@ -393,17 +397,73 @@ class SimpleIteratorForTesting implements \Iterator
     }
 }
 
+class TwigTestExtensionWithAttributes extends AttributeExtension
+{
+    public function __construct(
+        private string $wrapper,
+    ) {
+    }
+
+    #[AsTwigFunction('attribute_function')]
+    public function attributeFunction(string $value): string
+    {
+        return $this->wrapper.$value.$this->wrapper;
+    }
+
+    #[AsTwigFilter('attribute_filter')]
+    public function attributeFilter(string $value): string
+    {
+        return $this->wrapper.$value.$this->wrapper;
+    }
+
+    #[AsTwigTest('attribute_test')]
+    public function attributeTest(string $value): bool
+    {
+        return $this->wrapper === $value;
+    }
+}
+
+class TwigTestLazyExtensionWithAttributes extends AbstractExtension
+{
+    public function __construct(
+        private string $wrapper,
+    ) {
+    }
+
+    #[AsTwigFunction('lazy_attribute_function')]
+    public function attributeFunction(string $value): string
+    {
+        return $this->wrapper.$value.$this->wrapper;
+    }
+
+    #[AsTwigFilter('lazy_attribute_filter')]
+    public function attributeFilter(string $value): string
+    {
+        return $this->wrapper.$value.$this->wrapper;
+    }
+
+    #[AsTwigTest('lazy_attribute_test')]
+    public function attributeTest(string $value): bool
+    {
+        return $this->wrapper === $value;
+    }
+}
+
 }
 
 namespace {
 use Twig\Environment;
 use Twig\Error\SyntaxError;
+use Twig\Extension\AttributeExtension;
 use Twig\Extension\DebugExtension;
 use Twig\Extension\SandboxExtension;
 use Twig\Extension\StringLoaderExtension;
 use Twig\Loader\ArrayLoader;
+use Twig\RuntimeLoader\FactoryRuntimeLoader;
 use Twig\Sandbox\SecurityPolicy;
 use Twig\Tests\TwigTestExtension;
+use Twig\Tests\TwigTestExtensionWithAttributes;
+use Twig\Tests\TwigTestLazyExtensionWithAttributes;
 use Twig\TwigTest;
 
 // A value as a typed tree: ["n"], ["b", bool], ["i", int], ["f", repr],
@@ -482,6 +542,11 @@ function make_env(array $templates, array $config): Environment
     $twig->addExtension(new SandboxExtension(new SecurityPolicy([], [], [], [], ['dump']), false));
     $twig->addExtension(new StringLoaderExtension());
     $twig->addExtension(new TwigTestExtension());
+    $twig->addExtension(new TwigTestExtensionWithAttributes('*'));
+    $twig->addExtension(new AttributeExtension(TwigTestLazyExtensionWithAttributes::class));
+    $twig->addRuntimeLoader(new FactoryRuntimeLoader([
+        TwigTestLazyExtensionWithAttributes::class => static fn () => new TwigTestLazyExtensionWithAttributes('+'),
+    ]));
     $twig->registerUndefinedFunctionCallback(static function (string $name) {
         if ('throwing_undefined_function' === $name) {
             throw new SyntaxError('This function is undefined in the tests.');

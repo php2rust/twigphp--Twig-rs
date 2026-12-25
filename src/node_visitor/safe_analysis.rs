@@ -25,15 +25,9 @@ pub struct SafeAnalysisNodeVisitor {
     data: HashMap<usize, (WeakNode, Safe)>,
     /// The size of `data` after the last removal of dead entries.
     live: usize,
-    safe_vars: Vec<Vec<u8>>,
 }
 
 impl SafeAnalysisNodeVisitor {
-    /// `setSafeVars()`: the names of imported macro templates.
-    pub fn set_safe_vars(&mut self, safe_vars: Vec<Vec<u8>>) {
-        self.safe_vars = safe_vars;
-    }
-
     /// `getSafe()`.
     #[must_use]
     pub fn get_safe(&self, node: &Node) -> Safe {
@@ -168,14 +162,6 @@ impl NodeVisitor for SafeAnalysisNodeVisitor {
         {
             // all macro calls are safe
             self.set_safe(&node, vec![b"all".to_vec()]);
-        } else if node.is(NodeClass::GetAttrExpression) {
-            let inner = node.get_node("node")?;
-            if inner.is(NodeClass::ContextVariable)
-                && let Attr::Str(name) = inner.get_attr("name")?
-                && self.safe_vars.contains(&name)
-            {
-                self.set_safe(&node, vec![b"all".to_vec()]);
-            }
         }
         Ok(Some(node))
     }

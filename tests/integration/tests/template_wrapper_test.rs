@@ -1,4 +1,4 @@
-//! TemplateWrapperTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! TemplateWrapperTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
 //! The templates are sets of `tests/data/findings_templates.json`
 //! (`wrapper_*`), compiled by the build script with
 //! [`twig_integration::findings_extension`]; real Twig renders the same

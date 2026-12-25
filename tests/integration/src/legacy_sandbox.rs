@@ -15,7 +15,7 @@ use std::sync::{Arc, Weak};
 use php_value::value::{PhpObject, Thrown, Value};
 use php_value::{PhpArray, PhpString, ops};
 use twig::Error;
-use twig::runtime::{Call, R, bytes, s, sandbox};
+use twig::runtime::{Call, R, bytes, iteration, s, sandbox};
 
 /// The namespace of the test's classes.
 pub const NS: &str = "Twig\\Tests\\Extension\\";
@@ -566,4 +566,129 @@ pub fn second_is_x(_call: &Call<'_>, arguments: Vec<Value>) -> R {
 pub fn second_to_string(_call: &Call<'_>, arguments: Vec<Value>) -> R {
     let arg = arguments.get(1).cloned().unwrap_or(Value::Null);
     Ok(s(&bytes(&arg)?))
+}
+
+/// The `pairs` filter: each `$key.':'.$value`, joined by a comma.
+pub fn pairs(call: &Call<'_>, arguments: Vec<Value>) -> R {
+    key_values(call, &first(&arguments), 1)
+}
+
+/// The `twice` filter: as [`pairs`], over two passes.
+pub fn twice(call: &Call<'_>, arguments: Vec<Value>) -> R {
+    key_values(call, &first(&arguments), 2)
+}
+
+fn key_values(call: &Call<'_>, items: &Value, passes: usize) -> R {
+    let mut pairs = Vec::new();
+    for _ in 0..passes {
+        for (key, value) in iteration::pairs(call.env, items)? {
+            pairs.push([bytes(&key)?, bytes(&value)?].join(&b':'));
+        }
+    }
+    Ok(s(&pairs.join(&b',')))
+}
+
+/// `static fn (...$args) => implode('', $args)`.
+pub fn join_args(_call: &Call<'_>, arguments: Vec<Value>) -> R {
+    let mut out = Vec::new();
+    for argument in &arguments {
+        out.extend(bytes(argument)?);
+    }
+    Ok(s(&out))
+}
+
+/// The functions of `getSpreadsReachingUnsafeParams()`: the string of the
+/// last argument.
+pub fn last_to_string(_call: &Call<'_>, arguments: Vec<Value>) -> R {
+    Ok(s(&bytes(arguments.last().unwrap_or(&Value::Null))?))
+}
+
+/// `static fn () => 'leak'`.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "a template callable: the runtime calls it through a fixed signature"
+)]
+pub fn leak(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
+    Ok(s(b"leak"))
+}
+
+/// `static fn () => true`.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "a template callable: the runtime calls it through a fixed signature"
+)]
+pub fn leak_test(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
+    Ok(Value::Bool(true))
+}
+
+/// `static fn (string $value): bool => 'foo' === $value`.
+pub fn is_foo(_call: &Call<'_>, arguments: Vec<Value>) -> R {
+    Ok(Value::Bool(bytes(&first(&arguments))? == b"foo"))
+}
+
+/// `static fn (string $name, string $value): bool => 'foo' === $value`.
+pub fn second_is_foo(_call: &Call<'_>, arguments: Vec<Value>) -> R {
+    Ok(Value::Bool(bytes(&second(&arguments))? == b"foo"))
+}
+
+/// `static fn (int $value): bool => true`: PHP's `TypeError` for an
+/// object.
+pub fn int_test(_call: &Call<'_>, arguments: Vec<Value>) -> R {
+    int_only(&first(&arguments), 1)
+}
+
+/// `static fn (string $name, int $value): bool => true`.
+pub fn second_int_test(_call: &Call<'_>, arguments: Vec<Value>) -> R {
+    int_only(&second(&arguments), 2)
+}
+
+fn int_only(value: &Value, position: usize) -> R {
+    if matches!(value, Value::Int(_)) {
+        return Ok(Value::Bool(true));
+    }
+    Err(Error::exception(
+        "TypeError",
+        format!(
+            "{{closure}}(): Argument #{position} ($value) must be of type int, {} given",
+            value.debug_type()
+        ),
+    ))
+}
+
+/// `static fn ($value) => $value`.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "a template callable: the runtime calls it through a fixed signature"
+)]
+pub fn first_argument(_call: &Call<'_>, arguments: Vec<Value>) -> R {
+    Ok(first(&arguments))
+}
+
+fn second(arguments: &[Value]) -> Value {
+    arguments.get(1).cloned().unwrap_or(Value::Null)
+}
+
+/// `\AppendIterator` over the pairs given: a traversable that repeats its
+/// keys and can be iterated more than once.
+#[derive(Debug)]
+pub struct AppendIterator(pub Vec<(Value, Value)>);
+
+impl PhpObject for AppendIterator {
+    fn class(&self) -> &'static str {
+        "AppendIterator"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        ["AppendIterator", "Iterator", "Traversable"]
+            .iter()
+            .any(|c| c.eq_ignore_ascii_case(class))
+    }
+
+    fn traverse(&self) -> Option<Result<Vec<(Value, Value)>, Thrown>> {
+        Some(Ok(self.0.clone()))
+    }
 }

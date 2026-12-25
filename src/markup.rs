@@ -10,13 +10,15 @@ use std::sync::Arc;
 
 use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 
-use crate::runtime::string;
+use crate::runtime::{escaper, string};
 
 /// `Twig\Markup`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Markup {
     content: PhpString,
     charset: PhpString,
+    /// The strategies the content is safe for, `all` for all of them.
+    safe_strategies: Vec<PhpString>,
 }
 
 impl Markup {
@@ -28,7 +30,34 @@ impl Markup {
         Self {
             content: content.into(),
             charset: charset.into(),
+            safe_strategies: vec![PhpString::from("all")],
         }
+    }
+
+    /// The third argument of `new Markup($content, $charset,
+    /// $safeStrategies)`.
+    #[must_use]
+    pub fn safe_for(mut self, strategies: &[&str]) -> Self {
+        self.safe_strategies = strategies.iter().map(|&s| PhpString::from(s)).collect();
+        self
+    }
+
+    /// `withContent()`: the same strategies and charset for another
+    /// content.
+    #[must_use]
+    pub fn with_content(&self, content: impl Into<PhpString>) -> Self {
+        Self {
+            content: content.into(),
+            ..self.clone()
+        }
+    }
+
+    /// `isSafeFor($strategy)`.
+    #[must_use]
+    pub fn is_safe_for(&self, strategy: &[u8]) -> bool {
+        self.safe_strategies
+            .iter()
+            .any(|declared| escaper::implies(declared.as_bytes(), strategy))
     }
 
     /// `new Markup(...)` as a value.
@@ -95,6 +124,8 @@ impl PhpObject for Markup {
             "__toString",
             "getCharset",
             "count",
+            "withContent",
+            "isSafeFor",
             "jsonSerialize",
         ]
         .into_iter()
@@ -102,11 +133,19 @@ impl PhpObject for Markup {
         .collect()
     }
 
-    fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+    fn call_method(&self, name: &str, arguments: &[Value]) -> Option<Result<Value, Thrown>> {
         Some(Ok(match name.to_ascii_lowercase().as_str() {
             "__tostring" | "jsonserialize" => Value::String(self.content.clone()),
             "getcharset" => Value::String(self.charset.clone()),
             "count" => Value::Int(self.count()),
+            "issafefor" => {
+                let strategy = arguments.first().and_then(Value::to_php_string);
+                Value::Bool(self.is_safe_for(strategy.unwrap_or_default().as_bytes()))
+            }
+            "withcontent" => {
+                let content = arguments.first().and_then(Value::to_php_string);
+                Value::new_object(self.with_content(content.unwrap_or_default()))
+            }
             _ => return None,
         }))
     }

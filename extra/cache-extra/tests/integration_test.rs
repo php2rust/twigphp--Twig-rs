@@ -1,5 +1,5 @@
 //! Tests/IntegrationTest.php of twig/cache-extra at twig/twig
-//! 8c737079b726af72ff8ef3c595be9f6a810ea1ef (`Twig\Test\IntegrationTestCase`
+//! 8e37d923b298a6a82023b741ec49db46bf443689 (`Twig\Test\IntegrationTestCase`
 //! over Tests/Fixtures, a `CacheRuntime` over a new `ArrayAdapter` for
 //! each environment): every case, compiled by build.rs, rendered and
 //! compared with what PHP rendered (`data/cache_extra.json`, whose

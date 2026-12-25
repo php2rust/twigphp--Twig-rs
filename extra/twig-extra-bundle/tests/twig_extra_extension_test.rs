@@ -13,10 +13,11 @@ use std::sync::Arc;
 
 use php_value::{Key, PhpArray, Value};
 use symfony_dependency_injection::container_builder::ContainerBuilder;
+use symfony_dependency_injection::extension::ExtensionInterface;
 use symfony_dependency_injection::parameter_bag::ParameterBag;
 use symfony_dependency_injection::{ClassMetadata, ClassRegistry, Reference};
-use twig_extra_bundle::Extensions;
 use twig_extra_bundle::dependency_injection::{COMMON_MARK_CONVERTER, TwigExtraExtension};
+use twig_extra_bundle::{Extensions, LeagueCommonMarkConverterFactory};
 
 fn array(entries: &[(&str, Value)]) -> Value {
     let mut array = PhpArray::new();
@@ -128,5 +129,52 @@ fn testDefaultConfiguration() {
             .to_php_string()
             .unwrap()
             .to_string_lossy()
+    );
+}
+
+#[test]
+fn testPartialCommonMarkConfigurationKeepsLeagueDefaults() {
+    let mut parameters = PhpArray::new();
+    parameters.insert("kernel.debug", Value::Bool(false));
+    let mut container =
+        ContainerBuilder::with_parameter_bag(ParameterBag::new(&parameters).unwrap());
+    let mut classes = ClassRegistry::new();
+    for (_, class) in Extensions::get_classes() {
+        classes.add_class(ClassMetadata::class(class));
+    }
+    classes.add_class(ClassMetadata::class(COMMON_MARK_CONVERTER));
+    container.set_class_registry(Arc::new(classes));
+    let Value::Array(config) = array(&[(
+        "commonmark",
+        array(&[("commonmark", array(&[("enable_em", Value::Bool(false))]))]),
+    )]) else {
+        unreachable!()
+    };
+    TwigExtraExtension::new()
+        .load(&[config], &mut container)
+        .unwrap();
+
+    let config = container
+        .get_definition("twig.markdown.league_common_mark_converter_factory")
+        .unwrap()
+        .argument("$config")
+        .unwrap();
+    let Value::Array(config) = config else {
+        panic!("not an array: {config:?}")
+    };
+    let Some(Value::Array(commonmark)) = config.get(&Key::from("commonmark")) else {
+        panic!("no commonmark options")
+    };
+    assert_eq!(
+        Some(&list(&["-", "*", "+"])),
+        commonmark.get(&Key::from("unordered_list_markers"))
+    );
+
+    let converter = LeagueCommonMarkConverterFactory::new([], config)
+        .invoke()
+        .unwrap();
+    assert_eq!(
+        b"<p>*a*</p>\n<ul>\n<li>b</li>\n</ul>\n".to_vec(),
+        converter.convert(b"*a*\n\n- b").unwrap()
     );
 }

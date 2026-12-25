@@ -358,5 +358,29 @@
   "templates": {
    "blocks": "{% block greeting %}Hello {{ name|upper }}{% endblock %} not part of the block"
   }
+ },
+ {
+  "name": "testJoinDoesNotExposeTheInternalsOfNonIterableObjects",
+  "sandbox": true,
+  "autoescape": false,
+  "templates": {
+   "index": "{{ obj|join(\",\") }}"
+  }
+ },
+ {
+  "name": "testMarkupSafeStrategiesCanBeChecked",
+  "sandbox": true,
+  "autoescape": false,
+  "templates": {
+   "index": "{{ m.isSafeFor(\"html\") ? \"yes\" : \"no\" }}"
+  }
+ },
+ {
+  "name": "testMarkupWithContentIsGovernedByThePolicy",
+  "sandbox": true,
+  "autoescape": false,
+  "templates": {
+   "index": "{{ m.withContent(\"<b>b</b>\") }}"
+  }
  }
 ]

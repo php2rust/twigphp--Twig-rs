@@ -18,11 +18,17 @@
 use std::cell::RefCell;
 use std::fmt;
 use std::rc::Rc;
+#[expect(
+    clippy::disallowed_types,
+    reason = "shared PHP object handles and template sources (see the items that use it)"
+)]
+use std::sync::Arc;
 
 use php_value::Value;
 
 use crate::environment::Environment;
 use crate::error::Error;
+use crate::source::Source;
 use crate::template::{Blocks, Context, Template, TemplateWrapper};
 
 /// A template of a [`BlockChain`] as the constructor takes it: a name, a
@@ -217,19 +223,47 @@ impl BlockChain {
     ) -> Result<(), Error> {
         let context = self.full_context(env, context);
         let blocks = self.blocks_for(env, &context)?;
-        let entry = self.entry_template();
         if !blocks.contains(name) {
-            return Err(Error::runtime(
-                format!(
-                    "Block \"{}\" on template \"{}\" does not exist.",
-                    String::from_utf8_lossy(name),
-                    String::from_utf8_lossy(entry.name())
-                ),
-                -1,
-                Some(entry.source().clone()),
-            ));
+            return Err(self.unknown_block(name));
         }
-        entry.display_block(env, name, context, &blocks, true, None, out)
+        self.entry_template()
+            .display_block(env, name, context, &blocks, true, None, out)
+    }
+
+    /// `getBlockSource($name, $context)`: the source of the template that
+    /// defines a block, and the line of its tag in that template (`None`
+    /// for a template without debug info).
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the template Source is shared by its tokens, nodes, errors and template, like the PHP object"
+    )]
+    pub fn block_source(
+        &self,
+        env: &Environment,
+        name: &[u8],
+        context: Context,
+    ) -> Result<(Arc<Source>, Option<i64>), Error> {
+        let context = self.full_context(env, context);
+        let blocks = self.blocks_for(env, &context)?;
+        let block = blocks.get(name).ok_or_else(|| self.unknown_block(name))?;
+        Ok((
+            Arc::clone(block.template.source_context()),
+            block.template.block_line(&block.name),
+        ))
+    }
+
+    /// `throwUnknownBlock($name)`.
+    fn unknown_block(&self, name: &[u8]) -> Error {
+        let entry = self.entry_template();
+        Error::runtime(
+            format!(
+                "Block \"{}\" on template \"{}\" does not exist.",
+                String::from_utf8_lossy(name),
+                String::from_utf8_lossy(entry.name())
+            ),
+            -1,
+            Some(entry.source_context().clone()),
+        )
     }
 
     /// `resolveBlocks($context)`.

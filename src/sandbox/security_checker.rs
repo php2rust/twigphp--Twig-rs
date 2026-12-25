@@ -17,12 +17,12 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::{PhpArray, PhpObject, Value};
+use php_value::value::Thrown;
+use php_value::{Key, PhpArray, PhpObject, Value};
 
 use super::{SecurityPolicyInterface, SourcePolicyInterface, instance_of};
 use crate::environment::Environment;
 use crate::error::{Error, ErrorKind};
-use crate::runtime::core::iterator_to_array;
 use crate::runtime::iteration;
 use crate::source::Source;
 
@@ -32,6 +32,7 @@ pub struct SecurityChecker {
     sandboxed_globally: bool,
     source_policy: Option<Rc<dyn SourcePolicyInterface>>,
     sandboxed: Cell<bool>,
+    sandbox_depth: Cell<usize>,
 }
 
 impl fmt::Debug for SecurityChecker {
@@ -66,18 +67,35 @@ impl SecurityChecker {
             sandboxed_globally,
             source_policy,
             sandboxed: Cell::new(false),
+            sandbox_depth: Cell::new(0),
         }
     }
 
-    /// `setSandboxed()`: the legacy sandbox state.
+    /// `setSandboxed()`: the state of the deprecated `enableSandbox()` and
+    /// `disableSandbox()` methods.
     pub fn set_sandboxed(&self, sandboxed: bool) {
         self.sandboxed.set(sandboxed);
+    }
+
+    /// `enterSandbox()`: a section sandboxed by the deprecated `sandbox`
+    /// tag or `sandboxed` argument of `include()`. Sections are counted, so
+    /// that leaving one does not disable the sandbox for another.
+    pub fn enter_sandbox(&self) {
+        self.sandbox_depth.update(|depth| depth + 1);
+    }
+
+    /// `leaveSandbox()`: leaves a section entered with `enterSandbox()`.
+    pub fn leave_sandbox(&self) {
+        self.sandbox_depth.update(|depth| depth.saturating_sub(1));
     }
 
     /// `isSandboxed($source)`.
     #[must_use]
     pub fn is_sandboxed(&self, source: Option<&Source>) -> bool {
-        self.sandboxed_globally || self.sandboxed.get() || self.is_source_sandboxed(source)
+        self.sandboxed_globally
+            || self.sandboxed.get()
+            || self.sandbox_depth.get() > 0
+            || self.is_source_sandboxed(source)
     }
 
     /// `isSandboxedGlobally()`.
@@ -225,9 +243,9 @@ impl SecurityChecker {
     ) -> Result<Value, Error> {
         let mut seen = Vec::new();
         let array = match &value {
-            Value::Object(o) if o.traverse().is_some() => {
+            Value::Object(o) if instance_of(&**o, "Traversable") => {
                 seen.push(address(o));
-                iterator_to_array(env, &value, true)?
+                unpack(env, &value)?
             }
             Value::Array(a) => a.clone(),
             _ => return Ok(value),
@@ -263,7 +281,7 @@ impl SecurityChecker {
                 .check_method_allowed(&**object, b"__toString")
                 .map_err(|e| located(e, ErrorKind::SecurityNotAllowedMethod, lineno, source))?;
         }
-        if object.traverse().is_none() {
+        if !instance_of(&**object, "Traversable") {
             return Ok(value);
         }
         if seen.contains(&address(object)) {
@@ -276,12 +294,13 @@ impl SecurityChecker {
             }
             return Ok(value);
         }
-        let array = iterator_to_array(env, &value, true)?;
-        self.ensure_to_string_allowed_for_array(env, &array, lineno, source, seen)?;
+        let pairs = iteration::pairs(env, &value)?;
+        let values = PhpArray::list(pairs.iter().map(|(_, v)| v.clone()));
+        self.ensure_to_string_allowed_for_array(env, &values, lineno, source, seen)?;
         if instance_of(&**object, "Stringable") {
             return Ok(value);
         }
-        Ok(Value::Array(array))
+        Ok(replay(pairs))
     }
 
     #[expect(
@@ -310,6 +329,68 @@ impl SecurityChecker {
             }
         }
         Ok(())
+    }
+}
+
+/// `[...$value]`: integer keys are numbered again, a repeated string key
+/// takes the last value.
+fn unpack(env: &Environment, value: &Value) -> Result<PhpArray, Error> {
+    let mut array = PhpArray::new();
+    for (key, value) in iteration::pairs(env, value)? {
+        match key {
+            Value::Int(_) => {
+                let _ = array.push(value);
+            }
+            Value::String(key) => array.insert(Key::from_bytes(key.as_bytes()), value),
+            _ => {
+                return Err(Error::exception(
+                    "Error",
+                    "Keys must be of type int|string during array unpacking",
+                ));
+            }
+        }
+    }
+    Ok(array)
+}
+
+/// `replay($keys, $values)`: the items as an array, or as a rewindable
+/// iterator when an array cannot hold all of them with their keys.
+fn replay(pairs: Vec<(Value, Value)>) -> Value {
+    let mut array = PhpArray::new();
+    for (key, value) in &pairs {
+        let key = match key {
+            Value::Int(i) => Key::Int(*i),
+            Value::String(s) => Key::from_bytes(s.as_bytes()),
+            _ => break,
+        };
+        array.insert(key, value.clone());
+    }
+    if array.len() == pairs.len() {
+        Value::Array(array)
+    } else {
+        Value::new_object(Replay(pairs))
+    }
+}
+
+/// The anonymous `\Iterator` class of `replay()`.
+#[derive(Debug)]
+struct Replay(Vec<(Value, Value)>);
+
+impl PhpObject for Replay {
+    fn class(&self) -> &'static str {
+        "Iterator@anonymous"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        matches!(class.trim_start_matches('\\'), "Iterator" | "Traversable")
+    }
+
+    fn traverse(&self) -> Option<Result<Vec<(Value, Value)>, Thrown>> {
+        Some(Ok(self.0.clone()))
     }
 }
 

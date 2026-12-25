@@ -137,6 +137,7 @@ struct Callables {
 /// `AttributeExtension`: the callables a class declares with attributes.
 pub struct AttributeExtension {
     class: ClassMetadata,
+    is_extension_class: bool,
     callables: OnceCell<Result<Callables, Error>>,
 }
 
@@ -149,8 +150,25 @@ impl AttributeExtension {
     pub const fn new(class: ClassMetadata) -> Self {
         Self {
             class,
+            is_extension_class: false,
             callables: OnceCell::new(),
         }
+    }
+
+    /// The class is an extension itself (`is_a($class,
+    /// ExtensionInterface::class, true)`), whose object a runtime loader
+    /// makes when a callable needs it.
+    #[must_use]
+    pub const fn of_extension(mut self) -> Self {
+        self.is_extension_class = true;
+        self
+    }
+
+    /// Whether the class is an extension itself (see
+    /// [`Self::of_extension`]).
+    #[must_use]
+    pub const fn is_extension_class(&self) -> bool {
+        self.is_extension_class
     }
 
     /// `getClass()`.

@@ -70,6 +70,7 @@ pub enum NodeClass {
     XorBinary,
     BlockReferenceExpression,
     CallExpression,
+    CoalescedValueExpression,
     ConditionalExpression,
     ConstantExpression,
     EmptyExpression,
@@ -109,8 +110,11 @@ pub enum NodeClass {
     DefinedTest,
     DivisiblebyTest,
     EvenTest,
+    NonStringCoercingInputTest,
     NullTest,
     OddTest,
+    SameAsFalseTest,
+    SameAsTrueTest,
     SameasTest,
     TrueTest,
     AbstractUnary,
@@ -236,6 +240,7 @@ impl NodeClass {
             Self::XorBinary => "Twig\\Node\\Expression\\Binary\\XorBinary",
             Self::BlockReferenceExpression => "Twig\\Node\\Expression\\BlockReferenceExpression",
             Self::CallExpression => "Twig\\Node\\Expression\\CallExpression",
+            Self::CoalescedValueExpression => "Twig\\Node\\Expression\\CoalescedValueExpression",
             Self::ConditionalExpression => "Twig\\Node\\Expression\\ConditionalExpression",
             Self::ConstantExpression => "Twig\\Node\\Expression\\ConstantExpression",
             Self::EmptyExpression => "Twig\\Node\\Expression\\EmptyExpression",
@@ -266,7 +271,12 @@ impl NodeClass {
             Self::DefinedTest => "Twig\\Node\\Expression\\Test\\DefinedTest",
             Self::DivisiblebyTest => "Twig\\Node\\Expression\\Test\\DivisiblebyTest",
             Self::EvenTest => "Twig\\Node\\Expression\\Test\\EvenTest",
+            Self::NonStringCoercingInputTest => {
+                "Twig\\Node\\Expression\\Test\\NonStringCoercingInputTest"
+            }
             Self::NullTest => "Twig\\Node\\Expression\\Test\\NullTest",
+            Self::SameAsFalseTest => "Twig\\Node\\Expression\\Test\\SameAsFalseTest",
+            Self::SameAsTrueTest => "Twig\\Node\\Expression\\Test\\SameAsTrueTest",
             Self::OddTest => "Twig\\Node\\Expression\\Test\\OddTest",
             Self::SameasTest => "Twig\\Node\\Expression\\Test\\SameasTest",
             Self::TrueTest => "Twig\\Node\\Expression\\Test\\TrueTest",
@@ -387,6 +397,7 @@ impl NodeClass {
             Self::XorBinary => Some(Self::AbstractBinary),
             Self::BlockReferenceExpression => Some(Self::AbstractExpression),
             Self::CallExpression => Some(Self::AbstractExpression),
+            Self::CoalescedValueExpression => Some(Self::AbstractExpression),
             Self::ConditionalExpression => Some(Self::AbstractExpression),
             Self::ConstantExpression => Some(Self::AbstractExpression),
             Self::EmptyExpression => Some(Self::AbstractExpression),
@@ -415,7 +426,10 @@ impl NodeClass {
             Self::DefinedTest => Some(Self::TestExpression),
             Self::DivisiblebyTest => Some(Self::TestExpression),
             Self::EvenTest => Some(Self::TestExpression),
+            Self::NonStringCoercingInputTest => Some(Self::TestExpression),
             Self::NullTest => Some(Self::TestExpression),
+            Self::SameAsFalseTest => Some(Self::TestExpression),
+            Self::SameAsTrueTest => Some(Self::TestExpression),
             Self::OddTest => Some(Self::TestExpression),
             Self::SameasTest => Some(Self::TestExpression),
             Self::TrueTest => Some(Self::TestExpression),
@@ -508,7 +522,10 @@ impl NodeClass {
                     | Self::DefinedTest
                     | Self::DivisiblebyTest
                     | Self::EvenTest
+                    | Self::NonStringCoercingInputTest
                     | Self::NullTest
+                    | Self::SameAsFalseTest
+                    | Self::SameAsTrueTest
                     | Self::OddTest
                     | Self::SameasTest
                     | Self::TrueTest
@@ -595,7 +612,10 @@ impl NodeClass {
                     | Self::DefinedTest
                     | Self::DivisiblebyTest
                     | Self::EvenTest
+                    | Self::NonStringCoercingInputTest
                     | Self::NullTest
+                    | Self::SameAsFalseTest
+                    | Self::SameAsTrueTest
                     | Self::OddTest
                     | Self::SameasTest
                     | Self::TrueTest
@@ -655,7 +675,10 @@ impl NodeClass {
                     | Self::DefinedTest
                     | Self::DivisiblebyTest
                     | Self::EvenTest
+                    | Self::NonStringCoercingInputTest
                     | Self::NullTest
+                    | Self::SameAsFalseTest
+                    | Self::SameAsTrueTest
                     | Self::OddTest
                     | Self::SameasTest
                     | Self::TrueTest

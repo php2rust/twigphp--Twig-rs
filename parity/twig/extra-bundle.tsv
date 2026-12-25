@@ -1,7 +1,8 @@
-# twig/extra-bundle at aaa2993e19293a99240c4c61aa461d743b0dd569: upstream test	method	status	rust test
+# twig/extra-bundle at 6e062c19896ef8f4976e0bce5e3fc052ca7d7590: upstream test	method	status	rust test
 Tests/DependencyInjection/Compiler/TwigCachePoolPassTest.php	TwigCachePoolPassTest::testThePoolIsDecoratedWhenTheAppAdapterIsNotTagAware	ported	extra/twig-extra-bundle/tests/twig_cache_pool_pass_test.rs::testThePoolIsDecoratedWhenTheAppAdapterIsNotTagAware
 Tests/DependencyInjection/Compiler/TwigCachePoolPassTest.php	TwigCachePoolPassTest::testThePoolIsNotDecoratedWhenTheAppAdapterIsTagAware	ported	extra/twig-extra-bundle/tests/twig_cache_pool_pass_test.rs::testThePoolIsNotDecoratedWhenTheAppAdapterIsTagAware
 Tests/DependencyInjection/TwigExtraExtensionTest.php	TwigExtraExtensionTest::testDefaultConfiguration	ported	extra/twig-extra-bundle/tests/twig_extra_extension_test.rs::testDefaultConfiguration
+Tests/DependencyInjection/TwigExtraExtensionTest.php	TwigExtraExtensionTest::testPartialCommonMarkConfigurationKeepsLeagueDefaults	ported	extra/twig-extra-bundle/tests/twig_extra_extension_test.rs::testPartialCommonMarkConfigurationKeepsLeagueDefaults
 Tests/ExtensionsTest.php	ExtensionsTest::testCatalogListsEveryDeclaredCallable	ported	extra/twig-extra-bundle/tests/extensions_test.rs::testCatalogListsEveryDeclaredCallable
 Tests/ExtensionsTest.php	ExtensionsTest::testCatalogOnlyListsDeclaredCallables	ported	extra/twig-extra-bundle/tests/extensions_test.rs::testCatalogOnlyListsDeclaredCallables
 Tests/ExtensionsTest.php	ExtensionsTest::testCatalogUsesExtensionsFromCurrentCheckout	n/a: PHP reflection (the file that declares an extension class); loadExtension() checks the class the catalog names	

@@ -1,4 +1,4 @@
-//! Loader/FilesystemTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! Loader/FilesystemTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
 //! Names and assertions are PHPUnit's. The fixtures are upstream's, in
 //! `tests/data/twig/` (the package directory: `__DIR__` is
 //! `tests/data/twig/tests/Loader`). PHPUnit runs from the package
@@ -11,8 +11,8 @@
 use std::env;
 use std::path::{MAIN_SEPARATOR, PathBuf};
 
-use twig::ErrorKind;
-use twig::loader::{FilesystemLoader, Loader, MAIN_NAMESPACE};
+use twig::loader::{FileSystem, FilesystemLoader, Loader, MAIN_NAMESPACE};
+use twig::{Error, ErrorKind};
 
 /// The upstream package directory (PHPUnit's `getcwd()`).
 const PACKAGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/twig");
@@ -275,6 +275,247 @@ fn testTemplateExistsAlwaysReturnsBool() {
     assert!(loader.exists(b"@foo/index.html"));
 }
 
+#[test]
+fn testGetSourceContextNormalizesName() {
+    // getNamesToNormalize()
+    let cases: [(&str, &[u8]); 13] = [
+        ("errors/index.html", b"errors\\index.html"),
+        ("errors/index.html", b"errors//index.html"),
+        ("errors/index.html", b"/errors/index.html"),
+        ("errors/index.html", b"./errors/index.html"),
+        ("errors/index.html", b"errors/./index.html"),
+        ("errors/index.html", b"filters/../errors/index.html"),
+        ("errors/index.html", b"filters/./..//errors/index.html"),
+        ("errors/index.html", b"@__main__/errors/index.html"),
+        ("errors/index.html", b"@__main__/./errors/index.html"),
+        ("@foo/errors/index.html", b"@foo/errors/index.html"),
+        ("@foo/errors/index.html", b"@foo//errors/index.html"),
+        ("@foo/errors/index.html", b"@foo/./errors/index.html"),
+        (
+            "@foo/errors/index.html",
+            b"@foo/filters/../errors/index.html",
+        ),
+    ];
+    let fixtures = format!("{DIR}/../Fixtures");
+    for (expected, name) in cases {
+        let loader = FilesystemLoader::new([fixtures.clone()], None).unwrap();
+        loader.add_path(&fixtures, "foo").unwrap();
+
+        assert_eq!(expected, loader.get_source_context(name).unwrap().name());
+    }
+}
+
+#[test]
+fn testNormalizingANameKeepsItsNamespace() {
+    let loader = FilesystemLoader::new([format!("{DIR}/Fixtures/normal")], None).unwrap();
+    loader
+        .add_path(&format!("{DIR}/Fixtures/named"), "named")
+        .unwrap();
+
+    assert!(loader.exists(b"@named/index.html"));
+    assert!(!loader.exists(b"/@named/index.html"));
+    assert!(!loader.exists(b"./@named/index.html"));
+    assert!(!loader.exists(b"@__main__/@named/index.html"));
+}
+
+/// The message of the `LoaderError` for a name.
+fn error_message<F: FileSystem>(loader: &FilesystemLoader<F>, name: &[u8]) -> String {
+    let e = loader.get_source_context(name).unwrap_err();
+    assert_eq!(ErrorKind::Loader, e.kind());
+    String::from_utf8_lossy(e.message()).into_owned()
+}
+
+#[test]
+fn testErrorMessagesUseTheNameAsPassed() {
+    // getNamesInErrorMessages()
+    let cases: [(&str, &[u8]); 5] = [
+        (
+            r#"Unable to find template "errors\missing.html""#,
+            br"errors\missing.html",
+        ),
+        (
+            r#"Unable to find template "/errors/missing.html""#,
+            b"/errors/missing.html",
+        ),
+        (
+            r#"Unable to find template "./errors/missing.html""#,
+            b"./errors/missing.html",
+        ),
+        (
+            r#"Unable to find template "@__main__/errors/missing.html""#,
+            b"@__main__/errors/missing.html",
+        ),
+        (
+            "outside configured directories (errors/../../../etc/passwd)",
+            b"errors/../../../etc/passwd",
+        ),
+    ];
+    for (expected, name) in cases {
+        let loader = FilesystemLoader::new([format!("{DIR}/../Fixtures")], None).unwrap();
+        let message = error_message(&loader, name);
+        assert!(message.contains(expected), "{message}");
+    }
+}
+
+#[test]
+fn testErrorMessagesDoNotDependOnTheSpellingThatFailedFirst() {
+    let loader = FilesystemLoader::new([format!("{DIR}/../Fixtures")], None).unwrap();
+    error_message(&loader, br"errors\missing.html");
+
+    let message = error_message(&loader, b"errors/missing.html");
+    assert!(
+        message.contains(r#"Unable to find template "errors/missing.html""#),
+        "{message}"
+    );
+}
+
+#[test]
+fn testGetCacheKeyFollowsPathsPrependedAfterItWasComputed() {
+    let base_path = format!("{DIR}/Fixtures");
+    let loader = FilesystemLoader::new([format!("{base_path}/normal")], Some(&base_path)).unwrap();
+    let key = || {
+        String::from_utf8(loader.get_cache_key(b"index.html").unwrap())
+            .unwrap()
+            .replace('\\', "/")
+    };
+
+    assert_eq!("normal/index.html", key());
+
+    loader
+        .prepend_path(&format!("{base_path}/normal_final"), MAIN_NAMESPACE)
+        .unwrap();
+    assert_eq!("normal_final/index.html", key());
+}
+
+/// A file system where every file exists.
+struct EveryFile;
+
+impl FileSystem for EveryFile {
+    fn is_dir(&self, _path: &str) -> bool {
+        true
+    }
+
+    fn is_file(&self, _path: &str) -> bool {
+        true
+    }
+
+    fn realpath(&self, path: &str) -> Option<String> {
+        Some(path.to_owned())
+    }
+
+    fn read(&self, path: &str) -> Result<Vec<u8>, Error> {
+        Ok(path.as_bytes().to_vec())
+    }
+
+    fn modified(&self, _path: &str) -> Option<i64> {
+        None
+    }
+
+    fn current_dir(&self) -> String {
+        "/cwd".to_owned()
+    }
+}
+
+/// PHPUnit counts the calls of `findTemplate()`, a method that cannot be
+/// replaced here: the test checks the keys only.
+#[test]
+fn testGetCacheKeyStopsCachingNewNamesWhenFull() {
+    let limit = 10_000;
+    let loader = FilesystemLoader::with_file_system(EveryFile, ["/t"], None).unwrap();
+    let assert_key = |name: &str| {
+        assert_eq!(
+            format!("/t/{name}").into_bytes(),
+            loader.get_cache_key(name.as_bytes()).unwrap()
+        );
+    };
+
+    for i in 0..limit {
+        assert_key(&format!("template-{i}.html"));
+    }
+
+    assert_key("uncached.html");
+    assert_key("uncached.html");
+    assert_key("template-0.html");
+    assert_key(&format!("template-{}.html", limit - 1));
+}
+
+/// The rows with `true` as the third argument are the same method here:
+/// `false` is `add_unchecked_path()` and `prepend_unchecked_path()`.
+#[test]
+fn testAddingAPathThatIsNotADirectoryThrows() {
+    // getPathsThatAreNotDirectories()
+    for method in [FilesystemLoader::add_path, FilesystemLoader::prepend_path] {
+        for path in ["Fixtures/missing", "Fixtures/normal/index.html"] {
+            let loader = FilesystemLoader::new(Vec::<String>::new(), Some(DIR)).unwrap();
+
+            let e = method(&loader, path, "named").unwrap_err();
+            assert_eq!(
+                format!(
+                    "The \"{path}\" directory does not exist (\"{}{MAIN_SEPARATOR}{path}\").",
+                    realpath(DIR.as_bytes()).display()
+                ),
+                String::from_utf8_lossy(e.message())
+            );
+            assert_eq!(0, loader.paths("named").len());
+        }
+    }
+}
+
+/// `getPathMethods()`, with `false` as the third argument.
+const PATH_METHODS: [fn(&FilesystemLoader, &str, &str); 2] = [
+    FilesystemLoader::add_unchecked_path,
+    FilesystemLoader::prepend_unchecked_path,
+];
+
+#[test]
+fn testAddingAPathWithoutCheckingItAcceptsAMissingDirectory() {
+    let expected = [
+        ["Fixtures/named", "Fixtures/missing"],
+        ["Fixtures/missing", "Fixtures/named"],
+    ];
+    for (method, expected) in PATH_METHODS.into_iter().zip(expected) {
+        let loader = FilesystemLoader::new(Vec::<String>::new(), Some(DIR)).unwrap();
+        loader.add_unchecked_path("Fixtures/named", "named");
+        method(&loader, "Fixtures/missing/", "named");
+
+        assert_eq!(expected.as_slice(), loader.paths("named"));
+        assert_eq!(
+            b"named path\n",
+            loader
+                .get_source_context(b"@named/index.html")
+                .unwrap()
+                .code()
+        );
+
+        assert_eq!(
+            format!(
+                "Unable to find template \"@named/nowhere.html\" (looked into: {}).",
+                expected.join(", ")
+            ),
+            error_message(&loader, b"@named/nowhere.html")
+        );
+    }
+}
+
+#[test]
+fn testAddingAPathWithoutCheckingItInvalidatesTheCache() {
+    for method in PATH_METHODS {
+        let loader = FilesystemLoader::new(Vec::<String>::new(), Some(DIR)).unwrap();
+        loader.add_path("Fixtures/normal", "named").unwrap();
+        assert!(!loader.exists(b"@named/named_absolute.html"));
+
+        method(&loader, "Fixtures/named_quater", "named");
+
+        assert_eq!(
+            b"named path (quater)\n",
+            loader
+                .get_source_context(b"@named/named_absolute.html")
+                .unwrap()
+                .code()
+        );
+    }
+}
+
 /// Not upstream: the messages of `FilesystemLoader.php`, which the
 /// tests above only check in part.
 #[test]
@@ -290,7 +531,7 @@ fn error_messages_are_upstreams() {
         message(&loader, b"a\0b")
     );
     assert_eq!(
-        "Looks like you try to load a template outside configured directories (a/../../b).",
+        "Looks like you try to load a template outside configured directories (//a\\..//../b).",
         message(&loader, b"//a\\..//../b")
     );
     assert_eq!(
@@ -302,10 +543,10 @@ fn error_messages_are_upstreams() {
         message(&loader, b"@foo/a")
     );
     assert_eq!(
-        format!("Unable to find template \"a/b.html\" (looked into: {normal})."),
+        format!("Unable to find template \"a\\\\b.html\" (looked into: {normal})."),
         message(&loader, b"a\\\\b.html")
     );
-    // a second lookup gives the cached error
+    // the error names the template as it was asked for
     assert_eq!(
         format!("Unable to find template \"a/b.html\" (looked into: {normal})."),
         message(&loader, b"a/b.html")

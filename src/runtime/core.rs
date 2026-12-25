@@ -419,7 +419,7 @@ pub fn test_empty_value(env: &Environment, value: &Value) -> R<bool> {
             return Ok(count? == 0);
         }
         if o.instance_of("Traversable") {
-            return Ok(iteration::count(env, value)? == 0);
+            return iteration::is_empty(env, value);
         }
         if o.is_stringable() {
             return Ok(string_of(value)?.is_empty());
@@ -656,20 +656,25 @@ pub fn format_number(call: &Call<'_>, args: Vec<Value>) -> R {
 }
 
 /// A date error as the exception PHP throws.
-fn date_error(e: &php_date::DateError) -> Error {
+#[must_use]
+pub fn date_error(e: &php_date::DateError) -> Error {
     Error::exception(e.class(), e.message().as_bytes().to_vec())
 }
 
 /// `getTimezone()`: the zone set with `setTimezone()`, else PHP's
 /// default zone, which the extension keeps from its first use on (a later
 /// `date_default_timezone_set()` does not reach it).
-fn extension_timezone(call: &Call<'_>) -> R<php_date::DateTimeZone> {
-    let name = call.env.core_options().timezone.clone();
+///
+/// # Errors
+///
+/// The exception of an invalid zone name.
+pub fn get_timezone(env: &Environment) -> R<php_date::DateTimeZone> {
+    let name = env.core_options().timezone.clone();
     if let Some(name) = name {
         return php_date::DateTimeZone::new(&name).map_err(|e| date_error(&e));
     }
     let zone = php_date::date_default_timezone_get();
-    call.env.core_options_mut().timezone = Some(zone.get_name());
+    env.core_options_mut().timezone = Some(zone.get_name());
     Ok(zone)
 }
 
@@ -679,7 +684,7 @@ fn extension_timezone(call: &Call<'_>) -> R<php_date::DateTimeZone> {
 fn timezone_argument(call: &Call<'_>, timezone: &Value) -> R<Option<php_date::DateTimeZone>> {
     match timezone {
         Value::Bool(false) => Ok(None),
-        Value::Null => extension_timezone(call).map(Some),
+        Value::Null => get_timezone(call.env).map(Some),
         other => match date_object::zone_of(other) {
             Some(zone) => Ok(Some(zone)),
             None => php_date::DateTimeZone::new(&text(&string_of(other)?))
@@ -744,11 +749,17 @@ fn converted(call: &Call<'_>, date: &Value, timezone: &Value) -> R<Value> {
     if now {
         let zone = match zone {
             Some(zone) => zone,
-            None => extension_timezone(call)?,
+            None => get_timezone(call.env)?,
         };
         return Ok(DateTime::object(new_datetime("now", Some(&zone))?));
     }
-    let as_string = text(&string_of(date)?);
+    let as_string = match date {
+        // whole seconds alone would lose the microseconds
+        Value::Float(f) if f.is_finite() => {
+            format!("@{}", text(&number_format(*f, 6, b".", b"")))
+        }
+        _ => text(&string_of(date)?),
+    };
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     let timestamp = digits(&as_string) || as_string.strip_prefix('-').is_some_and(digits);
     let parsed = if timestamp {
@@ -972,7 +983,7 @@ pub fn convert_encoding(_: &Call<'_>, args: Vec<Value>) -> R {
 }
 
 /// `CoreExtension::convertEncoding($string, $to, $from)` on a string.
-fn iconv_string(string: &[u8], to: &[u8], from: &[u8]) -> Result<Vec<u8>, Error> {
+pub(super) fn iconv_string(string: &[u8], to: &[u8], from: &[u8]) -> Result<Vec<u8>, Error> {
     match php_iconv::iconv(
         &String::from_utf8_lossy(from),
         &String::from_utf8_lossy(to),
@@ -1066,7 +1077,7 @@ pub fn trim(call: &Call<'_>, args: Vec<Value>) -> R {
         && let Some(markup) = o.downcast_ref::<Markup>()
         && default_mask
     {
-        return Ok(Markup::value(trimmed, markup.charset().clone()));
+        return Ok(Value::new_object(markup.with_content(trimmed)));
     }
     Ok(Value::String(PhpString::from(trimmed)))
 }
@@ -1177,7 +1188,10 @@ pub fn spaceless(_: &Call<'_>, args: Vec<Value>) -> R {
 pub fn join(call: &Call<'_>, args: Vec<Value>) -> R {
     let mut value = arg(&args, 0);
     if !is_iterable_value(&value) {
-        value = Value::Array(object::to_array(&value));
+        value = Value::Array(match value {
+            Value::Null => PhpArray::new(),
+            other => PhpArray::list([other]),
+        });
     }
     let values: Vec<Value> = array_of(call.env, &value, false)?
         .values()
@@ -1197,7 +1211,7 @@ pub fn join(call: &Call<'_>, args: Vec<Value>) -> R {
     match and_bytes {
         Some(and) if and != glue => {
             if parts.len() == 1 {
-                return join_return(&values[0]);
+                return Ok(Value::String(PhpString::from(parts.concat())));
             }
             let mut out = parts[..parts.len() - 1].join(glue.as_slice());
             out.extend_from_slice(&and);
@@ -1205,26 +1219,6 @@ pub fn join(call: &Call<'_>, args: Vec<Value>) -> R {
             Ok(Value::String(PhpString::from(out)))
         }
         _ => Ok(Value::String(PhpString::from(parts.join(glue.as_slice())))),
-    }
-}
-
-/// `join()`'s `return $value[0];` through its `string` return type: a
-/// scalar or a `Stringable` becomes its string; anything else is PHP's
-/// `TypeError`.
-fn join_return(value: &Value) -> R {
-    match value {
-        Value::String(_) => Ok(value.clone()),
-        Value::Int(_) | Value::Float(_) | Value::Bool(_) => {
-            Ok(Value::String(super::to_php_string(value)?))
-        }
-        Value::Object(o) if o.is_stringable() => Ok(Value::String(super::to_php_string(value)?)),
-        other => Err(Error::exception(
-            "TypeError",
-            format!(
-                "Twig\\Extension\\CoreExtension::join(): Return value must be of type string, {} returned",
-                other.debug_type()
-            ),
-        )),
     }
 }
 
@@ -1319,7 +1313,11 @@ pub fn merge_arrays(env: &Environment, arrays: &[Value]) -> R<PhpArray> {
                 n + 1
             )));
         }
-        for (key, value) in array_of(env, array, true)?.iter() {
+        let Value::Array(array) = array else {
+            merge_traversable(env, &mut result, array, "merge")?;
+            continue;
+        };
+        for (key, value) in array.iter() {
             match key {
                 Key::Int(_) => {
                     let _ = result.push(value.clone());
@@ -1329,6 +1327,44 @@ pub fn merge_arrays(env: &Environment, arrays: &[Value]) -> R<PhpArray> {
         }
     }
     Ok(result)
+}
+
+/// `mergeTraversable()`: appends the items of a traversable like
+/// `array_merge()` without losing the ones yielded under repeated integer
+/// keys.
+fn merge_traversable(
+    env: &Environment,
+    result: &mut PhpArray,
+    traversable: &Value,
+    filter: &str,
+) -> R<()> {
+    let mut deprecated = false;
+    for pair in iteration::foreach(env, traversable, Keys::With)? {
+        let (key, value) = pair?;
+        if !matches!(key, Value::Int(_) | Value::String(_)) && !deprecated {
+            deprecated = true;
+            symfony_deprecation_contracts::trigger_deprecation(
+                b"twig/twig",
+                b"3.32",
+                format!(
+                    "Passing a traversable that yields a key of type \"{}\" to the \"{filter}\" filter is deprecated; only integer and string keys are supported in Twig 4.0.",
+                    key.debug_type()
+                )
+                .as_bytes(),
+            );
+        }
+        let key = match key {
+            Value::Bool(_) | Value::Float(_) => Key::Int(0),
+            other => key_of(&other)?,
+        };
+        match key {
+            Key::Int(_) => {
+                let _ = result.push(value);
+            }
+            Key::Str(_) => result.insert(key, value),
+        }
+    }
+    Ok(())
 }
 
 /// The `replace` filter.
@@ -1478,6 +1514,9 @@ fn first_of(elements: Value) -> Value {
 
 /// The `first` filter.
 pub fn first(call: &Call<'_>, args: Vec<Value>) -> R {
+    if let Some(Value::Array(a)) = args.first() {
+        return Ok(a.values().next().cloned().unwrap_or(Value::Bool(false)));
+    }
     Ok(first_of(slice_value(
         call.env,
         &call.charset(),
@@ -1490,6 +1529,9 @@ pub fn first(call: &Call<'_>, args: Vec<Value>) -> R {
 
 /// The `last` filter.
 pub fn last(call: &Call<'_>, args: Vec<Value>) -> R {
+    if let Some(Value::Array(a)) = args.first() {
+        return Ok(a.last().map_or(Value::Bool(false), |(_, v)| v.clone()));
+    }
     Ok(first_of(slice_value(
         call.env,
         &call.charset(),
@@ -1548,10 +1590,14 @@ pub fn reverse(call: &Call<'_>, args: Vec<Value>) -> R {
     let item = arg(&args, 0);
     let preserve_keys = arg(&args, 1).is_truthy();
     if is_traversable(&item) {
-        return Ok(Value::Array(reverse_array(
-            &iterator_to_array(call.env, &item, true)?,
-            preserve_keys,
-        )));
+        let array = if preserve_keys {
+            iterator_to_array(call.env, &item, true)?
+        } else {
+            let mut array = PhpArray::new();
+            merge_traversable(call.env, &mut array, &item, "reverse")?;
+            array
+        };
+        return Ok(Value::Array(reverse_array(&array, preserve_keys)));
     }
     if let Value::Array(a) = &item {
         return Ok(Value::Array(reverse_array(a, preserve_keys)));
@@ -1735,7 +1781,11 @@ pub fn column(call: &Call<'_>, args: Vec<Value>) -> R {
             array.debug_type()
         )));
     }
-    let array = array_of(call.env, &array, true)?;
+    // the keys of a traversable are not used, and can be repeated
+    let array = match array {
+        Value::Array(a) => a,
+        other => iterator_to_array(call.env, &other, false)?,
+    };
     let name = arg(&args, 1);
     let index = arg(&args, 2);
     if super::sandbox::is_sandboxed(call.env, call.source()) {
@@ -2420,7 +2470,7 @@ pub fn random(call: &Call<'_>, args: Vec<Value>) -> R {
         }
         other if !is_iterable_value(other) => Ok(other.clone()),
         other => {
-            let array = array_of(call.env, other, true)?;
+            let array = array_of(call.env, other, false)?;
             if array.is_empty() {
                 return Err(runtime(
                     "The \"random\" function cannot pick from an empty sequence or mapping.",
@@ -2636,16 +2686,13 @@ pub fn include(call: &Call<'_>, args: Vec<Value>) -> R {
         };
         symfony_deprecation_contracts::trigger_deprecation(b"twig/twig", b"3.29", message);
     }
-    // the legacy sandbox state, on for the included template
+    // a sandboxed section, for the included template
     let sandbox = match call.env.sandbox() {
         Some(s) if arg(&args, 4).is_truthy() => Some(s.checker()),
         _ => None,
     };
-    let already_sandboxed = sandbox.is_none_or(|s| s.is_sandboxed(None));
-    if let Some(sandbox) = sandbox
-        && !already_sandboxed
-    {
-        sandbox.set_sandboxed(true);
+    if let Some(sandbox) = sandbox {
+        sandbox.enter_sandbox();
     }
     let result = include_template(
         call.env,
@@ -2655,10 +2702,8 @@ pub fn include(call: &Call<'_>, args: Vec<Value>) -> R {
         arg_or(&args, 2, Value::Bool(true)).is_truthy(),
         arg(&args, 3).is_truthy(),
     );
-    if let Some(sandbox) = sandbox
-        && !already_sandboxed
-    {
-        sandbox.set_sandboxed(false);
+    if let Some(sandbox) = sandbox {
+        sandbox.leave_sandbox();
     }
     result
 }

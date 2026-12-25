@@ -42,9 +42,9 @@ serde_json = "1.0.154"
 symfony-twig-bridge = { workspace = true }
 symfony-cache = { workspace = true }
 twig-cache-extra = { package = "php2rust-twig-cache-extra", path = "../cache-extra" }
-# ExtensionsTest loads every extra package the catalog lists that is
-# ported (twig/cache-extra and twig/cssinliner-extra are not: their cases
-# are skipped, as upstream skips a package that is not installed).
+# ExtensionsTest loads every extra package the catalog lists.
+twig-clock-extra = { package = "php2rust-twig-clock-extra", path = "../clock-extra" }
+twig-cssinliner-extra = { package = "php2rust-twig-cssinliner-extra", path = "../cssinliner-extra" }
 twig-html-extra = { package = "php2rust-twig-html-extra", path = "../html-extra" }
 twig-inky-extra = { package = "php2rust-twig-inky-extra", path = "../inky-extra" }
 twig-intl-extra = { package = "php2rust-twig-intl-extra", path = "../intl-extra" }

@@ -2,8 +2,11 @@
 //! strategies (`html`, `js`, `css`, `html_attr`, `html_attr_relaxed`,
 //! `url`), custom escapers and safe classes.
 //!
-//! Charsets other than UTF-8 are not converted (PHP uses iconv): the
-//! strategies work on the bytes as UTF-8.
+//! `js`, `css`, `html_attr` and `html_attr_relaxed` convert a string of
+//! another charset to UTF-8 and back with php2rust-iconv, as does `html`
+//! for a charset that `htmlspecialchars()` does not know. `html` escapes
+//! the bytes of the charsets it knows: a sequence that is invalid in a
+//! multibyte one (`Big5`, `EUC-JP`…) is kept, where PHP substitutes it.
 //!
 //! Upstream: twig/twig src/Runtime/EscaperRuntime.php
 
@@ -15,7 +18,8 @@ use php_value::{PhpString, Value, url};
 
 use crate::error::Error;
 use crate::markup::Markup;
-use crate::runtime;
+use crate::runtime::core::iconv_string;
+use crate::runtime::{self};
 
 /// A custom escaper: the string and the charset.
 pub type EscaperFn = fn(&[u8], &[u8]) -> Result<Vec<u8>, Error>;
@@ -35,6 +39,19 @@ impl fmt::Debug for EscaperRuntime {
 }
 
 const BUILT_IN: [&str; 6] = ["html", "js", "url", "css", "html_attr", "html_attr_relaxed"];
+
+/// `IMPLIED_STRATEGIES`: whether a value that is safe for the declared
+/// strategy is safe for `strategy` too.
+#[must_use]
+pub fn implies(declared: &[u8], strategy: &[u8]) -> bool {
+    declared == b"all"
+        || declared == strategy
+        || match declared {
+            b"html_attr" => matches!(strategy, b"html_attr_relaxed" | b"html"),
+            b"html_attr_relaxed" => strategy == b"html",
+            _ => false,
+        }
+}
 
 impl EscaperRuntime {
     #[must_use]
@@ -80,7 +97,7 @@ impl EscaperRuntime {
         let matches = |strategies: &Vec<Vec<u8>>| {
             strategies
                 .iter()
-                .any(|s| s.as_slice() == strategy || s.as_slice() == b"all")
+                .any(|declared| implies(declared, strategy))
         };
         if let Some(strategies) = self.safe_classes.get(object.class()) {
             return matches(strategies);
@@ -98,8 +115,15 @@ impl EscaperRuntime {
         charset: Option<&[u8]>,
         autoescape: bool,
     ) -> Result<Value, Error> {
-        if autoescape && Markup::is(value) {
-            return Ok(value.clone());
+        if autoescape
+            && let Value::Object(object) = value
+            && let Some(markup) = object.downcast_ref::<Markup>()
+        {
+            if markup.is_safe_for(strategy) {
+                return Ok(value.clone());
+            }
+            let content = Value::String(markup.content().clone());
+            return self.escape(&content, strategy, charset, false);
         }
         let mut is_string = true;
         let string: PhpString = match value {
@@ -130,11 +154,19 @@ impl EscaperRuntime {
         };
         let s = string.as_bytes();
         let escaped = match strategy {
-            b"html" => html(s),
-            b"js" => js(valid_utf8(s)?),
-            b"css" => css(valid_utf8(s)?),
-            b"html_attr" => html_attr(valid_utf8(s)?, false),
-            b"html_attr_relaxed" => html_attr(valid_utf8(s)?, true),
+            b"html" if charset == b"UTF-8" => html(s),
+            b"html" if is_html_charset(charset) => {
+                let mut out = Vec::with_capacity(s.len());
+                html_special_chars(s, &mut out);
+                out
+            }
+            b"html" => through_utf8(s, charset, |s| Ok(html(s)))?,
+            b"js" => through_utf8(s, charset, |s| Ok(js(valid_utf8(s)?)))?,
+            b"css" => through_utf8(s, charset, |s| Ok(css(valid_utf8(s)?)))?,
+            b"html_attr" => through_utf8(s, charset, |s| Ok(html_attr(valid_utf8(s)?, false)))?,
+            b"html_attr_relaxed" => {
+                through_utf8(s, charset, |s| Ok(html_attr(valid_utf8(s)?, true)))?
+            }
             b"url" => url::rawurlencode(s),
             _ => {
                 if let Some((_, escaper)) = self.escapers.iter().find(|(name, _)| name == strategy)
@@ -163,6 +195,60 @@ impl EscaperRuntime {
     }
 }
 
+/// Escapes a string of `charset` in UTF-8, and converts the result back.
+fn through_utf8(
+    s: &[u8],
+    charset: &[u8],
+    escape: impl FnOnce(&[u8]) -> Result<Vec<u8>, Error>,
+) -> Result<Vec<u8>, Error> {
+    // `iconv()` reads an empty name as the charset of the locale
+    if matches!(charset, b"UTF-8" | b"") {
+        return escape(s);
+    }
+    let escaped = escape(&iconv_string(s, b"UTF-8", charset)?)?;
+    iconv_string(&escaped, charset, b"UTF-8")
+}
+
+/// `$htmlspecialcharsCharsets`: the charsets other than UTF-8 that
+/// `htmlspecialchars()` knows.
+fn is_html_charset(charset: &[u8]) -> bool {
+    const CHARSETS: [&str; 30] = [
+        "ISO-8859-1",
+        "ISO8859-1",
+        "ISO-8859-15",
+        "ISO8859-15",
+        "CP866",
+        "IBM866",
+        "866",
+        "CP1251",
+        "WINDOWS-1251",
+        "WIN-1251",
+        "1251",
+        "CP1252",
+        "WINDOWS-1252",
+        "1252",
+        "KOI8-R",
+        "KOI8-RU",
+        "KOI8R",
+        "BIG5",
+        "950",
+        "GB2312",
+        "936",
+        "BIG5-HKSCS",
+        "SHIFT_JIS",
+        "SJIS",
+        "932",
+        "EUC-JP",
+        "EUCJP",
+        "ISO8859-5",
+        "ISO-8859-5",
+        "MACROMAN",
+    ];
+    CHARSETS
+        .iter()
+        .any(|known| known.as_bytes().eq_ignore_ascii_case(charset))
+}
+
 fn valid_utf8(s: &[u8]) -> Result<&str, Error> {
     str::from_utf8(s).map_err(|_| {
         Error::runtime(
@@ -176,9 +262,43 @@ fn valid_utf8(s: &[u8]) -> Result<&str, Error> {
 /// `htmlspecialchars($string, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`.
 #[must_use]
 pub fn html(s: &[u8]) -> Vec<u8> {
-    let text = String::from_utf8_lossy(s);
     let mut out = Vec::with_capacity(s.len());
-    for b in text.bytes() {
+    let mut rest = s;
+    loop {
+        let valid = str::from_utf8(rest).map_or_else(|e| e.valid_up_to(), str::len);
+        let (text, invalid) = rest.split_at(valid);
+        html_special_chars(text, &mut out);
+        if invalid.is_empty() {
+            return out;
+        }
+        out.extend_from_slice("\u{FFFD}".as_bytes());
+        rest = &invalid[substituted_length(invalid)..];
+    }
+}
+
+/// How many bytes of an invalid UTF-8 sequence `ENT_SUBSTITUTE` replaces
+/// by one U+FFFD, as recorded from PHP 8.4.27: the bytes the first one
+/// announces, up to one that can start a character.
+fn substituted_length(invalid: &[u8]) -> usize {
+    let announced = match invalid[0] {
+        0xc2..=0xdf => 2,
+        0xe0..=0xef => 3,
+        0xf0..=0xf4 => 4,
+        _ => 1,
+    };
+    let starts_a_character = |b: u8| matches!(b, 0x00..=0x7F | 0xC2..=0xF4);
+    invalid
+        .iter()
+        .take(announced)
+        .skip(1)
+        .take_while(|&&b| !starts_a_character(b))
+        .count()
+        + 1
+}
+
+/// Appends `s` with `& " ' < >` as references.
+fn html_special_chars(s: &[u8], out: &mut Vec<u8>) {
+    for &b in s {
         match b {
             b'&' => out.extend_from_slice(b"&amp;"),
             b'"' => out.extend_from_slice(b"&quot;"),
@@ -188,7 +308,6 @@ pub fn html(s: &[u8]) -> Vec<u8> {
             b => out.push(b),
         }
     }
-    out
 }
 
 fn js(s: &str) -> Vec<u8> {

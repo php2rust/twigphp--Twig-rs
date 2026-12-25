@@ -10,6 +10,8 @@ use std::fmt::Debug;
 use std::rc::Rc;
 
 use php_ext_intl::{IntlCalendar, IntlDateFormatter, NumberFormatter};
+use php_intl::Collator;
+use php_value::PhpArray;
 use twig::TwigCallable;
 use twig::extension::Extension;
 
@@ -20,6 +22,10 @@ pub const EXTENSION: &str = "Twig\\Extra\\Intl\\IntlExtension";
 
 /// `MAX_CACHED_FORMATTERS`: the formatters kept, the oldest dropped first.
 pub const MAX_CACHED_FORMATTERS: usize = 100;
+
+/// `MAX_CACHED_FORMATTER_HASH_LENGTH`: a formatter with a longer key is
+/// not kept.
+pub const MAX_CACHED_FORMATTER_HASH_LENGTH: usize = 4096;
 
 /// The date formatter prototype: what `IntlExtension` reads from it.
 ///
@@ -83,6 +89,20 @@ pub struct IntlExtension {
     /// `$prototypePatterns`: the pattern to use for a prototype's pattern
     /// (`""` for the one ICU derives).
     prototype_patterns: RefCell<HashMap<String, String>>,
+    /// `$prototypeNumberSettings`: by locale.
+    prototype_number_settings: RefCell<HashMap<String, Rc<NumberSettings>>>,
+    /// `$collators`: by locale.
+    collators: RefCell<VecDeque<(String, Rc<Collator>)>>,
+}
+
+/// The settings of a number formatter by name: the attributes, the text
+/// attributes and the symbols, and, for the number prototype's, its style.
+#[derive(Debug, Clone, Default)]
+pub struct NumberSettings {
+    pub attrs: PhpArray,
+    pub text_attrs: PhpArray,
+    pub symbols: PhpArray,
+    pub style: &'static str,
 }
 
 /// A cached number formatter and its key.
@@ -99,6 +119,9 @@ fn cached<T, E>(
         return Ok(Rc::clone(f));
     }
     let formatter = Rc::new(make()?);
+    if key.len() > MAX_CACHED_FORMATTER_HASH_LENGTH {
+        return Ok(formatter);
+    }
     let mut cache = cache.borrow_mut();
     if cache.len() >= MAX_CACHED_FORMATTERS {
         cache.pop_front();
@@ -160,6 +183,46 @@ impl IntlExtension {
             .borrow_mut()
             .insert(pattern.to_owned(), p.clone());
         Ok(p)
+    }
+
+    /// `$this->prototypeNumberSettings[$locale] ??= make()`.
+    ///
+    /// # Errors
+    ///
+    /// What `make` returns.
+    pub fn prototype_number_settings<E>(
+        &self,
+        locale: &str,
+        make: impl FnOnce() -> Result<NumberSettings, E>,
+    ) -> Result<Rc<NumberSettings>, E> {
+        if let Some(settings) = self.prototype_number_settings.borrow().get(locale) {
+            return Ok(Rc::clone(settings));
+        }
+        let settings = Rc::new(make()?);
+        self.prototype_number_settings
+            .borrow_mut()
+            .insert(locale.to_owned(), Rc::clone(&settings));
+        Ok(settings)
+    }
+
+    /// The cached collator of a locale, or a new one made by `make` and
+    /// cached, as [`Self::date_formatter`].
+    ///
+    /// # Errors
+    ///
+    /// What `make` returns.
+    pub fn collator<E>(
+        &self,
+        locale: &str,
+        make: impl FnOnce() -> Result<Collator, E>,
+    ) -> Result<Rc<Collator>, E> {
+        cached(&self.collators, locale, make)
+    }
+
+    /// The number of cached collators.
+    #[must_use]
+    pub fn cached_collators(&self) -> usize {
+        self.collators.borrow().len()
     }
 
     /// The cached formatter for a key, or a new one made by `make` and

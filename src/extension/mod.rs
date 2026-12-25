@@ -25,6 +25,9 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use php_value::Key;
+use symfony_deprecation_contracts::trigger_deprecation;
+
 use crate::callable::TwigCallable;
 use crate::compiler::Compiler;
 use crate::error::Error;
@@ -34,7 +37,7 @@ use crate::node_visitor::NodeVisitor;
 use crate::token_parser::TokenParser;
 
 /// `ExtensionInterface`: what an extension adds to the template language.
-pub trait Extension {
+pub trait Extension: Any {
     /// The PHP class name (`Twig\Extension\CoreExtension`).
     fn name(&self) -> &str;
 
@@ -88,6 +91,15 @@ pub trait Extension {
         None
     }
 
+    /// `getStringCoercedChildNames()` of an expression node class of the
+    /// extension ([`crate::node::expression::extension_expression`]) that
+    /// implements `CoercesChildrenToStringInterface`: the children the
+    /// sandbox checks as strings.
+    fn string_coerced_child_names(&self, node: &Node) -> Vec<&'static str> {
+        let _ = node;
+        Vec::new()
+    }
+
     /// `compile()` of an expression node class of the extension
     /// ([`crate::node::expression::extension_expression`]): the Rust
     /// expression of type `rt::Value` the node becomes. The code runs in
@@ -138,6 +150,19 @@ pub trait Extension {
     /// `as_any()?.downcast_ref()`.
     fn as_any(&self) -> Option<&dyn Any> {
         None
+    }
+}
+
+/// `$array = array_merge($array, $other)`: integer keys are numbered
+/// again.
+pub(crate) fn array_merge(array: &mut php_value::PhpArray, other: &php_value::PhpArray) {
+    for (key, value) in other.iter() {
+        match key {
+            Key::Int(_) => {
+                let _ = array.push(value.clone());
+            }
+            Key::Str(_) => array.insert(key.clone(), value.clone()),
+        }
     }
 }
 
@@ -377,9 +402,21 @@ impl ExtensionSet {
     pub fn globals(&self) -> php_value::PhpArray {
         let mut globals = php_value::PhpArray::new();
         for extension in &self.extensions {
-            for (key, value) in extension.globals().iter() {
-                globals.insert(key.clone(), value.clone());
+            let extension_globals = extension.globals();
+            for key in extension_globals.keys() {
+                if let Key::Int(name) = key {
+                    trigger_deprecation(
+                        b"twig/twig",
+                        b"3.32",
+                        format!(
+                            "Using the integer name \"{name}\" for a global in extension \"{}\" is deprecated as Twig might reindex it; Twig 4.0 will preserve it. Use a non-integer name instead.",
+                            extension.name()
+                        )
+                        .as_bytes(),
+                    );
+                }
             }
+            array_merge(&mut globals, &extension_globals);
         }
         globals
     }

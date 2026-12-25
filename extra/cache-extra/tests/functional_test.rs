@@ -1,19 +1,31 @@
-//! Tests/FunctionalTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! Tests/FunctionalTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
 //! Names and assertions are PHPUnit's; the templates are compiled by
 //! build.rs (`FUNCTIONAL`, in the order of the tests), and their errors
 //! are also compared with what PHP gave (`data/cache_extra.json`).
 //!
 //! Upstream: twig/cache-extra extra/cache-extra/Tests/FunctionalTest.php
 
+#![expect(
+    clippy::disallowed_types,
+    reason = "TagAwareAdapter takes its pool as Arc"
+)]
+
 use std::error::Error;
+use std::rc::Rc;
+use std::sync::Arc;
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php_value::{Key, PhpArray, PhpObject, PhpString, Value};
 use psr_cache::Throwable;
-use symfony_cache::ArrayAdapter;
+use symfony_cache::{ArrayAdapter, TagAwareAdapter};
 use symfony_cache_contracts::CacheInterface;
+use twig::extension::sandbox::SandboxExtension;
+use twig::loader::CompiledArrayLoader;
+use twig::sandbox::SecurityPolicy;
+use twig::{Environment, EnvironmentOptions};
+use twig_cache_extra::CacheExtension;
 
-use crate::generated::FUNCTIONAL;
-use crate::{data, environment, text};
+use crate::generated::{FUNCTIONAL, SANDBOXED};
+use crate::{CacheRuntimeLoader, data, environment, text};
 
 #[test]
 fn testIsCached() {
@@ -83,4 +95,61 @@ fn testTagsTooManyArgs() {
         4,
         "The \"tags\" modifier takes exactly one argument (2 given) in \"index\" at line 1.",
     );
+}
+
+/// The object of `testSandboxChecksStringCoercedExpressions`.
+#[derive(Debug)]
+struct Stringable;
+
+impl PhpObject for Stringable {
+    fn class(&self) -> &'static str {
+        "class@anonymous"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["__toString".to_owned()]
+    }
+
+    fn is_stringable(&self) -> bool {
+        true
+    }
+
+    fn to_php_string(&self) -> Option<PhpString> {
+        Some(PhpString::from("key"))
+    }
+}
+
+/// The key, a tag, and a tag in a list (`build.rs`, `SANDBOXED`).
+#[test]
+fn testSandboxChecksStringCoercedExpressions() {
+    assert_eq!(3, SANDBOXED.len());
+    for templates in SANDBOXED {
+        let policy = SecurityPolicy::new(&["cache"], &["raw"], &[], &[], &[], &[]);
+        let twig = Environment::with_options(
+            vec![
+                Rc::new(CacheExtension::new()),
+                Rc::new(SandboxExtension::new(Rc::new(policy), true, None)),
+            ],
+            EnvironmentOptions::default(),
+        )
+        .unwrap();
+        twig.set_loader(Rc::new(CompiledArrayLoader { templates }));
+        let cache = TagAwareAdapter::new(Arc::new(ArrayAdapter::new()), None, None);
+        twig.add_runtime_loader(Rc::new(CacheRuntimeLoader(
+            Rc::new(cache),
+            TagAwareAdapter::CLASS,
+        )));
+        let mut context = PhpArray::new();
+        context.insert("obj", Value::new_object(Stringable));
+
+        let error = twig.render(b"index", context).unwrap_err();
+        assert_eq!(
+            "Twig\\Sandbox\\SecurityNotAllowedMethodError",
+            error.class()
+        );
+    }
 }

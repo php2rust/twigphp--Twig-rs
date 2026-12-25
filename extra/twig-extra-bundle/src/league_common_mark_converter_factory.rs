@@ -6,7 +6,7 @@
 //!
 //! The extensions are given by class (league's extensions are stateless
 //! objects); the converter is twig/markdown-extra's
-//! [`CommonMarkConverter`], which supports what it records from league.
+//! [`CommonMarkConverter`].
 //!
 //! Upstream: twig/extra-bundle LeagueCommonMarkConverterFactory.php
 
@@ -40,10 +40,9 @@ impl LeagueCommonMarkConverterFactory {
     ///
     /// # Errors
     ///
-    /// What the converter refuses: an option or an extension it does not
-    /// support.
+    /// An extension the converter does not have.
     pub fn invoke(&self) -> Result<CommonMarkConverter, Error> {
-        let mut converter = CommonMarkConverter::new(&self.config)?;
+        let mut converter = CommonMarkConverter::new(self.config.clone());
 
         for extension in &self.extensions {
             converter.add_extension(extension)?;

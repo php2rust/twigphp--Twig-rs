@@ -15,6 +15,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use php_value::PhpArray;
+use php_value::object::GenericObject;
 use php_value::value::{PhpObject, Value};
 use twig::error::{Error, ErrorKind};
 use twig::extension::Extension;
@@ -737,4 +738,81 @@ fn testDisplayBlock() {
 #[test]
 fn testStreamBlock() {
     assert_eq!(render_block(&block_sandbox()), "Hello FABIEN");
+}
+
+#[test]
+fn testJoinDoesNotExposeTheInternalsOfNonIterableObjects() {
+    let mut properties = PhpArray::new();
+    properties.insert("secret", s("SECRET_PROPERTY"));
+    properties.insert("nested", object());
+    let obj = Value::new_object(GenericObject::new("class@anonymous", properties));
+    let sandbox = sandbox(
+        "testJoinDoesNotExposeTheInternalsOfNonIterableObjects",
+        strict_policy(&Allow {
+            filters: &["join"],
+            ..Allow::default()
+        }),
+    );
+    assert_error(
+        render(&sandbox, "index", &[("obj", obj)]),
+        ErrorKind::Runtime,
+        "could not be converted to string",
+    );
+}
+
+#[test]
+fn testJoinOfAStringableObjectIsGovernedByThePolicy() {
+    let join = |methods: &[(&str, &[&str])]| {
+        let sandbox = sandbox(
+            "testJoinDoesNotExposeTheInternalsOfNonIterableObjects",
+            strict_policy(&Allow {
+                filters: &["join"],
+                methods,
+                ..Allow::default()
+            }),
+        );
+        render(&sandbox, "index", &[("obj", object())])
+    };
+    assert_eq!(
+        join(&[(SandboxTestObject::CLASS, &["__toString"])]).unwrap(),
+        "object"
+    );
+    assert_error(
+        join(&[]),
+        ErrorKind::SecurityNotAllowedMethod,
+        r#"Calling "__tostring" method on a "Twig\Tests\Sandbox\SandboxTestObject" object is not allowed"#,
+    );
+}
+
+#[test]
+fn testMarkupSafeStrategiesCanBeChecked() {
+    let sandbox = sandbox(
+        "testMarkupSafeStrategiesCanBeChecked",
+        strict_policy(&Allow::default()),
+    );
+    let markup = Value::new_object(Markup::new("b", "UTF-8").safe_for(&["html"]));
+    assert_eq!(render(&sandbox, "index", &[("m", markup)]).unwrap(), "yes");
+}
+
+#[test]
+fn testMarkupWithContentIsGovernedByThePolicy() {
+    let with_content = |methods: &[(&str, &[&str])]| {
+        let sandbox = sandbox(
+            "testMarkupWithContentIsGovernedByThePolicy",
+            strict_policy(&Allow {
+                methods,
+                ..Allow::default()
+            }),
+        );
+        render(&sandbox, "index", &[("m", Markup::value("a", "UTF-8"))])
+    };
+    assert_eq!(
+        with_content(&[(Markup::CLASS, &["withContent"])]).unwrap(),
+        "<b>b</b>"
+    );
+    assert_error(
+        with_content(&[]),
+        ErrorKind::SecurityNotAllowedMethod,
+        r#"Calling "withcontent" method on a "Twig\Markup" object is not allowed"#,
+    );
 }

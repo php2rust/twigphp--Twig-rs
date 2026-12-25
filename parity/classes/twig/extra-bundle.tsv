@@ -1,12 +1,13 @@
-# twig/extra-bundle at aaa2993e19293a99240c4c61aa461d743b0dd569: upstream file	classes	code lines	status	rust files
+# twig/extra-bundle at 6e062c19896ef8f4976e0bce5e3fc052ca7d7590: upstream file	classes	code lines	status	rust files
 DependencyInjection/Compiler/MissingExtensionSuggestorPass.php	MissingExtensionSuggestorPass MissingExtensionSuggestorPass	37	ported	extra/twig-extra-bundle/src/dependency_injection/compiler/missing_extension_suggestor_pass.rs
 DependencyInjection/Compiler/TwigCachePoolPass.php	TwigCachePoolPass	29	ported	extra/twig-extra-bundle/src/dependency_injection/compiler/twig_cache_pool_pass.rs
 DependencyInjection/Configuration.php	Configuration	79	ported	extra/twig-extra-bundle/src/dependency_injection/configuration.rs
 DependencyInjection/TwigExtraExtension.php	TwigExtraExtensionTrait TwigExtraExtensionTrait TwigExtraExtension	50	ported	extra/twig-extra-bundle/src/dependency_injection/twig_extra_extension.rs
-Extensions.php	Extensions	113	ported	extra/twig-extra-bundle/src/extensions.rs
+Extensions.php	Extensions	123	ported	extra/twig-extra-bundle/src/extensions.rs
 LeagueCommonMarkConverterFactory.php	LeagueCommonMarkConverterFactory	21	ported	extra/twig-extra-bundle/src/league_common_mark_converter_factory.rs
 MissingExtensionSuggestor.php	MissingExtensionSuggestor	26	ported	extra/twig-extra-bundle/src/missing_extension_suggestor.rs
 Resources/config/cache.php	-	29	ported	extra/twig-extra-bundle/src/dependency_injection/resources.rs
+Resources/config/clock.php	-	10	ported	extra/twig-extra-bundle/src/dependency_injection/resources.rs
 Resources/config/cssinliner.php	-	8	ported	extra/twig-extra-bundle/src/dependency_injection/resources.rs
 Resources/config/html.php	-	8	ported	extra/twig-extra-bundle/src/dependency_injection/resources.rs
 Resources/config/inky.php	-	8	ported	extra/twig-extra-bundle/src/dependency_injection/resources.rs

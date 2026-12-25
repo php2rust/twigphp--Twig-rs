@@ -1,4 +1,5 @@
-# twig/twig at 8c737079b726af72ff8ef3c595be9f6a810ea1ef: upstream test	method	status	rust test
+# twig/twig at 8e37d923b298a6a82023b741ec49db46bf443689: upstream test	method	status	rust test
+tests/AbstractTwigCallableTest.php	AbstractTwigCallableTest::testMismatchedDynamicArgumentsAreDeprecated	ported	tests/twig_callable_test.rs::testMismatchedDynamicArgumentsAreDeprecated
 tests/BlockChainTest.php	BlockChainTest::testAChainedChainIsComposedThroughItsWholeLineage	ported	tests/integration/tests/block_chain_test.rs::testAChainedChainIsComposedThroughItsWholeLineage
 tests/BlockChainTest.php	BlockChainTest::testAChainedChainKeepsItsOwnDefaultContext	ported	tests/integration/tests/block_chain_test.rs::testAChainedChainKeepsItsOwnDefaultContext
 tests/BlockChainTest.php	BlockChainTest::testAChainedChainKeepsItsPositionInThePrecedenceOrder	ported	tests/integration/tests/block_chain_test.rs::testAChainedChainKeepsItsPositionInThePrecedenceOrder
@@ -10,7 +11,12 @@ tests/BlockChainTest.php	BlockChainTest::testDefiningTemplateSecurityIsCheckedDu
 tests/BlockChainTest.php	BlockChainTest::testDynamicParentSecurityIsCheckedWhenTheLineageIsResolved	ported	tests/integration/tests/block_chain_test.rs::testDynamicParentSecurityIsCheckedWhenTheLineageIsResolved
 tests/BlockChainTest.php	BlockChainTest::testErrorsKeepTheDefiningSourceAndLine	ported	tests/integration/tests/block_chain_test.rs::testErrorsKeepTheDefiningSourceAndLine
 tests/BlockChainTest.php	BlockChainTest::testExplicitTemplateBlockCallsResolveOutsideTheChainNamespace	ported	tests/integration/tests/block_chain_test.rs::testExplicitTemplateBlockCallsResolveOutsideTheChainNamespace
+tests/BlockChainTest.php	BlockChainTest::testExternalMacroImportsAreNotReboundByChainOrder	ported	tests/integration/tests/block_chain_test.rs::testExternalMacroImportsAreNotReboundByChainOrder
 tests/BlockChainTest.php	BlockChainTest::testFromSelfImportsResolveThroughTheLineage	ported	tests/integration/tests/block_chain_test.rs::testFromSelfImportsResolveThroughTheLineage
+tests/BlockChainTest.php	BlockChainTest::testGetBlockSourceHasNoLineForTemplatesWithoutDebugInfo	ported	tests/integration/tests/block_chain_test.rs::testGetBlockSourceHasNoLineForTemplatesWithoutDebugInfo
+tests/BlockChainTest.php	BlockChainTest::testGetBlockSourceRejectsUnknownBlocks	ported	tests/integration/tests/block_chain_test.rs::testGetBlockSourceRejectsUnknownBlocks
+tests/BlockChainTest.php	BlockChainTest::testGetBlockSourceResolvesTheLineageAgainstTheRenderContext	ported	tests/integration/tests/block_chain_test.rs::testGetBlockSourceResolvesTheLineageAgainstTheRenderContext
+tests/BlockChainTest.php	BlockChainTest::testGetBlockSourceReturnsTheDefiningTemplateAndTheLineOfTheBlockTag	ported	tests/integration/tests/block_chain_test.rs::testGetBlockSourceReturnsTheDefiningTemplateAndTheLineOfTheBlockTag
 tests/BlockChainTest.php	BlockChainTest::testImportedMacroNamespacesKeepTheirOwnLineage	ported	tests/integration/tests/block_chain_test.rs::testImportedMacroNamespacesKeepTheirOwnLineage
 tests/BlockChainTest.php	BlockChainTest::testImportedMacroNamespacesObserveSandboxPolicyChanges	ported	tests/integration/tests/block_chain_test.rs::testImportedMacroNamespacesObserveSandboxPolicyChanges
 tests/BlockChainTest.php	BlockChainTest::testInheritedMacroLookupUsesTheRenderContextLineage	ported	tests/integration/tests/block_chain_test.rs::testInheritedMacroLookupUsesTheRenderContextLineage
@@ -18,10 +24,9 @@ tests/BlockChainTest.php	BlockChainTest::testIntrospectionAndRenderingAgreeOnThe
 tests/BlockChainTest.php	BlockChainTest::testMacroBodiesCannotResolveADynamicParentJustLikeADirectRender	ported	tests/integration/tests/block_chain_test.rs::testMacroBodiesCannotResolveADynamicParentJustLikeADirectRender
 tests/BlockChainTest.php	BlockChainTest::testMacroBodiesObserveImportUpdatesAfterConstruction	ported	tests/integration/tests/block_chain_test.rs::testMacroBodiesObserveImportUpdatesAfterConstruction
 tests/BlockChainTest.php	BlockChainTest::testMacrosStayOwnedByTheirDefiningTemplate	ported	tests/integration/tests/block_chain_test.rs::testMacrosStayOwnedByTheirDefiningTemplate
-tests/BlockChainTest.php	BlockChainTest::testModuleImportsFollowTheDefiningTemplateBodyState	ported	tests/integration/tests/block_chain_test.rs::testModuleImportsFollowTheDefiningTemplateBodyState
+tests/BlockChainTest.php	BlockChainTest::testModuleImportsAreNotAvailableOnceTheBodyIsRendered	ported	tests/integration/tests/block_chain_test.rs::testModuleImportsAreNotAvailableOnceTheBodyIsRendered
 tests/BlockChainTest.php	BlockChainTest::testNestedBlockCallsSeeTheBlocksOfAChainedChain	ported	tests/integration/tests/block_chain_test.rs::testNestedBlockCallsSeeTheBlocksOfAChainedChain
 tests/BlockChainTest.php	BlockChainTest::testNestedBlocksUseTheComposedSetAndParentUsesTheRenderContextLineage	ported	tests/integration/tests/block_chain_test.rs::testNestedBlocksUseTheComposedSetAndParentUsesTheRenderContextLineage
-tests/BlockChainTest.php	BlockChainTest::testPreWarmedExternalMacroImportsAreNotReboundByChainOrder	ported	tests/integration/tests/block_chain_test.rs::testPreWarmedExternalMacroImportsAreNotReboundByChainOrder
 tests/BlockChainTest.php	BlockChainTest::testProfilerKeepsTheDefiningTemplateAndBlockAttribution	ported	tests/integration/tests/block_chain_test.rs::testProfilerKeepsTheDefiningTemplateAndBlockAttribution
 tests/BlockChainTest.php	BlockChainTest::testRejectsChainsFromAnotherEnvironment	ported	tests/integration/tests/block_chain_test.rs::testRejectsChainsFromAnotherEnvironment
 tests/BlockChainTest.php	BlockChainTest::testRejectsDynamicParentsFromAnotherEnvironment	ported	tests/integration/tests/block_chain_test.rs::testRejectsDynamicParentsFromAnotherEnvironment
@@ -57,7 +62,10 @@ tests/Cache/FilesystemTest.php	FilesystemTest::testGenerateKey	n/a: T031 (DECISI
 tests/Cache/FilesystemTest.php	FilesystemTest::testGetTimestamp	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
 tests/Cache/FilesystemTest.php	FilesystemTest::testGetTimestampMissingFile	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
 tests/Cache/FilesystemTest.php	FilesystemTest::testLoad	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
+tests/Cache/FilesystemTest.php	FilesystemTest::testLoadChecksTheFileWhenBytecodeInvalidationIsForced	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes (here with OPcache's API); templates here are compiled to Rust at build time, so there is no runtime cache	
+tests/Cache/FilesystemTest.php	FilesystemTest::testLoadDoesNotWarnWhenTheOpcacheApiIsRestricted	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes (here with OPcache's API); templates here are compiled to Rust at build time, so there is no runtime cache	
 tests/Cache/FilesystemTest.php	FilesystemTest::testLoadMissing	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
+tests/Cache/FilesystemTest.php	FilesystemTest::testLoadSkipsTheFileCheckWhenOpcacheHasTheFile	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes (here with OPcache's API); templates here are compiled to Rust at build time, so there is no runtime cache	
 tests/Cache/FilesystemTest.php	FilesystemTest::testWrite	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
 tests/Cache/FilesystemTest.php	FilesystemTest::testWriteFailDirWritable	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
 tests/Cache/FilesystemTest.php	FilesystemTest::testWriteFailMkdir	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
@@ -68,6 +76,7 @@ tests/Cache/ReadOnlyFilesystemTest.php	ReadOnlyFilesystemTest::testGetTimestampM
 tests/Cache/ReadOnlyFilesystemTest.php	ReadOnlyFilesystemTest::testLoad	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
 tests/Cache/ReadOnlyFilesystemTest.php	ReadOnlyFilesystemTest::testLoadMissing	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
 tests/Cache/ReadOnlyFilesystemTest.php	ReadOnlyFilesystemTest::testWrite	n/a: T031 (DECISIONS.md): Twig's cache stores compiled PHP classes; templates here are compiled to Rust at build time, so there is no runtime cache	
+tests/CallMacroTest.php	CallMacroTest::testANestedRenderOfTheSameTemplateKeepsTheMacrosImportedByTheEnclosingRender	ported	tests/integration/tests/call_macro_test.rs::testANestedRenderOfTheSameTemplateKeepsTheMacrosImportedByTheEnclosingRender
 tests/CallMacroTest.php	CallMacroTest::testCallMacroLooksCaseMismatchedMacrosUpInParentTemplates	ported	tests/integration/tests/call_macro_test.rs::testCallMacroLooksCaseMismatchedMacrosUpInParentTemplates
 tests/CallMacroTest.php	CallMacroTest::testCallMacroLooksMacrosUpInParentTemplates	ported	tests/integration/tests/call_macro_test.rs::testCallMacroLooksMacrosUpInParentTemplates
 tests/CallMacroTest.php	CallMacroTest::testCallMacroPrefersAMacroActuallyNamedWithThePrefix	ported	tests/integration/tests/call_macro_test.rs::testCallMacroPrefersAMacroActuallyNamedWithThePrefix
@@ -75,16 +84,21 @@ tests/CallMacroTest.php	CallMacroTest::testCallMacroResolvesALegacyPrefixedNameW
 tests/CallMacroTest.php	CallMacroTest::testCallMacroResolvesPositionalAndNamedArguments	ported	tests/integration/tests/call_macro_test.rs::testCallMacroResolvesPositionalAndNamedArguments
 tests/CallMacroTest.php	CallMacroTest::testCallMacroThrowsForAnUnknownMacro	ported	tests/integration/tests/call_macro_test.rs::testCallMacroThrowsForAnUnknownMacro
 tests/CallMacroTest.php	CallMacroTest::testCallMacroThrowsWithThePrefixedNameWhenNeitherNameExists	ported	tests/integration/tests/call_macro_test.rs::testCallMacroThrowsWithThePrefixedNameWhenNeitherNameExists
+tests/CallMacroTest.php	CallMacroTest::testCallingAMacroAfterTheBodyReportsMacrosImportedInTheTemplateBody	ported	tests/integration/tests/call_macro_test.rs::testCallingAMacroAfterTheBodyReportsMacrosImportedInTheTemplateBody
 tests/CallMacroTest.php	CallMacroTest::testCallingAMacroOnItsOwnReportsMacrosImportedInTheTemplateBody	ported	tests/integration/tests/call_macro_test.rs::testCallingAMacroOnItsOwnReportsMacrosImportedInTheTemplateBody
 tests/CallMacroTest.php	CallMacroTest::testCallingAMacroWithACaseMismatchedNameTriggersADeprecation	ported	tests/integration/tests/call_macro_test.rs::testCallingAMacroWithACaseMismatchedNameTriggersADeprecation
 tests/CallMacroTest.php	CallMacroTest::testDeprecatedCoreExtensionCallMacroAcceptsMacroNamespace	n/a: the deprecated CoreExtension::callMacro() runtime helper of compiled PHP templates is not ported	
 tests/CallMacroTest.php	CallMacroTest::testHasMacroDeprecatesACaseMismatchedMatchOnly	ported	tests/integration/tests/call_macro_test.rs::testHasMacroDeprecatesACaseMismatchedMatchOnly
 tests/CallMacroTest.php	CallMacroTest::testHasMacroResolvesALegacyPrefixedNameWithADeprecation	ported	tests/integration/tests/call_macro_test.rs::testHasMacroResolvesALegacyPrefixedNameWithADeprecation
+tests/CallMacroTest.php	CallMacroTest::testInterleavedRendersKeepTheirMacroImportsUntilTheLastOneEnds	n/a: two renders that alternate (generators or fibers); a Rust render runs to its end without suspension	
 tests/CallMacroTest.php	CallMacroTest::testLenientMacroCallReportsADeprecationAtTheCallSite	ported	tests/integration/tests/call_macro_test.rs::testLenientMacroCallReportsADeprecationAtTheCallSite
 tests/CallMacroTest.php	CallMacroTest::testMacroNamespaceDoesNotBenefitFromTheTemplateSandboxExemption	n/a: a Rust MacroNamespace is not a PHP object value, so templates cannot hand it to a security policy	
 tests/CallMacroTest.php	CallMacroTest::testMacroNamespaceOnlyExposesMacroOperations	ported	tests/integration/tests/call_macro_test.rs::testMacroNamespaceOnlyExposesMacroOperations
+tests/CallMacroTest.php	CallMacroTest::testMacrosImportedInARenderAreNotAvailableInTheNextOne	ported	tests/integration/tests/call_macro_test.rs::testMacrosImportedInARenderAreNotAvailableInTheNextOne
+tests/CallMacroTest.php	CallMacroTest::testRenderingABlockAfterTheBodyReportsMacrosImportedInTheTemplateBody	ported	tests/integration/tests/call_macro_test.rs::testRenderingABlockAfterTheBodyReportsMacrosImportedInTheTemplateBody
 tests/CallMacroTest.php	CallMacroTest::testRenderingABlockOnItsOwnReportsMacrosImportedInTheTemplateBody	ported	tests/integration/tests/call_macro_test.rs::testRenderingABlockOnItsOwnReportsMacrosImportedInTheTemplateBody
 tests/CallMacroTest.php	CallMacroTest::testRenderingABlockOnItsOwnUsesMacrosImportedInTheBlock	ported	tests/integration/tests/call_macro_test.rs::testRenderingABlockOnItsOwnUsesMacrosImportedInTheBlock
+tests/CompilerTest.php	CompilerTest::testReprFloatDoesNotDependOnSerializePrecision	n/a: PHP's serialize_precision INI setting; a float is compiled to a Rust literal with all its digits	
 tests/CompilerTest.php	CompilerTest::testReprNumericValueWithLocale	n/a: PHP float formatting under setlocale(); the compiler writes a float as its bits (f64::from_bits), with no locale	
 tests/CompilerTest.php	CompilerTest::testStringEncodesSingleQuotesAsHexEscape	n/a: PHP source escaping; the compiler writes Rust byte string literals (byte_lit), whose escaping RustInjectionTest checks (T006)	
 tests/ContainerRuntimeLoaderTest.php	ContainerRuntimeLoaderTest::testLoad	ported	tests/container_runtime_loader_test.rs::testLoad
@@ -92,6 +106,28 @@ tests/ContainerRuntimeLoaderTest.php	ContainerRuntimeLoaderTest::testLoadUnknown
 tests/CustomExtensionTest.php	CustomExtensionTest::testGetInvalidOperators	n/a: T037 (DECISIONS.md): the deprecated getOperators() table is not ported; operators are registered as typed expression parsers	
 tests/DeprecatedCallableInfoTest.php	DeprecatedCallableInfoTest::testTriggerDeprecation	ported	tests/deprecated_callable_info_test.rs::testTriggerDeprecation
 tests/DeprecatedCallableInfoTest.php	DeprecatedCallableInfoTest::testTriggerDeprecationWithoutFileOrLine	ported	tests/deprecated_callable_info_test.rs::testTriggerDeprecationWithoutFileOrLine
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testAutoescapeCallbackIsResolvedOncePerTemplate	ported	tests/integration/tests/environment_test.rs::testAutoescapeCallbackIsResolvedOncePerTemplate
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testChangingDefaultAutoescapeStrategyInvalidatesResolvedStrategies	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testComputingTheTemplateClassDoesNotRequireIniSet	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testEquivalentConfigurationIsDeterministicAcrossProcesses	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testFalseyInvalidAutoescapeCallbackReturnPreservesDisabledAutoescape	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testInvalidAutoescapeStrategiesWithDifferentEffectiveValuesHaveDistinctTemplateClasses	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testLegacyTwigCallablesDoNotTriggerDeprecationsWhenBuildingSandboxSignature	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testLoadingAnUnrelatedTemplateDoesNotAutoloadNamedTargets	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testLoadingAnUnrelatedTemplateDoesNotEvaluateParameterDefaults	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testNamedFunctionAndFirstClassCallableCanAcceptDifferentArguments	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testParameterTypesOfStagedCallablesArePartOfTheTemplateClass	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testResolvedAutoescapeStrategiesAreBounded	ported	tests/integration/tests/environment_test.rs::testResolvedAutoescapeStrategiesAreBounded
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testResolvedAutoescapeStrategyIsPartOfTheTemplateClass	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testSameClassExtensionSandboxRegistrationsArePartOfTheTemplateClass	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testStagedDefinitionsArePartOfTheTemplateClass	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testStagedDirectCallableTargetsArePartOfTheTemplateClass	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testStagedSandboxRegistrationIsPartOfTheTemplateClass	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testStagedWildcardRegistrationOrderIsPartOfTheTemplateClass	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testStagingADefinitionChangesTheTemplateClass	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testSupportedAutoescapeStrategiesHaveDistinctTemplateClasses	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testTruthyInvalidAutoescapeCallbackReturnDoesNotFailTemplateClassResolution	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentOptionsHashTest.php	EnvironmentOptionsHashTest::testUnrelatedCallableIdentityDoesNotChangeTheTemplateClass	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
 tests/EnvironmentTest.php	EnvironmentTest::testAddExtension	ported	tests/integration/tests/environment_test.rs::testAddExtension
 tests/EnvironmentTest.php	EnvironmentTest::testAddMockExtension	n/a: a PHPUnit mock extension and isTemplateFresh() (cache freshness, T031); getExtension() is testHasGetExtensionByClassName	
 tests/EnvironmentTest.php	EnvironmentTest::testAddRuntimeLoader	ported	tests/integration/tests/environment_test.rs::testAddRuntimeLoader
@@ -100,8 +136,17 @@ tests/EnvironmentTest.php	EnvironmentTest::testAutoReloadCacheMiss	n/a: PHP cach
 tests/EnvironmentTest.php	EnvironmentTest::testAutoReloadOutdatedCacheHit	n/a: PHP cache and auto_reload (T031: cache excluded; templates are compiled in)	
 tests/EnvironmentTest.php	EnvironmentTest::testAutoescapeOption	ported	tests/integration/tests/environment_test.rs::testAutoescapeOption
 tests/EnvironmentTest.php	EnvironmentTest::testCloningIsDeprecated	n/a: Environment does not implement Clone: cloning is a compile error, the Twig 4.0 behaviour this deprecation leads to	
+tests/EnvironmentTest.php	EnvironmentTest::testCompiledTemplatesDoNotDependOnTheLocationOfTheirSource	ported	tests/integration/tests/environment_test.rs::testCompiledTemplatesDoNotDependOnTheLocationOfTheirSource
+tests/EnvironmentTest.php	EnvironmentTest::testCompiledTemplatesKeepTheirErrorWhenTheLoaderFailsToResolveTheirPath	ported	tests/integration/tests/environment_test.rs::testCompiledTemplatesKeepTheirErrorWhenTheLoaderFailsToResolveTheirPath
+tests/EnvironmentTest.php	EnvironmentTest::testCompiledTemplatesOnlyAskTheLoaderForTheirPathWhenNeeded	ported	tests/integration/tests/environment_test.rs::testCompiledTemplatesOnlyAskTheLoaderForTheirPathWhenNeeded
+tests/EnvironmentTest.php	EnvironmentTest::testCompiledTemplatesResolveTheirPathWithTheLoaderTheyWereLoadedWith	ported	tests/integration/tests/environment_test.rs::testCompiledTemplatesResolveTheirPathWithTheLoaderTheyWereLoadedWith
+tests/EnvironmentTest.php	EnvironmentTest::testDebugTemplatesInstantiatedWithoutTheirConstructorKnowTheirPath	n/a: PHP template classes made with ReflectionClass::newInstanceWithoutConstructor()	
 tests/EnvironmentTest.php	EnvironmentTest::testExtensionsAreNotInitializedWhenRenderingACompiledTemplate	n/a: needs a PHP cache of compiled classes (T031); Rust reads every extension's definitions when the environment is built, and they cannot throw	
 tests/EnvironmentTest.php	EnvironmentTest::testFailLoadTemplate	n/a: loading a cached template class that is missing (T031: no cache or classes; a missing compiled template is a loader error)	
+tests/EnvironmentTest.php	EnvironmentTest::testGetExtensionReturnsTheAttributeExtensionOfAClassThatIsNotAnExtension	ported	tests/integration/tests/environment_test.rs::testGetExtensionReturnsTheAttributeExtensionOfAClassThatIsNotAnExtension
+tests/EnvironmentTest.php	EnvironmentTest::testGetExtensionReturnsTheExtensionRegisteredWithItsOwnClass	ported	tests/integration/tests/environment_test.rs::testGetExtensionReturnsTheExtensionRegisteredWithItsOwnClass
+tests/EnvironmentTest.php	EnvironmentTest::testGetExtensionReturnsTheRuntimeOfAnExtensionRegisteredWithAttributes	ported	tests/integration/tests/environment_test.rs::testGetExtensionReturnsTheRuntimeOfAnExtensionRegisteredWithAttributes
+tests/EnvironmentTest.php	EnvironmentTest::testGetRuntimeFallsBackToTheRegisteredExtension	ported	tests/integration/tests/environment_test.rs::testGetRuntimeFallsBackToTheRegisteredExtension
 tests/EnvironmentTest.php	EnvironmentTest::testGlobals	ported	tests/integration/tests/environment_test.rs::testGlobals
 tests/EnvironmentTest.php	EnvironmentTest::testHasGetExtensionByClassName	ported	tests/integration/tests/environment_test.rs::testHasGetExtensionByClassName
 tests/EnvironmentTest.php	EnvironmentTest::testHotCache	n/a: PHP cache and removeCache() (T031: cache excluded; templates are compiled in)	
@@ -109,11 +154,19 @@ tests/EnvironmentTest.php	EnvironmentTest::testLegacyEchoingNode	n/a: a PHP node
 tests/EnvironmentTest.php	EnvironmentTest::testLoadFollowsALoaderThatResolvesANameDifferently	ported	tests/integration/tests/environment_test.rs::testLoadFollowsALoaderThatResolvesANameDifferently
 tests/EnvironmentTest.php	EnvironmentTest::testLoadReusesTheWrapperOfAnAlreadyLoadedTemplate	ported	tests/integration/tests/environment_test.rs::testLoadReusesTheWrapperOfAnAlreadyLoadedTemplate
 tests/EnvironmentTest.php	EnvironmentTest::testOverrideExtension	ported	tests/integration/tests/environment_test.rs::testOverrideExtension
+tests/EnvironmentTest.php	EnvironmentTest::testReindexingIntegerKeysInEnvironmentGlobalsIsDeprecated	ported	tests/integration/tests/environment_test.rs::testReindexingIntegerKeysInEnvironmentGlobalsIsDeprecated
+tests/EnvironmentTest.php	EnvironmentTest::testReindexingIntegerKeysInExtensionGlobalsIsDeprecated	ported	tests/integration/tests/environment_test.rs::testReindexingIntegerKeysInExtensionGlobalsIsDeprecated
 tests/EnvironmentTest.php	EnvironmentTest::testRejectsTemplateWrapperFromAnotherEnvironment	ported	tests/integration/tests/environment_test.rs::testRejectsTemplateWrapperFromAnotherEnvironment
 tests/EnvironmentTest.php	EnvironmentTest::testRepeatedlyRemovingACacheDoesNotAccumulateWrappers	n/a: PHP cache and removeCache() (T031: cache excluded; templates are compiled in)	
 tests/EnvironmentTest.php	EnvironmentTest::testResettingGlobals	ported	tests/integration/tests/environment_test.rs::testResettingGlobals
+tests/EnvironmentTest.php	EnvironmentTest::testResolveTemplateRejectsTemplateFromAnotherEnvironment	n/a: the deprecated passing of a Template instance; load_wrapper() makes the same check for a TemplateWrapper	
+tests/EnvironmentTest.php	EnvironmentTest::testStringTemplatesHaveNoPath	ported	tests/integration/tests/environment_test.rs::testStringTemplatesHaveNoPath
+tests/EnvironmentTest.php	EnvironmentTest::testTemplateCacheDistinguishesAnExtensionFromItsAttributeWrapper	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
+tests/EnvironmentTest.php	EnvironmentTest::testTemplateClassDependsOnOptimizations	n/a: the name of the compiled PHP template class (options hash), which keys the PHP cache; templates here are compiled at build time with one set of options (T031)	
 tests/EnvironmentTest.php	EnvironmentTest::testTemplateClassFollowsDebugAndStrictVariablesChanges	n/a: getTemplateClass() is the PHP cache class name (T031); templates are compiled with their options at build time	
 tests/EnvironmentTest.php	EnvironmentTest::testTemplateClassFollowsExtensionsAddedAfterItWasComputed	n/a: getTemplateClass() is the PHP cache class name (T031); extensions are fixed when the environment is built	
+tests/EnvironmentTest.php	EnvironmentTest::testTemplatesInstantiatedWithoutTheirConstructorDoNotFailOnTheirPath	n/a: PHP template classes made with ReflectionClass::newInstanceWithoutConstructor()	
+tests/EnvironmentTest.php	EnvironmentTest::testTheSourceOfACompiledTemplateCanBeSerialized	n/a: PHP serialization of Source	
 tests/EnvironmentTest.php	EnvironmentTest::testUndefinedFilterCallback	ported	tests/integration/tests/environment_test.rs::testUndefinedFilterCallback
 tests/EnvironmentTest.php	EnvironmentTest::testUndefinedFunctionCallback	ported	tests/integration/tests/environment_test.rs::testUndefinedFunctionCallback
 tests/EnvironmentTest.php	EnvironmentTest::testUndefinedTestCallback	ported	tests/integration/tests/environment_test.rs::testUndefinedTestCallback
@@ -130,6 +183,7 @@ tests/ErrorTest.php	ErrorTest::testTwigErrorIsEnrichedWithoutBeingWrapped	ported
 tests/ErrorTest.php	ErrorTest::testTwigExceptionAddsFileAndLine	ported	tests/integration/tests/error_test.rs::testTwigExceptionAddsFileAndLine
 tests/ErrorTest.php	ErrorTest::testTwigExceptionGuessWithExceptionAndArrayLoader	ported	tests/integration/tests/error_test.rs::testTwigExceptionGuessWithExceptionAndArrayLoader
 tests/ErrorTest.php	ErrorTest::testTwigExceptionGuessWithExceptionAndFilesystemLoader	ported	tests/integration/tests/error_test.rs::testTwigExceptionGuessWithExceptionAndFilesystemLoader
+tests/ErrorTest.php	ErrorTest::testTwigExceptionGuessWithFilesystemLoaderOutsideDebugMode	ported	tests/integration/tests/error_test.rs::testTwigExceptionGuessWithFilesystemLoaderOutsideDebugMode
 tests/ErrorTest.php	ErrorTest::testTwigExceptionGuessWithMissingVarAndArrayLoader	ported	tests/integration/tests/error_test.rs::testTwigExceptionGuessWithMissingVarAndArrayLoader
 tests/ErrorTest.php	ErrorTest::testTwigExceptionGuessWithMissingVarAndFilesystemLoader	ported	tests/integration/tests/error_test.rs::testTwigExceptionGuessWithMissingVarAndFilesystemLoader
 tests/ErrorTest.php	ErrorTest::testTwigExceptionUpdateFileAndLineTogether	ported	tests/integration/tests/findings_test.rs::testTwigExceptionUpdateFileAndLineTogether
@@ -146,6 +200,7 @@ tests/ExpressionParserTest.php	ExpressionParserTest::testLiteralIsNotRegisteredA
 tests/ExpressionParserTest.php	ExpressionParserTest::testMacroDefinitionDoesNotSupportNonConstantDefaultValues	ported	tests/expression_parser_test.rs::testMacroDefinitionDoesNotSupportNonConstantDefaultValues
 tests/ExpressionParserTest.php	ExpressionParserTest::testMacroDefinitionDoesNotSupportNonNameVariableName	ported	tests/expression_parser_test.rs::testMacroDefinitionDoesNotSupportNonNameVariableName
 tests/ExpressionParserTest.php	ExpressionParserTest::testMacroDefinitionSupportsConstantDefaultValues	ported	tests/expression_parser_test.rs::testMacroDefinitionSupportsConstantDefaultValues
+tests/ExpressionParserTest.php	ExpressionParserTest::testMisplacedSpreadIsASyntaxError	ported	tests/expression_parser_test.rs::testMisplacedSpreadIsASyntaxError
 tests/ExpressionParserTest.php	ExpressionParserTest::testNotReadyFilter	n/a: checks a PHP subclass of the expression node (node_class) and the #[FirstClassTwigCallableReady] attribute on its constructor; the port has no user node classes	
 tests/ExpressionParserTest.php	ExpressionParserTest::testNotReadyFilterWithNoConstructor	n/a: checks a PHP subclass of the expression node (node_class) and the #[FirstClassTwigCallableReady] attribute on its constructor; the port has no user node classes	
 tests/ExpressionParserTest.php	ExpressionParserTest::testNotReadyFunction	n/a: checks a PHP subclass of the expression node (node_class) and the #[FirstClassTwigCallableReady] attribute on its constructor; the port has no user node classes	
@@ -172,6 +227,10 @@ tests/ExpressionParserTest.php	ExpressionParserTest::testUnknownFunction	ported	
 tests/ExpressionParserTest.php	ExpressionParserTest::testUnknownFunctionWithoutSuggestions	ported	tests/expression_parser_test.rs::testUnknownFunctionWithoutSuggestions
 tests/ExpressionParserTest.php	ExpressionParserTest::testUnknownTest	ported	tests/expression_parser_test.rs::testUnknownTest
 tests/ExpressionParserTest.php	ExpressionParserTest::testUnknownTestWithoutSuggestions	ported	tests/expression_parser_test.rs::testUnknownTestWithoutSuggestions
+tests/Extension/AttributeExtensionTest.php	AttributeExtensionTest::testAnExtendedExtensionCanBeGivenItsOwnClass	n/a: PHP subclasses of AttributeExtension and class names; AttributeExtension::new() takes the class metadata, so there is no class to leave out or to disagree with	
+tests/Extension/AttributeExtensionTest.php	AttributeExtensionTest::testAnExtendedExtensionCannotBeGivenAnotherClass	n/a: PHP subclasses of AttributeExtension and class names; AttributeExtension::new() takes the class metadata, so there is no class to leave out or to disagree with	
+tests/Extension/AttributeExtensionTest.php	AttributeExtensionTest::testCannotBeUsedWithoutAClass	n/a: PHP subclasses of AttributeExtension and class names; AttributeExtension::new() takes the class metadata, so there is no class to leave out or to disagree with	
+tests/Extension/AttributeExtensionTest.php	AttributeExtensionTest::testCannotReadAttributesFromItself	n/a: PHP subclasses of AttributeExtension and class names; AttributeExtension::new() takes the class metadata, so there is no class to leave out or to disagree with	
 tests/Extension/AttributeExtensionTest.php	AttributeExtensionTest::testFilter	ported	tests/attribute_extension_test.rs::testFilter
 tests/Extension/AttributeExtensionTest.php	AttributeExtensionTest::testFilterRequireOneArgument	ported	tests/attribute_extension_test.rs::testFilterRequireOneArgument
 tests/Extension/AttributeExtensionTest.php	AttributeExtensionTest::testFunction	ported	tests/attribute_extension_test.rs::testFunction
@@ -186,17 +245,27 @@ tests/Extension/CoreTest.php	CoreTest::testCompareNAN	ported	tests/integration/t
 tests/Extension/CoreTest.php	CoreTest::testCycleFunction	ported	tests/integration/tests/core_test.rs::testCycleFunction
 tests/Extension/CoreTest.php	CoreTest::testCycleFunctionThrowRuntimeError	ported	tests/integration/tests/core_test.rs::testCycleFunctionThrowRuntimeError
 tests/Extension/CoreTest.php	CoreTest::testCycleWithArrayAccessAndTraversableButNotCountable	ported	tests/integration/tests/core_test.rs::testCycleWithArrayAccessAndTraversableButNotCountable
+tests/Extension/CoreTest.php	CoreTest::testEmptyDoesNotReadOrAdvanceAnIterator	ported	tests/integration/tests/core_test.rs::testEmptyDoesNotReadOrAdvanceAnIterator
+tests/Extension/CoreTest.php	CoreTest::testEmptySliceDoesNotStartAGenerator	ported	tests/integration/tests/core_test.rs::testEmptySliceDoesNotStartAGenerator
+tests/Extension/CoreTest.php	CoreTest::testFirstAndLastFiltersOnArrays	ported	tests/integration/tests/core_test.rs::testFirstAndLastFiltersOnArrays
+tests/Extension/CoreTest.php	CoreTest::testFirstAndLastFiltersOnArraysWithNumericStringKeys	n/a: runs on PHP 8.5 and later only (array_first(), array_last()); the oracle is PHP 8.4	
+tests/Extension/CoreTest.php	CoreTest::testFirstDoesNotReadTheNextItemOfAGenerator	ported	tests/integration/tests/core_test.rs::testFirstDoesNotReadTheNextItemOfAGenerator
 tests/Extension/CoreTest.php	CoreTest::testInFilter	ported	tests/integration/tests/core_test.rs::testInFilter
 tests/Extension/CoreTest.php	CoreTest::testIncludeReturnsAnEmptyStringForEmptyContent	ported	tests/integration/tests/core_test.rs::testIncludeReturnsAnEmptyStringForEmptyContent
 tests/Extension/CoreTest.php	CoreTest::testIncludeReturnsAnEmptyStringForIgnoredMissingTemplate	ported	tests/integration/tests/core_test.rs::testIncludeReturnsAnEmptyStringForIgnoredMissingTemplate
 tests/Extension/CoreTest.php	CoreTest::testIncludeReturnsMarkupForRenderedContent	ported	tests/integration/tests/core_test.rs::testIncludeReturnsMarkupForRenderedContent
 tests/Extension/CoreTest.php	CoreTest::testLastModified	n/a: getLastModified() feeds the template cache freshness check; there is no template cache (T031, DECISIONS.md)	
+tests/Extension/CoreTest.php	CoreTest::testMergeAndReverseRenumberNumericStringKeysOfATraversable	ported	tests/integration/tests/core_test.rs::testMergeAndReverseRenumberNumericStringKeysOfATraversable
+tests/Extension/CoreTest.php	CoreTest::testMergeConvertsNullAndFloatKeysOfATraversableWithoutPhpDeprecations	ported	tests/integration/tests/core_test.rs::testMergeConvertsNullAndFloatKeysOfATraversableWithoutPhpDeprecations
+tests/Extension/CoreTest.php	CoreTest::testMergeWithATraversableYieldingANonIntegerNonStringKey	ported	tests/integration/tests/core_test.rs::testMergeWithATraversableYieldingANonIntegerNonStringKey
 tests/Extension/CoreTest.php	CoreTest::testRandomFunction	ported	tests/integration/tests/core_test.rs::testRandomFunction
 tests/Extension/CoreTest.php	CoreTest::testRandomFunctionOfEmptyArrayThrowsException	ported	tests/integration/tests/core_test.rs::testRandomFunctionOfEmptyArrayThrowsException
 tests/Extension/CoreTest.php	CoreTest::testRandomFunctionOnNonUTF8String	ported	tests/integration/tests/core_test.rs::testRandomFunctionOnNonUTF8String
+tests/Extension/CoreTest.php	CoreTest::testRandomFunctionPicksAnyItemOfATraversableWithRepeatedKeys	ported	tests/integration/tests/core_test.rs::testRandomFunctionPicksAnyItemOfATraversableWithRepeatedKeys
 tests/Extension/CoreTest.php	CoreTest::testRandomFunctionReturnsAsIs	ported	tests/integration/tests/core_test.rs::testRandomFunctionReturnsAsIs
 tests/Extension/CoreTest.php	CoreTest::testRandomFunctionWithoutParameter	ported	tests/integration/tests/core_test.rs::testRandomFunctionWithoutParameter
 tests/Extension/CoreTest.php	CoreTest::testReverseFilterOnNonUTF8String	ported	tests/integration/tests/core_test.rs::testReverseFilterOnNonUTF8String
+tests/Extension/CoreTest.php	CoreTest::testReverseWithATraversableYieldingANonIntegerNonStringKey	ported	tests/integration/tests/core_test.rs::testReverseWithATraversableYieldingANonIntegerNonStringKey
 tests/Extension/CoreTest.php	CoreTest::testSandboxedInclude	ported	tests/integration/tests/core_test.rs::testSandboxedInclude
 tests/Extension/CoreTest.php	CoreTest::testSandboxedIncludeResultStaysEscapedWhenAssigned	ported	tests/integration/tests/core_test.rs::testSandboxedIncludeResultStaysEscapedWhenAssigned
 tests/Extension/CoreTest.php	CoreTest::testSandboxedIncludeWithPreloadedTemplate	ported	tests/integration/tests/core_test.rs::testSandboxedIncludeWithPreloadedTemplate
@@ -207,6 +276,7 @@ tests/Extension/EscaperTest.php	EscaperTest::testCustomEscaper	n/a: the deprecat
 tests/Extension/EscaperTest.php	EscaperTest::testCustomEscaperWithoutCallingSetEscaperRuntime	n/a: the deprecated (3.10) EscaperExtension facade, setEscaper() with a callable that takes the environment, excluded by T037; the EscaperRuntime methods it forwards to are ported and tested in EscaperRuntimeTest	
 tests/Extension/EscaperTest.php	EscaperTest::testCustomEscapersOnMultipleEnvs	n/a: the deprecated (3.10) EscaperExtension facade, setEscaper() with a callable that takes the environment, excluded by T037; the EscaperRuntime methods it forwards to are ported and tested in EscaperRuntimeTest	
 tests/Extension/EscaperTest.php	EscaperTest::testLastModified	n/a: getLastModified() is the PHP cache freshness check (T031: cache excluded)	
+tests/Extension/EscaperTest.php	EscaperTest::testNullCoalescingUsesTheValueItChecked	ported	tests/integration/tests/escaper_node_visitor_test.rs::testNullCoalescingUsesTheValueItChecked
 tests/Extension/EscaperTest.php	EscaperTest::testSafeClassesUseCustomRuntimeLoader	n/a: the deprecated (3.10) EscaperExtension::addSafeClass() facade, excluded by T037; EscaperRuntime::addSafeClass() is ported and tested in EscaperRuntimeTest	
 tests/Extension/LegacyDebugFunctionsTest.php	LegacyDebugFunctionsTest::testDump	n/a: T037 (DECISIONS.md): the deprecated twig_* function facades are not ported	
 tests/Extension/LegacyStringLoaderFunctionsTest.php	LegacyStringLoaderFunctionsTest::testTemplateFromString	n/a: T037 (DECISIONS.md): the deprecated twig_* function facades are not ported	
@@ -256,8 +326,13 @@ tests/Extension/SandboxTest.php	SandboxTest::testAlwaysAllowedInSandboxTagBypass
 tests/Extension/SandboxTest.php	SandboxTest::testAlwaysAllowedInSandboxTagStillEnforcedWhenFlagNotSet	ported	tests/integration/tests/legacy_sandbox_test.rs::testAlwaysAllowedInSandboxTagStillEnforcedWhenFlagNotSet
 tests/Extension/SandboxTest.php	SandboxTest::testAlwaysAllowedInSandboxTestBypassesAllowList	ported	tests/integration/tests/legacy_sandbox_test.rs::testAlwaysAllowedInSandboxTestBypassesAllowList
 tests/Extension/SandboxTest.php	SandboxTest::testAlwaysAllowedInSandboxTestStillEnforcedWhenFlagNotSet	ported	tests/integration/tests/legacy_sandbox_test.rs::testAlwaysAllowedInSandboxTestStillEnforcedWhenFlagNotSet
+tests/Extension/SandboxTest.php	SandboxTest::testAlwaysAllowedInSandboxTestStillEnforcesToStringPolicyOnInput	ported	tests/integration/tests/legacy_sandbox_test.rs::testAlwaysAllowedInSandboxTestStillEnforcesToStringPolicyOnInput
+tests/Extension/SandboxTest.php	SandboxTest::testCheckedTraversableKeepsKeysAnArrayCannotHold	ported	tests/integration/tests/legacy_sandbox_test.rs::testCheckedTraversableKeepsKeysAnArrayCannotHold
+tests/Extension/SandboxTest.php	SandboxTest::testCheckedTraversableWithRepeatedKeysCanBeIteratedMoreThanOnce	ported	tests/integration/tests/legacy_sandbox_test.rs::testCheckedTraversableWithRepeatedKeysCanBeIteratedMoreThanOnce
+tests/Extension/SandboxTest.php	SandboxTest::testCheckedTraversableWithRepeatedKeysChecksEveryItem	ported	tests/integration/tests/legacy_sandbox_test.rs::testCheckedTraversableWithRepeatedKeysChecksEveryItem
 tests/Extension/SandboxTest.php	SandboxTest::testColumnFilterUnaffectedOutsideSandbox	ported	tests/integration/tests/legacy_sandbox_test.rs::testColumnFilterUnaffectedOutsideSandbox
 tests/Extension/SandboxTest.php	SandboxTest::testCustomTokenParserWithoutIsAlwaysAllowedInSandboxTriggersDeprecation	n/a: checks the deprecation for a PHP token parser without isAlwaysAllowedInSandbox(); the Rust TokenParser trait always has the method	
+tests/Extension/SandboxTest.php	SandboxTest::testDynamicTestInputMapsAfterBoundArguments	ported	tests/integration/tests/legacy_sandbox_test.rs::testDynamicTestInputMapsAfterBoundArguments
 tests/Extension/SandboxTest.php	SandboxTest::testFilterInputTypeSkipsToStringWrap	ported	tests/integration/tests/legacy_sandbox_test.rs::testFilterInputTypeSkipsToStringWrap
 tests/Extension/SandboxTest.php	SandboxTest::testIfSandBoxIsDisabledAfterSyntaxError	ported	tests/integration/tests/legacy_sandbox_test.rs::testIfSandBoxIsDisabledAfterSyntaxError
 tests/Extension/SandboxTest.php	SandboxTest::testIfSandBoxIsDisabledAfterSyntaxErrorLegacy	ported	tests/integration/tests/legacy_sandbox_test.rs::testIfSandBoxIsDisabledAfterSyntaxErrorLegacy
@@ -281,7 +356,10 @@ tests/Extension/SandboxTest.php	SandboxTest::testNormalizedNamedArgumentDoesNotF
 tests/Extension/SandboxTest.php	SandboxTest::testNormalizedNamedFilterArgumentDoesNotFallThroughToSafeVariadic	ported	tests/integration/tests/legacy_sandbox_test.rs::testNormalizedNamedFilterArgumentDoesNotFallThroughToSafeVariadic
 tests/Extension/SandboxTest.php	SandboxTest::testNormalizedNamedTestArgumentDoesNotFallThroughToSafeVariadic	ported	tests/integration/tests/legacy_sandbox_test.rs::testNormalizedNamedTestArgumentDoesNotFallThroughToSafeVariadic
 tests/Extension/SandboxTest.php	SandboxTest::testOpenPhpParamTypesStillWrap	ported	tests/integration/tests/legacy_sandbox_test.rs::testOpenPhpParamTypesStillWrap
+tests/Extension/SandboxTest.php	SandboxTest::testSafeDynamicTestInputTypeSkipsToStringWrap	ported	tests/integration/tests/legacy_sandbox_test.rs::testSafeDynamicTestInputTypeSkipsToStringWrap
 tests/Extension/SandboxTest.php	SandboxTest::testSafePhpParamTypesSkipToStringWrap	ported	tests/integration/tests/legacy_sandbox_test.rs::testSafePhpParamTypesSkipToStringWrap
+tests/Extension/SandboxTest.php	SandboxTest::testSafeTestInputTypeDoesNotWrapNestedTestReturn	ported	tests/integration/tests/legacy_sandbox_test.rs::testSafeTestInputTypeDoesNotWrapNestedTestReturn
+tests/Extension/SandboxTest.php	SandboxTest::testSafeTestInputTypeSkipsToStringWrap	ported	tests/integration/tests/legacy_sandbox_test.rs::testSafeTestInputTypeSkipsToStringWrap
 tests/Extension/SandboxTest.php	SandboxTest::testSafeVariadicPhpTypeSkipsToStringWrap	ported	tests/integration/tests/legacy_sandbox_test.rs::testSafeVariadicPhpTypeSkipsToStringWrap
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowDestructuring	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowDestructuring
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowFilter	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowFilter
@@ -299,8 +377,15 @@ tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowingCallLiteralDoesN
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsAllowListedTest	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsAllowListedTest
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsAlwaysAllowedCoreTests	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsAlwaysAllowedCoreTests
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsArrayDynamicKeyWhenToStringAllowed	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsArrayDynamicKeyWhenToStringAllowed
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsArrayUnion	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsArrayUnion
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsCallingMarkupMethods	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsCallingMarkupMethods
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsColumnFilterOnAllowedProperty	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsColumnFilterOnAllowedProperty
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsNonStringCoercingBuiltInTestInput	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsNonStringCoercingBuiltInTestInput
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsNonStringCoercingCustomTestNodeInput	n/a: a test with a PHP node class of the user (node_class); the port has no user node classes. The built-in NonStringCoercingInputTest classes are tested in the sandbox	
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsPrintingStringableTraversableWhenToStringAllowed	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsPrintingStringableTraversableWhenToStringAllowed
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsToStringOnTestInputWhenMethodIsAllowed	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsToStringOnTestInputWhenMethodIsAllowed
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsTrueAndFalseTestsWithoutToString	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsTrueAndFalseTestsWithoutToString
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxAllowsTruthinessCheckInBooleanContextWithoutToString	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxAllowsTruthinessCheckInBooleanContextWithoutToString
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksColumnFilterOnDisallowedIndex	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksColumnFilterOnDisallowedIndex
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksColumnFilterOnDisallowedProperty	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksColumnFilterOnDisallowedProperty
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksColumnFilterOnMagicGetter	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksColumnFilterOnMagicGetter
@@ -308,6 +393,7 @@ tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringInStringab
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnBlockFunctionTemplateName	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnBlockFunctionTemplateName
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnDeprecatedMessage	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnDeprecatedMessage
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnDynamicAttributeName	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnDynamicAttributeName
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnDynamicEmbedParent	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnDynamicEmbedParent
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnDynamicMacroName	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnDynamicMacroName
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnEmbedTemplateName	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnEmbedTemplateName
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnExtendsTemplateName	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnExtendsTemplateName
@@ -315,7 +401,12 @@ tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnFilterRe
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnFunctionReturn	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnFunctionReturn
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnIncludeTemplateName	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnIncludeTemplateName
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnIsConstantTestArgument	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnIsConstantTestArgument
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnTestInput	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnTestInput
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnTestResult	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnTestResult
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxBlocksToStringOnTestReturnUsedAsTestInput	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxBlocksToStringOnTestReturnUsedAsTestInput
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxChecksCallablesInDynamicEmbedParent	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxChecksCallablesInDynamicEmbedParent
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxDisabledAfterIncludeFunctionError	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxDisabledAfterIncludeFunctionError
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxDoesNotAllowCallingTheMarkupConstructor	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxDoesNotAllowCallingTheMarkupConstructor
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxFallsBackToMagicCallMethodForUnallowedProperty	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxFallsBackToMagicCallMethodForUnallowedProperty
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxForConstantTest	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxForConstantTest
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxForCoreTags	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxForCoreTags
@@ -338,6 +429,7 @@ tests/Extension/SandboxTest.php	SandboxTest::testSandboxSourcePolicyFalseDoesntO
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxStillBlocksDisallowedToStringInTraversableArgument	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxStillBlocksDisallowedToStringInTraversableArgument
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxTagIncludeIgnoreMissingWithPreloadedTemplate	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxTagIncludeIgnoreMissingWithPreloadedTemplate
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxTagIncludeWithPreloadedTemplate	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxTagIncludeWithPreloadedTemplate
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxTagStaysEnabledWhenAnInterleavedStreamLeavesItsSandbox	n/a: two renders that alternate (generators or fibers); a Rust render runs to its end without suspension	
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxUnallowedArrayIndexAccessor	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxUnallowedArrayIndexAccessor
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxUnallowedDestructuringMethod	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxUnallowedDestructuringMethod
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxUnallowedDestructuringProperty	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxUnallowedDestructuringProperty
@@ -350,10 +442,13 @@ tests/Extension/SandboxTest.php	SandboxTest::testSandboxUnallowedPropertyAccesso
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxUnallowedRangeOperator	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxUnallowedRangeOperator
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxUnallowedTag	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxUnallowedTag
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxUnallowedToString	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxUnallowedToString
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxUnallowedToStringThroughArithmetic	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxUnallowedToStringThroughArithmetic
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxUnallowedToStringThroughArrayUnion	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxUnallowedToStringThroughArrayUnion
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxWithAllowedParserCallableFunctions	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxWithAllowedParserCallableFunctions
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxWithClosureFilter	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxWithClosureFilter
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxWithInheritance	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxWithInheritance
 tests/Extension/SandboxTest.php	SandboxTest::testSandboxWithNoClosureFilter	ported	tests/integration/tests/legacy_sandbox_test.rs::testSandboxWithNoClosureFilter
+tests/Extension/SandboxTest.php	SandboxTest::testSandboxedIncludeFunctionStaysEnabledWhenAnInterleavedRenderLeavesItsSandbox	n/a: two renders that alternate (generators or fibers); a Rust render runs to its end without suspension	
 tests/Extension/SandboxTest.php	SandboxTest::testSelfMacroReferenceWithStringLiteralDoesNotInjectPhp	ported	tests/integration/tests/legacy_sandbox_test.rs::testSelfMacroReferenceWithStringLiteralDoesNotInjectPhp
 tests/Extension/SandboxTest.php	SandboxTest::testSelfMacroReferenceWithValidIdentifierStillWorks	ported	tests/integration/tests/legacy_sandbox_test.rs::testSelfMacroReferenceWithValidIdentifierStillWorks
 tests/Extension/SandboxTest.php	SandboxTest::testSourcePolicyAllowsClosureInArrow	ported	tests/integration/tests/legacy_sandbox_test.rs::testSourcePolicyAllowsClosureInArrow
@@ -365,7 +460,10 @@ tests/Extension/SandboxTest.php	SandboxTest::testSourcePolicySandboxBlocksColumn
 tests/Extension/SandboxTest.php	SandboxTest::testSourcePolicySandboxBlocksToStringInStringableTraversable	ported	tests/integration/tests/legacy_sandbox_test.rs::testSourcePolicySandboxBlocksToStringInStringableTraversable
 tests/Extension/SandboxTest.php	SandboxTest::testSourcePolicySandboxBlocksToStringInTraversableJoin	ported	tests/integration/tests/legacy_sandbox_test.rs::testSourcePolicySandboxBlocksToStringInTraversableJoin
 tests/Extension/SandboxTest.php	SandboxTest::testSourcePolicySandboxBlocksToStringInTraversableReplace	ported	tests/integration/tests/legacy_sandbox_test.rs::testSourcePolicySandboxBlocksToStringInTraversableReplace
+tests/Extension/SandboxTest.php	SandboxTest::testSourcePolicySandboxBlocksToStringOnTestInput	ported	tests/integration/tests/legacy_sandbox_test.rs::testSourcePolicySandboxBlocksToStringOnTestInput
 tests/Extension/SandboxTest.php	SandboxTest::testSpreadIntoUnsafeVariadicStillWraps	ported	tests/integration/tests/legacy_sandbox_test.rs::testSpreadIntoUnsafeVariadicStillWraps
+tests/Extension/SandboxTest.php	SandboxTest::testSpreadKeepsEveryItemOfATraversableWithRepeatedKeys	ported	tests/integration/tests/legacy_sandbox_test.rs::testSpreadKeepsEveryItemOfATraversableWithRepeatedKeys
+tests/Extension/SandboxTest.php	SandboxTest::testSpreadReachingUnsafeParamStillWraps	ported	tests/integration/tests/legacy_sandbox_test.rs::testSpreadReachingUnsafeParamStillWraps
 tests/Extension/SandboxTest.php	SandboxTest::testStrictModeCanBeEnabledViaSetterAfterConstruction	ported	tests/integration/tests/legacy_sandbox_test.rs::testStrictModeCanBeEnabledViaSetterAfterConstruction
 tests/Extension/SandboxTest.php	SandboxTest::testStrictModeRejectsTestsViaSetter	ported	tests/integration/tests/legacy_sandbox_test.rs::testStrictModeRejectsTestsViaSetter
 tests/Extension/SandboxTest.php	SandboxTest::testStrictSandboxRejectedTestCarriesSourceAndLine	ported	tests/integration/tests/legacy_sandbox_test.rs::testStrictSandboxRejectedTestCarriesSourceAndLine
@@ -405,6 +503,7 @@ tests/LexerTest.php	LexerTest::testNameLabelForTag	ported	tests/lexer_test.rs::t
 tests/LexerTest.php	LexerTest::testOffsetsAllowRecoveringTheRawExpressionSource	ported	tests/lexer_test.rs::testOffsetsAllowRecoveringTheRawExpressionSource
 tests/LexerTest.php	LexerTest::testOffsetsReferToTheOriginalSourceWhenLineEndingsAreNormalized	ported	tests/lexer_test.rs::testOffsetsReferToTheOriginalSourceWhenLineEndingsAreNormalized
 tests/LexerTest.php	LexerTest::testOperatorEndingWithALetterAtTheEndOfALine	ported	tests/lexer_test.rs::testOperatorEndingWithALetterAtTheEndOfALine
+tests/LexerTest.php	LexerTest::testOverlappingOperatorTokensAndAliases	ported	tests/lexer_test.rs::testOverlappingOperatorTokensAndAliases
 tests/LexerTest.php	LexerTest::testOverridingSyntax	ported	tests/lexer_test.rs::testOverridingSyntax
 tests/LexerTest.php	LexerTest::testStringWithEscapedDelimiter	ported	tests/lexer_test.rs::testStringWithEscapedDelimiter
 tests/LexerTest.php	LexerTest::testStringWithEscapedDelimiterProducingDeprecation	ported	tests/lexer_test.rs::testStringWithEscapedDelimiterProducingDeprecation
@@ -437,17 +536,30 @@ tests/Loader/ChainTest.php	ChainTest::testGetCacheKey	ported	tests/chain_loader_
 tests/Loader/ChainTest.php	ChainTest::testGetCacheKeyWhenTemplateDoesNotExist	ported	tests/chain_loader_test.rs::testGetCacheKeyWhenTemplateDoesNotExist
 tests/Loader/ChainTest.php	ChainTest::testGetSourceContext	ported	tests/chain_loader_test.rs::testGetSourceContext
 tests/Loader/ChainTest.php	ChainTest::testGetSourceContextWhenTemplateDoesNotExist	ported	tests/chain_loader_test.rs::testGetSourceContextWhenTemplateDoesNotExist
+tests/Loader/ChainTest.php	ChainTest::testRenderUsesUpdatedTemplateFromChildLoader	n/a: templates are compiled at build time; a loader cannot give a changed source at run time	
+tests/Loader/FilesystemTest.php	FilesystemTest::testAddingAPathThatIsNotADirectoryThrows	ported	tests/filesystem_loader_test.rs::testAddingAPathThatIsNotADirectoryThrows
+tests/Loader/FilesystemTest.php	FilesystemTest::testAddingAPathWithoutCheckingItAcceptsAMissingDirectory	ported	tests/filesystem_loader_test.rs::testAddingAPathWithoutCheckingItAcceptsAMissingDirectory
+tests/Loader/FilesystemTest.php	FilesystemTest::testAddingAPathWithoutCheckingItInvalidatesTheCache	ported	tests/filesystem_loader_test.rs::testAddingAPathWithoutCheckingItInvalidatesTheCache
 tests/Loader/FilesystemTest.php	FilesystemTest::testArrayInheritance	ported	tests/integration/tests/filesystem_loader_test.rs::testArrayInheritance
 tests/Loader/FilesystemTest.php	FilesystemTest::testEmptyConstructor	ported	tests/filesystem_loader_test.rs::testEmptyConstructor
+tests/Loader/FilesystemTest.php	FilesystemTest::testErrorMessagesDoNotDependOnTheSpellingThatFailedFirst	ported	tests/filesystem_loader_test.rs::testErrorMessagesDoNotDependOnTheSpellingThatFailedFirst
+tests/Loader/FilesystemTest.php	FilesystemTest::testErrorMessagesUseTheNameAsPassed	ported	tests/filesystem_loader_test.rs::testErrorMessagesUseTheNameAsPassed
 tests/Loader/FilesystemTest.php	FilesystemTest::testFindTemplateExceptionNamespace	ported	tests/filesystem_loader_test.rs::testFindTemplateExceptionNamespace
 tests/Loader/FilesystemTest.php	FilesystemTest::testFindTemplateWithCache	ported	tests/filesystem_loader_test.rs::testFindTemplateWithCache
+tests/Loader/FilesystemTest.php	FilesystemTest::testGetCacheKeyFollowsPathsPrependedAfterItWasComputed	ported	tests/filesystem_loader_test.rs::testGetCacheKeyFollowsPathsPrependedAfterItWasComputed
+tests/Loader/FilesystemTest.php	FilesystemTest::testGetCacheKeyStopsCachingNewNamesWhenFull	ported	tests/filesystem_loader_test.rs::testGetCacheKeyStopsCachingNewNamesWhenFull
 tests/Loader/FilesystemTest.php	FilesystemTest::testGetNamespaces	ported	tests/filesystem_loader_test.rs::testGetNamespaces
 tests/Loader/FilesystemTest.php	FilesystemTest::testGetSourceContext	ported	tests/filesystem_loader_test.rs::testGetSourceContext
+tests/Loader/FilesystemTest.php	FilesystemTest::testGetSourceContextNormalizesName	ported	tests/filesystem_loader_test.rs::testGetSourceContextNormalizesName
 tests/Loader/FilesystemTest.php	FilesystemTest::testLoadTemplateAndRenderBlockWithCache	ported	tests/integration/tests/filesystem_loader_test.rs::testLoadTemplateAndRenderBlockWithCache
 tests/Loader/FilesystemTest.php	FilesystemTest::testLoadTemplateFromPhar	n/a: Needs PHP's phar:// stream wrapper and a binary .phar fixture; a phar:// path is absolute (isAbsolutePath) and is not a directory here, so addPath() gives upstream's LoaderError	
+tests/Loader/FilesystemTest.php	FilesystemTest::testNormalizingANameKeepsItsNamespace	ported	tests/filesystem_loader_test.rs::testNormalizingANameKeepsItsNamespace
 tests/Loader/FilesystemTest.php	FilesystemTest::testPaths	ported	tests/filesystem_loader_test.rs::testPaths
 tests/Loader/FilesystemTest.php	FilesystemTest::testSecurity	ported	tests/filesystem_loader_test.rs::testSecurity
 tests/Loader/FilesystemTest.php	FilesystemTest::testTemplateExistsAlwaysReturnsBool	ported	tests/filesystem_loader_test.rs::testTemplateExistsAlwaysReturnsBool
+tests/MarkupTest.php	MarkupTest::testContentIsSafeForAllStrategiesByDefault	ported	tests/markup_test.rs::testContentIsSafeForAllStrategiesByDefault
+tests/MarkupTest.php	MarkupTest::testContentIsSafeForTheGivenStrategies	ported	tests/markup_test.rs::testContentIsSafeForTheGivenStrategies
+tests/MarkupTest.php	MarkupTest::testWithContentKeepsTheSafeStrategies	ported	tests/markup_test.rs::testWithContentKeepsTheSafeStrategies
 tests/Node/AutoEscapeTest.php	AutoEscapeTest::testCompile	ported	tests/integration/tests/node_compile/auto_escape_test.rs::testCompile
 tests/Node/AutoEscapeTest.php	AutoEscapeTest::testConstructor	ported	tests/integration/tests/node_compile/auto_escape_test.rs::testConstructor
 tests/Node/BlockReferenceTest.php	BlockReferenceTest::testCompile	ported	tests/integration/tests/node_compile/block_reference_test.rs::testCompile
@@ -456,6 +568,7 @@ tests/Node/BlockTest.php	BlockTest::testCompile	ported	tests/integration/tests/n
 tests/Node/BlockTest.php	BlockTest::testConstructor	ported	tests/integration/tests/node_compile/block_test.rs::testConstructor
 tests/Node/DeprecatedTest.php	DeprecatedTest::testCompile	ported	tests/integration/tests/node_compile/deprecated_test.rs::testCompile
 tests/Node/DeprecatedTest.php	DeprecatedTest::testConstructor	ported	tests/integration/tests/node_compile/deprecated_test.rs::testConstructor
+tests/Node/DeprecatedTest.php	DeprecatedTest::testTriggeredMessage	ported	tests/integration/tests/sandbox_deprecations_test.rs::testTriggeredMessage
 tests/Node/DoTest.php	DoTest::testCompile	ported	tests/integration/tests/node_compile/do_test.rs::testCompile
 tests/Node/DoTest.php	DoTest::testConstructor	ported	tests/integration/tests/node_compile/do_test.rs::testConstructor
 tests/Node/EmbedTest.php	EmbedTest::testCompile	ported	tests/integration/tests/node_compile/embed_test.rs::testCompile
@@ -476,6 +589,7 @@ tests/Node/Expression/Binary/ModTest.php	ModTest::testCompile	ported	tests/integ
 tests/Node/Expression/Binary/ModTest.php	ModTest::testConstructor	ported	tests/integration/tests/node_compile/mod_test.rs::testConstructor
 tests/Node/Expression/Binary/MulTest.php	MulTest::testCompile	ported	tests/integration/tests/node_compile/mul_test.rs::testCompile
 tests/Node/Expression/Binary/MulTest.php	MulTest::testConstructor	ported	tests/integration/tests/node_compile/mul_test.rs::testConstructor
+tests/Node/Expression/Binary/NullCoalesceTest.php	NullCoalesceTest::testAttributeValueIsReleasedAfterUse	ported	tests/integration/tests/node_compile/null_coalesce_test.rs::testAttributeValueIsReleasedAfterUse
 tests/Node/Expression/Binary/NullCoalesceTest.php	NullCoalesceTest::testCompile	ported	tests/integration/tests/node_compile/null_coalesce_test.rs::testCompile
 tests/Node/Expression/Binary/ObjectDestructuringSetTest.php	ObjectDestructuringSetTest::testCompile	ported	tests/integration/tests/node_compile/object_destructuring_set_test.rs::testCompile
 tests/Node/Expression/Binary/OrTest.php	OrTest::testCompile	ported	tests/integration/tests/node_compile/or_test.rs::testCompile
@@ -569,10 +683,17 @@ tests/Node/TextTest.php	TextTest::testConstructor	ported	tests/integration/tests
 tests/Node/TextTest.php	TextTest::testIsBlank	ported	tests/integration/tests/node_compile/text_test.rs::testIsBlank
 tests/Node/TypesTest.php	TypesTest::testCompile	ported	tests/integration/tests/node_compile/types_test.rs::testCompile
 tests/Node/TypesTest.php	TypesTest::testConstructor	ported	tests/integration/tests/node_compile/types_test.rs::testConstructor
+tests/NodeTraverserTest.php	NodeTraverserTest::testChildrenAreTheOnesTheNodeHadAfterBeingEntered	ported	tests/node_traverser_test.rs::testChildrenAreTheOnesTheNodeHadAfterBeingEntered
+tests/NodeTraverserTest.php	NodeTraverserTest::testVisitorsCanReplaceAndRemoveNodes	ported	tests/node_traverser_test.rs::testVisitorsCanReplaceAndRemoveNodes
+tests/NodeTraverserTest.php	NodeTraverserTest::testVisitorsTraverseTheWholeTreeOneAfterTheOtherByPriority	ported	tests/node_traverser_test.rs::testVisitorsTraverseTheWholeTreeOneAfterTheOtherByPriority
 tests/NodeVisitor/CorrectnessTest.php	CorrectnessTest::testFilterBodyNodes	ported	tests/correctness_test.rs::testFilterBodyNodes
 tests/NodeVisitor/CorrectnessTest.php	CorrectnessTest::testFilterBodyNodesThrowsException	ported	tests/correctness_test.rs::testFilterBodyNodesThrowsException
 tests/NodeVisitor/CorrectnessTest.php	CorrectnessTest::testFilterBodyNodesWithBOM	ported	tests/correctness_test.rs::testFilterBodyNodesWithBOM
+tests/NodeVisitor/EscaperTest.php	EscaperTest::testCompilationErrorInsideAnAutoescapeTagDoesNotAffectTheNextTemplate	ported	tests/escaper_visitor_test.rs::testCompilationErrorInsideAnAutoescapeTagDoesNotAffectTheNextTemplate
 tests/NodeVisitor/EscaperTest.php	EscaperTest::testEscapeFilterAddedByALaterVisitorStillEscapes	ported	tests/integration/tests/escaper_node_visitor_test.rs::testEscapeFilterAddedByALaterVisitorStillEscapes
+tests/NodeVisitor/EscaperTest.php	EscaperTest::testSyntaxErrorInsideAnEmbedTagDoesNotAffectTheNextTemplate	ported	tests/escaper_visitor_test.rs::testSyntaxErrorInsideAnEmbedTagDoesNotAffectTheNextTemplate
+tests/NodeVisitor/EscaperTest.php	EscaperTest::testTemplatesCompiledWhileParsingAnAutoescapeTagKeepTheirOwnStrategy	ported	tests/escaper_visitor_test.rs::testTemplatesCompiledWhileParsingAnAutoescapeTagKeepTheirOwnStrategy
+tests/NodeVisitor/EscaperTest.php	EscaperTest::testTemplatesEmbeddedByAnotherTagUseTheStrategyOfTheEnclosingAutoescapeTag	ported	tests/escaper_visitor_test.rs::testTemplatesEmbeddedByAnotherTagUseTheStrategyOfTheEnclosingAutoescapeTag
 tests/NodeVisitor/EscaperTest.php	EscaperTest::testTemplatesFetchTheEscaperOnlyWhenTheyEscape	ported	tests/integration/tests/escaper_node_visitor_test.rs::testTemplatesFetchTheEscaperOnlyWhenTheyEscape
 tests/NodeVisitor/OptimizerTest.php	OptimizerTest::testConstructor	ported	tests/optimizer_test.rs::testConstructor
 tests/NodeVisitor/OptimizerTest.php	OptimizerTest::testForLoopOptimizer	ported	tests/optimizer_test.rs::testForLoopOptimizer
@@ -590,6 +711,9 @@ tests/ParserTest.php	ParserTest::testAMacroCallWithoutParenthesesIsReportedOnceP
 tests/ParserTest.php	ParserTest::testBodyForChildTemplates	ported	tests/parser_test.rs::testBodyForChildTemplates
 tests/ParserTest.php	ParserTest::testBodyForParentTemplates	ported	tests/parser_test.rs::testBodyForParentTemplates
 tests/ParserTest.php	ParserTest::testCleanupBodyAcceptsAnUnregisteredBlockReference	ported	tests/parser_test.rs::testCleanupBodyAcceptsAnUnregisteredBlockReference
+tests/ParserTest.php	ParserTest::testCleanupBodyForChildTemplatesPreservesTextNodeData	ported	tests/parser_test.rs::testCleanupBodyForChildTemplatesPreservesTextNodeData
+tests/ParserTest.php	ParserTest::testCleanupBodyForChildTemplatesSuppressesNestedBlankText	ported	tests/parser_test.rs::testCleanupBodyForChildTemplatesSuppressesNestedBlankText
+tests/ParserTest.php	ParserTest::testCleanupBodyForChildTemplatesSuppressesNestedBlankTextInASingleNodeBody	ported	tests/parser_test.rs::testCleanupBodyForChildTemplatesSuppressesNestedBlankTextInASingleNodeBody
 tests/ParserTest.php	ParserTest::testCleanupBodyForChildTemplatesWithASingleNodeBody	ported	tests/parser_test.rs::testCleanupBodyForChildTemplatesWithASingleNodeBody
 tests/ParserTest.php	ParserTest::testCustomTokenParserCanSetDocumentationTarget	ported	tests/parser_test.rs::testCustomTokenParserCanSetDocumentationTarget
 tests/ParserTest.php	ParserTest::testDistinctMacroCallsWithoutParenthesesOnTheSameLineAreBothReported	ported	tests/parser_test.rs::testDistinctMacroCallsWithoutParenthesesOnTheSameLineAreBothReported
@@ -652,13 +776,20 @@ tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testHtmlAttributeEscapi
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testHtmlAttributeEscapingEscapesOwaspRecommendedRanges	ported	tests/escaper_runtime_test.rs::testHtmlAttributeEscapingEscapesOwaspRecommendedRanges
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testHtmlAttributeRelaxedEscapingConvertsSpecialChars	ported	tests/escaper_runtime_test.rs::testHtmlAttributeRelaxedEscapingConvertsSpecialChars
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testHtmlAttributeRelaxedEscapingEscapesOwaspRecommendedRanges	ported	tests/escaper_runtime_test.rs::testHtmlAttributeRelaxedEscapingEscapesOwaspRecommendedRanges
+tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testHtmlAttributeRelaxedEscapingStillEscapesSafeLookingBytesInOtherCharsets	ported	tests/escaper_runtime_test.rs::testHtmlAttributeRelaxedEscapingStillEscapesSafeLookingBytesInOtherCharsets
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testHtmlEscapingConvertsSpecialChars	ported	tests/escaper_runtime_test.rs::testHtmlEscapingConvertsSpecialChars
+tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testHtmlEscapingLongStringsLikeHtmlspecialchars	ported	tests/escaper_runtime_test.rs::testHtmlEscapingLongStringsLikeHtmlspecialchars
+tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testInheritedSafeClassesAreSafeForImpliedStrategies	ported	tests/escaper_runtime_test.rs::testInheritedSafeClassesAreSafeForImpliedStrategies
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testJavascriptEscapingConvertsSpecialChars	ported	tests/escaper_runtime_test.rs::testJavascriptEscapingConvertsSpecialChars
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testJavascriptEscapingConvertsSpecialCharsWithInternalEncoding	ported	tests/escaper_runtime_test.rs::testJavascriptEscapingConvertsSpecialCharsWithInternalEncoding
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testJavascriptEscapingEscapesOwaspRecommendedRanges	ported	tests/escaper_runtime_test.rs::testJavascriptEscapingEscapesOwaspRecommendedRanges
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testJavascriptEscapingReturnsStringIfContainsOnlyDigits	ported	tests/escaper_runtime_test.rs::testJavascriptEscapingReturnsStringIfContainsOnlyDigits
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testJavascriptEscapingReturnsStringIfZeroLength	ported	tests/escaper_runtime_test.rs::testJavascriptEscapingReturnsStringIfZeroLength
+tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testMarkupIsEscapedWhenTheDeveloperCallsTheEscapeFilter	ported	tests/escaper_runtime_test.rs::testMarkupIsEscapedWhenTheDeveloperCallsTheEscapeFilter
+tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testMarkupIsOnlySafeForItsOwnStrategies	ported	tests/escaper_runtime_test.rs::testMarkupIsOnlySafeForItsOwnStrategies
+tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testMarkupStrategiesTakePrecedenceOverSafeClasses	ported	tests/escaper_runtime_test.rs::testMarkupStrategiesTakePrecedenceOverSafeClasses
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testObjectEscaping	ported	tests/escaper_runtime_test.rs::testObjectEscaping
+tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testSafeClassesAreSafeForImpliedStrategies	ported	tests/escaper_runtime_test.rs::testSafeClassesAreSafeForImpliedStrategies
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testUnicodeCodepointConversionToUtf8	ported	tests/escaper_runtime_test.rs::testUnicodeCodepointConversionToUtf8
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testUnknownCustomEscaper	ported	tests/escaper_runtime_test.rs::testUnknownCustomEscaper
 tests/Runtime/EscaperRuntimeTest.php	EscaperRuntimeTest::testUrlEscapingConvertsSpecialChars	ported	tests/escaper_runtime_test.rs::testUrlEscapingConvertsSpecialChars
@@ -678,7 +809,11 @@ tests/Sandbox/SandboxTest.php	SandboxTest::testDisallowedTestIsRejected	ported	t
 tests/Sandbox/SandboxTest.php	SandboxTest::testDisplay	ported	tests/integration/tests/sandbox_test.rs::testDisplay
 tests/Sandbox/SandboxTest.php	SandboxTest::testDisplayBlock	ported	tests/integration/tests/sandbox_test.rs::testDisplayBlock
 tests/Sandbox/SandboxTest.php	SandboxTest::testIncludedTemplatesAreSandboxed	ported	tests/integration/tests/sandbox_test.rs::testIncludedTemplatesAreSandboxed
+tests/Sandbox/SandboxTest.php	SandboxTest::testJoinDoesNotExposeTheInternalsOfNonIterableObjects	ported	tests/integration/tests/sandbox_test.rs::testJoinDoesNotExposeTheInternalsOfNonIterableObjects
+tests/Sandbox/SandboxTest.php	SandboxTest::testJoinOfAStringableObjectIsGovernedByThePolicy	ported	tests/integration/tests/sandbox_test.rs::testJoinOfAStringableObjectIsGovernedByThePolicy
+tests/Sandbox/SandboxTest.php	SandboxTest::testMarkupSafeStrategiesCanBeChecked	ported	tests/integration/tests/sandbox_test.rs::testMarkupSafeStrategiesCanBeChecked
 tests/Sandbox/SandboxTest.php	SandboxTest::testMarkupValuesCanBePrinted	ported	tests/integration/tests/sandbox_test.rs::testMarkupValuesCanBePrinted
+tests/Sandbox/SandboxTest.php	SandboxTest::testMarkupWithContentIsGovernedByThePolicy	ported	tests/integration/tests/sandbox_test.rs::testMarkupWithContentIsGovernedByThePolicy
 tests/Sandbox/SandboxTest.php	SandboxTest::testMethodCallsAreGovernedByThePolicy	ported	tests/integration/tests/sandbox_test.rs::testMethodCallsAreGovernedByThePolicy
 tests/Sandbox/SandboxTest.php	SandboxTest::testNonStrictSecurityPolicyIsRejected	ported	tests/integration/tests/sandbox_test.rs::testNonStrictSecurityPolicyIsRejected
 tests/Sandbox/SandboxTest.php	SandboxTest::testPropertyAccessesAreGovernedByThePolicy	ported	tests/integration/tests/sandbox_test.rs::testPropertyAccessesAreGovernedByThePolicy
@@ -696,6 +831,8 @@ tests/Sandbox/SandboxTest.php	SandboxTest::testTheUseTagIsCheckedWithoutChecking
 tests/Sandbox/SandboxTest.php	SandboxTest::testTheUseTagMustBeAllowed	ported	tests/integration/tests/sandbox_test.rs::testTheUseTagMustBeAllowed
 tests/Sandbox/SandboxTest.php	SandboxTest::testToStringCoercionIsGovernedByThePolicy	ported	tests/integration/tests/sandbox_test.rs::testToStringCoercionIsGovernedByThePolicy
 tests/SourceTest.php	SourceTest::testGetColumn	ported	tests/source_test.rs::testGetColumn
+tests/SourceTest.php	SourceTest::testGetPathCallsAClosureOnce	ported	tests/source_test.rs::testGetPathCallsAClosureOnce
+tests/SourceTest.php	SourceTest::testSerializingCallsTheClosure	n/a: PHP serialization of Source	
 tests/TemplateEscapeStrategyTest.php	TemplateEscapeStrategyTest::testAnAutoescapeTagDoesNotChangeTheStrategyOfTheTemplate	ported	tests/integration/tests/template_escape_strategy_test.rs::testAnAutoescapeTagDoesNotChangeTheStrategyOfTheTemplate
 tests/TemplateEscapeStrategyTest.php	TemplateEscapeStrategyTest::testCompiledTemplatesExposeTheirStrategy	ported	tests/integration/tests/template_escape_strategy_test.rs::testCompiledTemplatesExposeTheirStrategy
 tests/TemplateEscapeStrategyTest.php	TemplateEscapeStrategyTest::testEmbeddedTemplatesExposeTheStrategyOfTheirTemplate	ported	tests/integration/tests/template_escape_strategy_test.rs::testEmbeddedTemplatesExposeTheStrategyOfTheirTemplate
@@ -715,6 +852,8 @@ tests/TemplateTest.php	TemplateTest::testGetAttributeDefined	ported	tests/integr
 tests/TemplateTest.php	TemplateTest::testGetAttributeDefinedStrict	ported	tests/integration/tests/template_attribute_test.rs::testGetAttributeDefinedStrict
 tests/TemplateTest.php	TemplateTest::testGetAttributeExceptions	ported	tests/integration/tests/template_attribute_test.rs::testGetAttributeExceptions
 tests/TemplateTest.php	TemplateTest::testGetAttributeOnArrayWithConfusableKey	ported	tests/integration/tests/template_attribute_test.rs::testGetAttributeOnArrayWithConfusableKey
+tests/TemplateTest.php	TemplateTest::testGetAttributeOnLazyGhostWithPrivatePropertyCallsTheGetterWithoutInitializingIt	n/a: PHP 8.4 lazy objects (ReflectionClass::newLazyGhost()); a PhpObject has no lazy state	
+tests/TemplateTest.php	TemplateTest::testGetAttributeOnPrivatePropertyStillUsesMagicIsset	ported	tests/integration/tests/template_attribute_test.rs::testGetAttributeOnPrivatePropertyStillUsesMagicIsset
 tests/TemplateTest.php	TemplateTest::testGetAttributeStrict	ported	tests/integration/tests/template_attribute_test.rs::testGetAttributeStrict
 tests/TemplateTest.php	TemplateTest::testGetAttributeWithSandbox	ported	tests/integration/tests/template_attribute_test.rs::testGetAttributeWithSandbox
 tests/TemplateTest.php	TemplateTest::testGetIsMethods	ported	tests/integration/tests/template_attribute_test.rs::testGetIsMethods
@@ -726,6 +865,7 @@ tests/TemplateTest.php	TemplateTest::testRejectedStringableArrayAccessKeyRethrow
 tests/TemplateTest.php	TemplateTest::testRenderBlockWithUndefinedBlock	ported	tests/integration/tests/template_test.rs::testRenderBlockWithUndefinedBlock
 tests/TemplateTest.php	TemplateTest::testRenderParentBlockRestoresOutputBuffersOnError	ported	tests/integration/tests/template_test.rs::testRenderParentBlockRestoresOutputBuffersOnError
 tests/TemplateTest.php	TemplateTest::testRenderTemplateWithoutOutput	ported	tests/integration/tests/template_test.rs::testRenderTemplateWithoutOutput
+tests/TemplateTest.php	TemplateTest::testRepeatedObjectAttributeLookupsResolveConsistently	ported	tests/integration/tests/template_attribute_test.rs::testRepeatedObjectAttributeLookupsResolveConsistently
 tests/TemplateTest.php	TemplateTest::testSandboxDoesNotAuthorizeStringPropertyForArrayAccessObjectKey	ported	tests/integration/tests/template_array_access_test.rs::testSandboxDoesNotAuthorizeStringPropertyForArrayAccessObjectKey
 tests/TemplateTest.php	TemplateTest::testSandboxedArrayAccessWithObjectKeyKeepsTheObjectKey	ported	tests/integration/tests/template_array_access_test.rs::testSandboxedArrayAccessWithObjectKeyKeepsTheObjectKey
 tests/TemplateTest.php	TemplateTest::testStringableKeyIsCoercedForInternalArrayAccess	ported	tests/integration/tests/template_array_access_test.rs::testStringableKeyIsCoercedForInternalArrayAccess

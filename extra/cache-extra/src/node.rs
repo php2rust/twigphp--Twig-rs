@@ -39,6 +39,17 @@ pub fn cache_node(
     extension_expression(EXTENSION, CLASS, nodes, lineno)
 }
 
+/// `getStringCoercedChildNames()`: the key and the tags, which the sandbox
+/// checks as strings.
+#[must_use]
+pub fn string_coerced_child_names(node: &Node) -> Vec<&'static str> {
+    if node.has_node("tags") {
+        vec!["key", "tags"]
+    } else {
+        vec!["key"]
+    }
+}
+
 /// `compile()`: the runtime's cache, then `get()` of the key with the
 /// callback. The callback works on copies of the context and the macros,
 /// as PHP's closure does; tags then the lifetime, then the body.

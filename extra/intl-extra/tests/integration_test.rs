@@ -1,4 +1,4 @@
-//! Tests/IntegrationTest.php of twig/intl-extra v3.30.0
+//! Tests/IntegrationTest.php of twig/intl-extra v3.32.1
 //! (`Twig\Test\IntegrationTestCase` over Tests/Fixtures): every case whose
 //! `--CONDITION--` holds on PHP 8.4 and ICU 78.3, compiled by build.rs,
 //! rendered and compared with what PHP rendered (`data/intl_extra.json`,
@@ -18,7 +18,7 @@
 
 use std::env;
 
-use php_value::PhpArray;
+use php_value::{PhpArray, Value};
 use serde_json::Value as Json;
 use twig::loader::CompiledEntry;
 
@@ -33,6 +33,25 @@ const REFUSALS: [&str; 2] = ["is not available yet", "not supported by this port
 /// PHP's `DateTimeZone` accepts.
 const KNOWN_DIFFERENCES: &[&str] =
     &["{{ '2019-08-07 23:39:12'|format_datetime('short', 'full', timezone='GMT+03:00') }}"];
+
+/// A fixture's `--DATA--`: arrays and strings.
+fn php_value(json: &Json) -> Value {
+    match json {
+        Json::Array(list) => Value::Array(PhpArray::list(list.iter().map(php_value))),
+        Json::Object(_) => Value::Array(context(json)),
+        Json::String(text) => Value::from(text.as_str()),
+        other => panic!("not in a fixture yet: {other}"),
+    }
+}
+
+/// The variables of a fixture's `--DATA--`.
+fn context(data: &Json) -> PhpArray {
+    let mut context = PhpArray::new();
+    for (name, value) in data.as_object().into_iter().flatten() {
+        context.insert(name.as_str(), php_value(value));
+    }
+    context
+}
 
 /// What each case renders against what PHP rendered: the refused cases
 /// and the differences.
@@ -50,12 +69,14 @@ fn differences(
         );
         let got = match compiled {
             Err(e) => String::from_utf8_lossy(e).into_owned(),
-            Ok(templates) => match environment(templates).render(b"index.twig", PhpArray::new()) {
-                Ok(out) => String::from_utf8_lossy(&out)
-                    .trim_matches(|c| c == '\n' || c == ' ')
-                    .to_owned(),
-                Err(e) => error_text(&e),
-            },
+            Ok(templates) => {
+                match environment(templates).render(b"index.twig", context(&case["data"])) {
+                    Ok(out) => String::from_utf8_lossy(&out)
+                        .trim_matches(|c| c == '\n' || c == ' ')
+                        .to_owned(),
+                    Err(e) => error_text(&e),
+                }
+            }
         };
         if got == expected {
             continue;

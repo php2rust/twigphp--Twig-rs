@@ -1,8 +1,8 @@
-# twig/markdown-extra at 8a8e3c28ed17b03ed4965b2e265a018d61f00ba5: upstream file	classes	code lines	status	rust files
+# twig/markdown-extra at fec48a4e62b644d176c64f2a703373f48c3b92dd: upstream file	classes	code lines	status	rust files
 DefaultMarkdown.php	DefaultMarkdown	26	ported	extra/markdown-extra/src/runtime.rs
 ErusevMarkdown.php	ErusevMarkdown	13	n/a: binds erusev/parsedown, a PHP Markdown dialect with no Rust port (README.md)	
 LeagueMarkdown.php	LeagueMarkdown	20	ported	extra/markdown-extra/src/runtime.rs
-MarkdownExtension.php	MarkdownExtension	30	ported	extra/markdown-extra/src/extension.rs
+MarkdownExtension.php	MarkdownExtension	34	ported	extra/markdown-extra/src/extension.rs
 MarkdownInterface.php	MarkdownInterface	5	ported	extra/markdown-extra/src/runtime.rs
 MarkdownRuntime.php	MarkdownRuntime	47	ported	extra/markdown-extra/src/runtime.rs
 MichelfMarkdown.php	MichelfMarkdown	18	n/a: binds michelf/php-markdown, a PHP Markdown dialect with no Rust port (README.md)	

@@ -16,15 +16,17 @@
 //!
 //! Upstream: twig/twig tests/Extension/CoreTest.php
 
+use std::iter;
 use std::rc::Rc;
 #[expect(
     clippy::disallowed_types,
     reason = "the test iterators share one position with their iterators, as PHP's handle does"
 )]
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use php_value::iteration::PhpIterator;
+use php_value::iteration::{Generator, PhpIterator};
 use php_value::object::{ArrayIterator, ArrayObject, GenericObject};
 use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, ops};
 use symfony_deprecation_contracts::collect;
@@ -732,6 +734,13 @@ fn testSliceFilter() {
             false,
         ),
         (
+            Value::Array(ints([2, 3])),
+            CoreTestIterator::new(&i, true, Some(3)).value(),
+            1,
+            Value::Int(2),
+            false,
+        ),
+        (
             Value::Array(assoc([("c", Value::Int(3)), ("d", Value::Int(4))])),
             CoreTestIteratorAggregate::value(iterator(), 1),
             2,
@@ -932,5 +941,202 @@ fn testCycleWithArrayAccessAndTraversableButNotCountable() {
         &Value::from("odd"),
         &result.expect("a value"),
         "cycle should return the first item from the traversable sequence, not the sequence itself.",
+    );
+}
+
+/// A generator that yields these pairs.
+fn generator<const N: usize>(pairs: [(Value, &str); N]) -> Value {
+    Generator::object(
+        pairs
+            .map(|(key, value)| Ok((key, Value::from(value))))
+            .into_iter(),
+    )
+}
+
+#[test]
+fn testRandomFunctionPicksAnyItemOfATraversableWithRepeatedKeys() {
+    let mut picks: Vec<String> = (0..100)
+        .map(|_| {
+            let pages = generator([(Value::Int(0), "first"), (Value::Int(0), "second")]);
+            let pick = call(core::random, vec![pages]).unwrap();
+            pick.to_php_string().unwrap().to_string_lossy().into_owned()
+        })
+        .collect();
+    picks.sort();
+    picks.dedup();
+
+    assert_eq!(picks, ["first", "second"]);
+}
+
+#[test]
+fn testMergeAndReverseRenumberNumericStringKeysOfATraversable() {
+    let items = || {
+        generator([
+            (Value::from("1"), "a"),
+            (Value::from("x"), "b"),
+            (Value::from("1"), "c"),
+        ])
+    };
+
+    assert_same(
+        &Value::Array(assoc([
+            ("0", Value::from("z")),
+            ("1", Value::from("a")),
+            ("x", Value::from("b")),
+            ("2", Value::from("c")),
+        ])),
+        &call(core::merge, vec![Value::Array(list(["z"])), items()]).unwrap(),
+        "merge",
+    );
+    assert_same(
+        &Value::Array(assoc([
+            ("0", Value::from("c")),
+            ("x", Value::from("b")),
+            ("1", Value::from("a")),
+        ])),
+        &call(core::reverse, vec![items()]).unwrap(),
+        "reverse",
+    );
+}
+
+/// The result of `f` and the deprecation of a key of type `key_type`
+/// given to the filter `filter`.
+fn with_key_deprecation(key_type: &str, filter: &str, f: impl FnOnce() -> R) -> Value {
+    let (result, deprecations) = collect(f);
+    let messages: Vec<_> = deprecations
+        .iter()
+        .map(|d| String::from_utf8_lossy(&d.message).into_owned())
+        .collect();
+    let expected = format!(
+        r#"Since twig/twig 3.32: Passing a traversable that yields a key of type "{key_type}" to the "{filter}" filter is deprecated; only integer and string keys are supported in Twig 4.0."#
+    );
+    assert!(messages.contains(&expected), "{messages:?}");
+    assert!(
+        messages.iter().all(|m| m.starts_with("Since twig/twig ")),
+        "{messages:?}"
+    );
+    result.unwrap()
+}
+
+#[test]
+fn testMergeWithATraversableYieldingANonIntegerNonStringKey() {
+    let items = generator([
+        (Value::Bool(true), "a"),
+        (Value::from("x"), "b"),
+        (Value::Bool(true), "c"),
+    ]);
+
+    assert_same(
+        &Value::Array(assoc([
+            ("0", Value::from("a")),
+            ("x", Value::from("b")),
+            ("1", Value::from("c")),
+        ])),
+        &with_key_deprecation("bool", "merge", || call(core::merge, vec![items])),
+        "merge",
+    );
+}
+
+#[test]
+fn testReverseWithATraversableYieldingANonIntegerNonStringKey() {
+    let items = generator([
+        (Value::from("x"), "a"),
+        (Value::Bool(true), "b"),
+        (Value::Bool(false), "c"),
+    ]);
+
+    assert_same(
+        &Value::Array(assoc([
+            ("0", Value::from("c")),
+            ("1", Value::from("b")),
+            ("x", Value::from("a")),
+        ])),
+        &with_key_deprecation("bool", "reverse", || call(core::reverse, vec![items])),
+        "reverse",
+    );
+}
+
+#[test]
+fn testMergeConvertsNullAndFloatKeysOfATraversableWithoutPhpDeprecations() {
+    let items = generator([(Value::Null, "a"), (Value::Float(1.5), "b")]);
+
+    assert_same(
+        &Value::Array(assoc([
+            ("0", Value::from("z")),
+            ("", Value::from("a")),
+            ("1", Value::from("b")),
+        ])),
+        &with_key_deprecation("null", "merge", || {
+            call(core::merge, vec![Value::Array(list(["z"])), items])
+        }),
+        "merge",
+    );
+}
+
+#[test]
+fn testEmptyDoesNotReadOrAdvanceAnIterator() {
+    let iterator = CoreTestIterator::new(&ints([1]), false, Some(1));
+
+    assert_same(
+        &Value::Bool(false),
+        &call(core::test_empty, vec![iterator.value()]).unwrap(),
+        "empty",
+    );
+}
+
+/// A Rust array has no internal pointer to keep.
+#[test]
+fn testFirstAndLastFiltersOnArrays() {
+    let first = |items: PhpArray| call(core::first, vec![Value::Array(items)]).unwrap();
+    let last = |items: PhpArray| call(core::last, vec![Value::Array(items)]).unwrap();
+
+    assert_same(&Value::Bool(false), &first(PhpArray::new()), "first of []");
+    assert_same(&Value::Bool(false), &last(PhpArray::new()), "last of []");
+
+    let items = assoc([
+        ("8", Value::from("first")),
+        ("middle", Value::from("second")),
+        ("-2", Value::from("last")),
+    ]);
+    assert_same(&Value::from("first"), &first(items.clone()), "first");
+    assert_same(&Value::from("last"), &last(items), "last");
+
+    let null = assoc([("a", Value::Null)]);
+    assert_same(&Value::Null, &first(null.clone()), "first null");
+    assert_same(&Value::Null, &last(null), "last null");
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the generator's body and the test share the counter, as PHP's reference does"
+)]
+fn testEmptySliceDoesNotStartAGenerator() {
+    let reads = Arc::new(AtomicI64::new(0));
+    let counter = Arc::clone(&reads);
+    let items = Generator::object(iter::once_with(move || {
+        let read = counter.fetch_add(1, Ordering::Relaxed) + 1;
+        Ok((Value::Int(0), Value::Int(read)))
+    }));
+
+    let slice = call(core::slice, vec![items, Value::Int(0), Value::Int(0)]).unwrap();
+    assert_same(&Value::Array(PhpArray::new()), &slice, "slice");
+    assert_eq!(reads.load(Ordering::Relaxed), 0);
+}
+
+#[test]
+fn testFirstDoesNotReadTheNextItemOfAGenerator() {
+    let items = Generator::object(
+        [
+            Ok((Value::Int(0), Value::from("first"))),
+            Err(Thrown::new("OutOfBoundsException", "No second page.", 0)),
+        ]
+        .into_iter(),
+    );
+
+    assert_same(
+        &Value::from("first"),
+        &call(core::first, vec![items]).unwrap(),
+        "first",
     );
 }

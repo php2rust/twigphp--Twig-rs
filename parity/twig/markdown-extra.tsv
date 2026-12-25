@@ -1,4 +1,5 @@
-# twig/markdown-extra at 8a8e3c28ed17b03ed4965b2e265a018d61f00ba5: upstream test	method	status	rust test
+# twig/markdown-extra at fec48a4e62b644d176c64f2a703373f48c3b92dd: upstream test	method	status	rust test
+Tests/FunctionalTest.php	FunctionalTest::testHtmlToMarkdownConverterCacheIsBounded	ported	extra/markdown-extra/tests/functional_test.rs::testHtmlToMarkdownConverterCacheIsBounded
 Tests/FunctionalTest.php	FunctionalTest::testMarkdown	ported	extra/markdown-extra/tests/functional_test.rs::testMarkdown
 Tests/FunctionalTest.php	FunctionalTest::testMarkdownToHtmlIsNotSafeInJsContext	ported	extra/markdown-extra/tests/functional_test.rs::testMarkdownToHtmlIsNotSafeInJsContext
 Tests/FunctionalTest.php	FunctionalTest::testStripsCommonIndentation	ported	extra/markdown-extra/tests/functional_test.rs::testStripsCommonIndentation

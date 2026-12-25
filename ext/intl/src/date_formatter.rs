@@ -96,6 +96,45 @@ pub fn check_zone(id: &str) -> Result<(), Error> {
         .map_err(|_| Error::Unsupported(format!("the time zone \"{id}\" of an IntlCalendar")))
 }
 
+/// ICU's old three-letter zones (`IntlTimeZone::getCanonicalID()`) that
+/// the time zone database does not have.
+const OLD_ZONES: [(&str, &str); 25] = [
+    ("ACT", "Australia/Darwin"),
+    ("AET", "Australia/Sydney"),
+    ("AGT", "America/Buenos_Aires"),
+    ("ART", "Africa/Cairo"),
+    ("AST", "America/Anchorage"),
+    ("BET", "America/Sao_Paulo"),
+    ("BST", "Asia/Dhaka"),
+    ("CAT", "Africa/Maputo"),
+    ("CNT", "America/St_Johns"),
+    ("CST", "America/Chicago"),
+    ("CTT", "Asia/Shanghai"),
+    ("EAT", "Africa/Nairobi"),
+    ("ECT", "Europe/Paris"),
+    ("IET", "America/Indianapolis"),
+    ("IST", "Asia/Calcutta"),
+    ("JST", "Asia/Tokyo"),
+    ("MIT", "Pacific/Apia"),
+    ("NET", "Asia/Yerevan"),
+    ("NST", "Pacific/Auckland"),
+    ("PLT", "Asia/Karachi"),
+    ("PNT", "America/Phoenix"),
+    ("PRT", "America/Puerto_Rico"),
+    ("PST", "America/Los_Angeles"),
+    ("SST", "Pacific/Guadalcanal"),
+    ("VST", "Asia/Saigon"),
+];
+
+/// `IntlTimeZone::createTimeZone($id)->getOffset($timestamp, false, ...)`:
+/// the zone's offset at an instant, in seconds; `None` for a zone ICU
+/// does not know.
+#[must_use]
+pub fn zone_offset(id: &str, timestamp: i64) -> Option<i32> {
+    let at = jiff::Timestamp::from_second(timestamp).ok()?;
+    Some(zone(id).ok()?.tz.to_offset(at).seconds())
+}
+
 fn zone(id: &str) -> Result<Zone, Error> {
     let no_zone = || {
         Error::IntlException(format!(
@@ -114,11 +153,15 @@ fn zone(id: &str) -> Result<Zone, Error> {
             },
         });
     }
-    let tz = JiffZone::get(id).map_err(|_| no_zone())?;
+    let name = OLD_ZONES
+        .iter()
+        .find(|(old, _)| *old == id)
+        .map_or(id, |(_, name)| name);
+    let tz = JiffZone::get(name).map_err(|_| no_zone())?;
     Ok(Zone {
         id: id.to_owned(),
         tz,
-        icu: TimeZone::from_iana_id(id),
+        icu: TimeZone::from_iana_id(name),
     })
 }
 

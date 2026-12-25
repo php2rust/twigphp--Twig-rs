@@ -1,4 +1,4 @@
-//! TemplateTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef:
+//! TemplateTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689:
 //! the `getAttribute()` methods. The PHP test classes are
 //! [`twig_integration::template_classes`]; `TemplateForTest`'s source
 //! context is `new Source('', 'index.twig')`. Names, data sets and
@@ -688,4 +688,88 @@ fn a_method_answers_for_a_private_property() {
             .expect("the value")
         );
     }
+}
+
+/// `TemplateMagicPrivatePropertyObject`: `__isset()` and `__get()` answer
+/// for its private `$title`.
+#[derive(Debug)]
+struct MagicPrivateProperty;
+
+impl PhpObject for MagicPrivateProperty {
+    fn class(&self) -> &'static str {
+        "Twig\\Tests\\TemplateMagicPrivatePropertyObject"
+    }
+
+    fn properties(&self) -> PhpArray {
+        array(&[("title", s("private"))])
+    }
+
+    fn try_property(&self, name: &[u8]) -> Result<Option<Value>, Thrown> {
+        Ok((name == b"title").then(|| s("magic")))
+    }
+}
+
+/// `TemplateAttributeResolution`: a constant, a private property with a
+/// getter and one without.
+#[derive(Debug)]
+struct AttributeResolution;
+
+impl PhpObject for AttributeResolution {
+    fn class(&self) -> &'static str {
+        "Twig\\Tests\\TemplateAttributeResolution"
+    }
+
+    fn properties(&self) -> PhpArray {
+        array(&[("hidden", s("property")), ("secret", s("property"))])
+    }
+
+    fn try_property(&self, _: &[u8]) -> Result<Option<Value>, Thrown> {
+        Ok(None)
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["getHidden".to_owned()]
+    }
+
+    fn call_method(&self, name: &str, _: &[Value]) -> Option<Result<Value, Thrown>> {
+        name.eq_ignore_ascii_case("getHidden")
+            .then(|| Ok(s("getter")))
+    }
+}
+
+/// The class constant is one of the application's constants.
+#[test]
+fn testRepeatedObjectAttributeLookupsResolveConsistently() {
+    let twig = twig(true);
+    twig.core_options_mut().constants.push((
+        b"Twig\\Tests\\TemplateAttributeResolution::NAME".to_vec(),
+        s("constant"),
+    ));
+    let object = object(AttributeResolution);
+    let get = |name: &str, is_defined: bool| {
+        attribute(&twig, &object, &s(name), ANY_CALL, is_defined).expect("the value")
+    };
+
+    for _ in 0..2 {
+        assert_eq!(s("constant"), get("NAME", false));
+        assert_eq!(Value::Bool(true), get("NAME", true));
+        assert_eq!(s("getter"), get("hidden", false));
+        assert_eq!(Value::Bool(true), get("hidden", true));
+        assert_eq!(Value::Bool(false), get("secret", true));
+    }
+}
+
+#[test]
+fn testGetAttributeOnPrivatePropertyStillUsesMagicIsset() {
+    assert_eq!(
+        s("magic"),
+        attribute(
+            &twig(true),
+            &object(MagicPrivateProperty),
+            &s("title"),
+            ANY_CALL,
+            false
+        )
+        .expect("the value")
+    );
 }

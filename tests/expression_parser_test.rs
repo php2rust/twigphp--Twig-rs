@@ -1,4 +1,4 @@
-//! ExpressionParserTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! ExpressionParserTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
 //! Names and assertions are PHPUnit's; data-provider rows are written out
 //! as cases of one test. `expectExceptionMessage` checks that the message
 //! contains the text. `assertEquals()` on two nodes is
@@ -571,4 +571,33 @@ fn testSequenceCompilationError() {
         message.contains("Empty array elements are only allowed in destructuring assignments"),
         "{message}"
     );
+}
+
+#[test]
+fn testMisplacedSpreadIsASyntaxError() {
+    // getMisplacedSpreadTests()
+    let env = env();
+    for template in [
+        "{{ ...foo }}",
+        "{{ (...foo) }}",
+        "{{ -...foo }}",
+        "{{ 1 + ...foo }}",
+        "{% set bar = ...foo %}",
+        "{% do ...foo %}",
+        "{% with ...foo %}{% endwith %}",
+        "{{ (bar => ...foo)(1) }}",
+        "{{ [(...foo)] }}",
+        "{{ [1, -...foo] }}",
+        "{{ {a: ...foo} }}",
+        "{{ {(...foo): 1} }}",
+        "{{ bar(-...foo) }}",
+        "{{ bar(a: ...foo) }}",
+        "{{ bar(a = ...foo) }}",
+    ] {
+        assert_syntax_error(
+            &env,
+            template,
+            "The spread operator can only be used on sequence elements, mapping elements, and call arguments in \"index\" at line 1.",
+        );
+    }
 }

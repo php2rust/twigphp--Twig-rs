@@ -8,7 +8,8 @@
 
 use php_value::compare::loose_equals;
 use php_value::{Key, PhpArray, PhpObject, PhpString, Value};
-use twig::runtime::escaper::EscaperRuntime;
+use twig::markup::Markup;
+use twig::runtime::escaper::{EscaperRuntime, html};
 use twig::{Error, ErrorKind};
 
 /// `Twig\Tests\Runtime\escaper($string, $charset)`.
@@ -443,4 +444,200 @@ fn testObjectEscaping() {
             "{safe_class:?}: {js:?}"
         );
     }
+}
+
+/// `htmlspecialchars()` of each string is written out.
+#[test]
+fn testHtmlEscapingLongStringsLikeHtmlspecialchars() {
+    // provideLongStrings()
+    let padding = "padding ".repeat(5);
+    let cases: [(&[u8], &str); 4] = [
+        (b"", ""),
+        (
+            b"<a href=\"#\">Tom & Jerry's</a>",
+            "&lt;a href=&quot;#&quot;&gt;Tom &amp; Jerry&#039;s&lt;/a&gt;",
+        ),
+        ("éàü 😀".as_bytes(), "éàü 😀"),
+        (
+            b"\xC3\x28 \xFF \xED\xA0\x80 &",
+            "\u{FFFD}( \u{FFFD} \u{FFFD} &amp;",
+        ),
+    ];
+    for (string, expected) in cases {
+        let string = Value::from(PhpString::from([padding.as_bytes(), string].concat()));
+        let escaped = EscaperRuntime::new(b"UTF-8")
+            .escape(&string, b"html", None, false)
+            .unwrap();
+        assert_eq!(
+            Value::from(format!("{padding}{expected}").as_str()),
+            escaped
+        );
+    }
+}
+
+/// Not upstream: how many U+FFFD `htmlspecialchars()` writes for invalid
+/// UTF-8, as PHP 8.4.27 answers.
+#[test]
+fn invalid_utf8_is_substituted_as_htmlspecialchars_does() {
+    let cases: [(&[u8], usize); 14] = [
+        (b"\xC0\x80", 2),
+        (b"\xF8\x80", 2),
+        (b"\xC2\xC0", 1),
+        (b"\xDF\xFF", 1),
+        (b"\xE0\x80\x80", 1),
+        (b"\xED\xA0\x80", 1),
+        (b"\xE2\x82\xF5", 1),
+        (b"\xE2\xE2\x82", 2),
+        (b"\xF0\x80\x80\x80", 1),
+        (b"\xF4\x90\x80\x80", 1),
+        (b"\xF1\x80\xC1\x80", 1),
+        (b"\xF1\x80\xC3\x80", 1),
+        (b"\xE2\x82", 1),
+        (b"\x80\x80\x80", 3),
+    ];
+    for (string, substituted) in cases {
+        let escaped = html(string);
+        assert_eq!(
+            substituted,
+            String::from_utf8(escaped)
+                .unwrap()
+                .matches('\u{FFFD}')
+                .count(),
+            "{string:x?}"
+        );
+    }
+}
+
+/// Not upstream: `js` and `html` in ISO-8859-1, as PHP 8.4.27 answers.
+#[test]
+fn strings_of_another_charset_are_escaped_in_utf8() {
+    let escaper = EscaperRuntime::new(b"ISO-8859-1");
+    let string = Value::from(PhpString::from(b"<\xE9>".to_vec()));
+    let escape = |strategy: &[u8]| escaper.escape(&string, strategy, None, false).unwrap();
+
+    assert_eq!(Value::from("\\u003C\\u00E9\\u003E"), escape(b"js"));
+    assert_eq!(
+        Value::from(PhpString::from(b"&lt;\xE9&gt;".to_vec())),
+        escape(b"html")
+    );
+}
+
+#[test]
+fn testHtmlAttributeRelaxedEscapingStillEscapesSafeLookingBytesInOtherCharsets() {
+    // In UTF-16BE, the bytes of "ab" are the single character U+6162, which must be escaped
+    let expected: Vec<u8> = "&#x6162;"
+        .encode_utf16()
+        .flat_map(u16::to_be_bytes)
+        .collect();
+    assert_eq!(
+        Value::from(PhpString::from(expected)),
+        EscaperRuntime::new(b"UTF-16BE")
+            .escape(&Value::from("ab"), b"html_attr_relaxed", None, false)
+            .unwrap()
+    );
+}
+
+/// The output of `escape($value, $strategy, null, true)`.
+fn autoescaped(escaper: &EscaperRuntime, value: &Value, strategy: &str) -> String {
+    escaper
+        .escape(value, strategy.as_bytes(), None, true)
+        .unwrap()
+        .to_php_string_or_stringable()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned()
+}
+
+#[test]
+fn testSafeClassesAreSafeForImpliedStrategies() {
+    // provideImpliedStrategies()
+    for (escaped, declared_strategy, strategy) in [
+        (false, "html_attr", "html"),
+        (false, "html_attr", "html_attr_relaxed"),
+        (false, "html_attr_relaxed", "html"),
+        (true, "html", "html_attr"),
+        (true, "html", "html_attr_relaxed"),
+        (true, "html_attr_relaxed", "html_attr"),
+        (true, "html_attr", "js"),
+    ] {
+        let mut escaper = EscaperRuntime::new(b"UTF-8");
+        escaper.add_safe_class(
+            "Twig\\Tests\\Runtime\\Extension_TestClass",
+            &[declared_strategy.as_bytes()],
+        );
+
+        let output = autoescaped(&escaper, &Value::new_object(ExtensionTestClass), strategy);
+        assert_eq!(
+            escaped,
+            output != "<br />",
+            "{declared_strategy} {strategy}"
+        );
+    }
+}
+
+#[test]
+fn testInheritedSafeClassesAreSafeForImpliedStrategies() {
+    let mut escaper = EscaperRuntime::new(b"UTF-8");
+    escaper.add_safe_class(
+        "Twig\\Tests\\Runtime\\Extension_SafeHtmlInterface",
+        &[b"html_attr"],
+    );
+
+    assert_eq!(
+        "<br />",
+        autoescaped(&escaper, &Value::new_object(ExtensionTestClass), "html")
+    );
+}
+
+#[test]
+fn testMarkupIsOnlySafeForItsOwnStrategies() {
+    // provideMarkupSafeStrategies()
+    let cases: [(&str, Option<&[&str]>, &str); 7] = [
+        ("<br />", None, "js"),
+        ("<br />", Some(&["all"]), "js"),
+        ("<br />", Some(&["html"]), "html"),
+        ("\\u003Cbr\\u0020\\/\\u003E", Some(&["html"]), "js"),
+        ("<br />", Some(&["html", "js"]), "js"),
+        ("<br />", Some(&["html_attr"]), "html"),
+        ("&lt;br /&gt;", Some(&[]), "html"),
+    ];
+    for (expected, safe_strategies, strategy) in cases {
+        let mut markup = Markup::new("<br />", "UTF-8");
+        if let Some(strategies) = safe_strategies {
+            markup = markup.safe_for(strategies);
+        }
+
+        assert_eq!(
+            expected,
+            autoescaped(
+                &EscaperRuntime::new(b"UTF-8"),
+                &Value::new_object(markup),
+                strategy
+            ),
+            "{safe_strategies:?} {strategy}"
+        );
+    }
+}
+
+#[test]
+fn testMarkupStrategiesTakePrecedenceOverSafeClasses() {
+    let mut escaper = EscaperRuntime::new(b"UTF-8");
+    escaper.add_safe_class(Markup::CLASS, &[b"html"]);
+
+    let markup = Markup::new("<br />", "UTF-8").safe_for(&["js"]);
+    assert_eq!(
+        "&lt;br /&gt;",
+        autoescaped(&escaper, &Value::new_object(markup), "html")
+    );
+}
+
+#[test]
+fn testMarkupIsEscapedWhenTheDeveloperCallsTheEscapeFilter() {
+    let markup = Value::new_object(Markup::new("<br />", "UTF-8").safe_for(&["html"]));
+    assert_eq!(
+        Value::from("&lt;br /&gt;"),
+        EscaperRuntime::new(b"UTF-8")
+            .escape(&markup, b"html", None, false)
+            .unwrap()
+    );
 }

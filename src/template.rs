@@ -21,7 +21,7 @@
 //!
 //! Upstream: twig/twig src/Template.php src/TemplateWrapper.php
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 #[expect(
@@ -35,6 +35,7 @@ use php_value::{PhpArray, PhpObject, PhpString, Value};
 
 use crate::environment::Environment;
 use crate::error::Error;
+use crate::loader::TemplateLoader;
 use crate::macro_namespace::MacroNamespace;
 use crate::runtime::core;
 use crate::source::Source;
@@ -247,6 +248,13 @@ pub trait CompiledTemplate: Sync {
         out: &mut Vec<u8>,
     ) -> Result<(), Error>;
 
+    /// The template line of the tag of `block_<name>()`; `None` for a
+    /// template without debug info (`getTemplateLineForCodeLine()`).
+    fn block_line(&self, name: &[u8]) -> Option<i64> {
+        let _ = name;
+        None
+    }
+
     /// `loadDeclaredMacros()`.
     fn load_declared_macros(&self) -> Vec<TwigMacro> {
         Vec::new()
@@ -289,7 +297,28 @@ pub struct Template {
     traits: RefCell<Blocks>,
     trait_aliases: RefCell<HashMap<Vec<u8>, Vec<u8>>>,
     macros: RefCell<Macros>,
+    /// `$this->activeRenders`: the renders in progress of a template that
+    /// imports macros in its body.
+    active_renders: Cell<usize>,
+    /// `$this->loader`: the loader of the environment when the template
+    /// was made.
+    loader: Option<Rc<dyn TemplateLoader>>,
     macro_namespace: RefCell<Option<Rc<MacroNamespace>>>,
+}
+
+/// A render in progress of a template that imports macros in its body:
+/// the macros are reset when the last one ends, also with an error.
+#[must_use]
+pub struct ActiveRender(Rc<Template>);
+
+impl Drop for ActiveRender {
+    fn drop(&mut self) {
+        let left = self.0.active_renders.get().saturating_sub(1);
+        self.0.active_renders.set(left);
+        if left == 0 {
+            self.0.macros.borrow_mut().clear();
+        }
+    }
 }
 
 impl fmt::Debug for Template {
@@ -323,6 +352,8 @@ impl Template {
             traits: RefCell::new(Blocks::new()),
             trait_aliases: RefCell::new(HashMap::new()),
             macros: RefCell::new(Macros::new()),
+            active_renders: Cell::new(0),
+            loader: env.loader(),
             macro_namespace: RefCell::new(None),
         });
         compiled.construct(&template, env)?;
@@ -355,13 +386,47 @@ impl Template {
         ptr::eq(self.compiled, compiled)
     }
 
-    /// `getSourceContext()` (the `$this->source` property).
+    /// `getSourceContext()` (the `$this->source` property). Its path may
+    /// not be known yet: see [`Self::source_context`].
     #[expect(
         clippy::disallowed_types,
         reason = "the template Source is shared by its tokens, nodes, errors and template, like the PHP object"
     )]
     pub const fn source(&self) -> &Arc<Source> {
         &self.source
+    }
+
+    /// `getSourceContext()`, with its path.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the template Source is shared by its tokens, nodes, errors and template, like the PHP object"
+    )]
+    pub fn source_context(&self) -> &Arc<Source> {
+        self.source.resolve_path(|| self.source_path());
+        &self.source
+    }
+
+    /// `getSourcePath()`: the path as the loader the template was made
+    /// with resolves it. It is needed when an error is reported, so a
+    /// failing loader gives no path instead of another error.
+    fn source_path(&self) -> Vec<u8> {
+        self.loader
+            .as_ref()
+            .and_then(|loader| loader.source_context(self.name()).ok())
+            .map_or_default(|source| source.path().to_vec())
+    }
+
+    /// Starts a render of a template that imports macros in its body.
+    pub fn begin_render(&self) -> ActiveRender {
+        self.active_renders.update(|renders| renders + 1);
+        ActiveRender(self.rc())
+    }
+
+    /// The template line of the tag of a block (its `block_<name>`
+    /// method), when the compiled template has debug info.
+    #[must_use]
+    pub fn block_line(&self, name: &[u8]) -> Option<i64> {
+        self.compiled.block_line(name)
     }
 
     /// `getDefaultEscapeStrategy()`.
@@ -472,7 +537,7 @@ impl Template {
     /// `handleException()` for errors that leave a method without a line
     /// to guess from.
     fn handle_exception(&self, error: Error, line: i64) -> Error {
-        error.guess_line(line, &self.source)
+        error.guess_line(line, self.source_context())
     }
 
     /// `load()`: a template name, a `TemplateWrapper` or an array of

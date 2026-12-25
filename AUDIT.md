@@ -1,6 +1,6 @@
 # Twig port audit
 
-Baseline: 2026-12-02, Rust commit `4a78d6e`, upstream Twig 3.30.0 at `8c737079b726af72ff8ef3c595be9f6a810ea1ef`. The mapped core tests, source inventory and extra-package source and test inventories have been reviewed at the levels stated below. The outstanding deeper comparisons and executable parity work are in PLAN.md. This is not a claim of behavioral parity.
+Baseline: 2026-12-02, Rust commit `4a78d6e`, upstream Twig 3.30.0 at `8c737079b726af72ff8ef3c595be9f6a810ea1ef`. (The port moved to Twig 3.32.1 on 2026-12-26; `parity/twig/*.tsv` has the current state.) The mapped core tests, source inventory and extra-package source and test inventories have been reviewed at the levels stated below. The outstanding deeper comparisons and executable parity work are in PLAN.md. This is not a claim of behavioral parity.
 
 ## Scope and method
 

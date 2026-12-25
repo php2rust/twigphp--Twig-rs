@@ -1,4 +1,4 @@
-//! `IntlExtensionTest` of twig/intl-extra v3.30.0: the bounded formatter
+//! `IntlExtensionTest` of twig/intl-extra v3.32.1: the bounded formatter
 //! caches, and the formatter prototypes on the recorded cases
 //! (`"prototypes"`: each test's assertions as templates, and edge cases).
 //!
@@ -16,7 +16,7 @@ use twig_intl_extra::extension::{EXTENSION, MAX_CACHED_FORMATTERS};
 use twig_intl_extra::{DateFormatterPrototype, IntlExtension};
 
 use crate::generated::{PROTOTYPES, TEMPLATES};
-use crate::{data, environment, error_text, text};
+use crate::{data, environment, error_text, text, without_php_call_site};
 
 /// `testDateFormatterCacheIsBounded`: 250 patterns through
 /// `formatDateTime()` (the recorded template); at most 100 formatters
@@ -152,8 +152,13 @@ fn date_prototype(spec: &Json) -> Result<Rc<RefCell<IntlDateFormatter>>, String>
 }
 
 /// The recorded number prototype.
-fn number_prototype(spec: &Json) -> Rc<RefCell<NumberFormatter>> {
-    let mut f = NumberFormatter::new(spec["locale"].as_str(), int(&spec["style"])).unwrap();
+fn number_prototype(spec: &Json) -> Result<Rc<RefCell<NumberFormatter>>, String> {
+    let locale = spec["locale"].as_str();
+    let mut f = match spec["pattern"].as_str() {
+        Some(pattern) => NumberFormatter::with_pattern(locale, pattern),
+        None => NumberFormatter::new(locale, int(&spec["style"])),
+    }
+    .map_err(|e| e.to_string())?;
     let pairs = |key: &str| spec[key].as_array().cloned().unwrap_or_default();
     for pair in pairs("attrs") {
         let value = match pair[1].as_i64() {
@@ -169,7 +174,7 @@ fn number_prototype(spec: &Json) -> Rc<RefCell<NumberFormatter>> {
         f.set_symbol(int(&pair[0]), pair[1].as_str().unwrap())
             .unwrap();
     }
-    Rc::new(RefCell::new(f))
+    Ok(Rc::new(RefCell::new(f)))
 }
 
 /// What a step of a case gave: its output, or the error.
@@ -198,7 +203,7 @@ fn run(case: &Json, first: usize) -> Result<Vec<(Outcome, Outcome)>, String> {
     });
     let number = match &case["number"] {
         Json::Null => None,
-        spec => Some(number_prototype(spec)),
+        spec => Some(number_prototype(spec)?),
     };
     // As the recording: UTC, and LANG=en_US.UTF-8's locale.
     php_date::date_default_timezone_set("UTC");
@@ -215,6 +220,13 @@ fn run(case: &Json, first: usize) -> Result<Vec<(Outcome, Outcome)>, String> {
         env.core_options_mut().timezone = Some(zone.to_owned());
     }
     let mut outcomes = Vec::new();
+    let cached = |of: fn(&IntlExtension) -> usize| {
+        let extension = env.extension(EXTENSION).unwrap();
+        extension
+            .as_any()
+            .and_then(|a| a.downcast_ref::<IntlExtension>())
+            .map_or(0, of)
+    };
     for (i, step) in case["steps"].as_array().unwrap().iter().enumerate() {
         if let Some(spec) = step.get("set_calendar") {
             let date = date.as_ref().unwrap();
@@ -225,6 +237,9 @@ fn run(case: &Json, first: usize) -> Result<Vec<(Outcome, Outcome)>, String> {
                 .map_err(|e| e.to_string())?;
             assert_eq!(step["set_calendar_result"].as_bool().unwrap(), result);
         }
+        if let Some(locale) = step["set_locale"].as_str() {
+            php_intl::Locale::set_default(locale);
+        }
         let templates = PROTOTYPES[first + i].unwrap();
         env.set_loader(Rc::new(CompiledArrayLoader { templates }));
         let got = env
@@ -233,9 +248,24 @@ fn run(case: &Json, first: usize) -> Result<Vec<(Outcome, Outcome)>, String> {
             .map_err(|e| error_text(&e));
         let want = match step.get("output") {
             Some(out) => Ok(text(out)),
-            None => Err(text(&step["error"])),
+            None => Err(without_php_call_site(&text(&step["error"]))),
         };
         outcomes.push((got, want));
+    }
+    match case["test"].as_str() {
+        Some("testNumberFormatterCacheSkipsLongSymbols") => {
+            assert_eq!(0, cached(IntlExtension::cached_number_formatters));
+        }
+        Some("testDateFormatterCacheSkipsLongPatterns") => {
+            assert_eq!(1, cached(IntlExtension::cached_date_formatters));
+        }
+        Some("testCollatorCacheIsBounded") => {
+            assert_eq!(
+                MAX_CACHED_FORMATTERS,
+                cached(IntlExtension::cached_collators)
+            );
+        }
+        _ => {}
     }
     Ok(outcomes)
 }
@@ -381,4 +411,171 @@ fn testFormatterProtoWithoutDateAndTimeStylesKeepsItsLocale() {
 #[test]
 fn prototypeEdgeCases() {
     check(None, 3);
+}
+
+/// `testCollateComparesNullAsAnEmptyString`.
+#[test]
+fn testCollateComparesNullAsAnEmptyString() {
+    check(Some("testCollateComparesNullAsAnEmptyString"), 0);
+}
+
+/// `testCollateDependsOnTheLocale`.
+#[test]
+fn testCollateDependsOnTheLocale() {
+    check(Some("testCollateDependsOnTheLocale"), 0);
+}
+
+/// `testCollateThrowsOnInvalidUtf8`.
+#[test]
+fn testCollateThrowsOnInvalidUtf8() {
+    check(Some("testCollateThrowsOnInvalidUtf8"), 0);
+}
+
+/// `testCollateUsesTheDefaultLocale`.
+#[test]
+fn testCollateUsesTheDefaultLocale() {
+    check(Some("testCollateUsesTheDefaultLocale"), 0);
+}
+
+/// `testCollatorCacheIsBounded`.
+#[test]
+fn testCollatorCacheIsBounded() {
+    check(Some("testCollatorCacheIsBounded"), 0);
+}
+
+/// `testDateFormatterCacheSkipsLongPatterns`.
+#[test]
+fn testDateFormatterCacheSkipsLongPatterns() {
+    check(Some("testDateFormatterCacheSkipsLongPatterns"), 0);
+}
+
+/// `testFormatterWithTimezoneAbbreviation`.
+#[test]
+fn testFormatterWithTimezoneAbbreviation() {
+    check(Some("testFormatterWithTimezoneAbbreviation"), 0);
+}
+
+/// `testFormatterWithTimezoneAbbreviationAsDefaultTimezone`.
+#[test]
+fn testFormatterWithTimezoneAbbreviationAsDefaultTimezone() {
+    check(
+        Some("testFormatterWithTimezoneAbbreviationAsDefaultTimezone"),
+        0,
+    );
+}
+
+/// `testFormatterWithTimezoneAbbreviationKeepsTheIcuNameWhenTheOffsetMatches`.
+#[test]
+fn testFormatterWithTimezoneAbbreviationKeepsTheIcuNameWhenTheOffsetMatches() {
+    check(
+        Some("testFormatterWithTimezoneAbbreviationKeepsTheIcuNameWhenTheOffsetMatches"),
+        0,
+    );
+}
+
+/// `testNumberAttributesOverrideTheFormatterProto`.
+#[test]
+fn testNumberAttributesOverrideTheFormatterProto() {
+    check(Some("testNumberAttributesOverrideTheFormatterProto"), 0);
+}
+
+/// `testNumberFormatterCacheSkipsLongSymbols`.
+#[test]
+fn testNumberFormatterCacheSkipsLongSymbols() {
+    check(Some("testNumberFormatterCacheSkipsLongSymbols"), 0);
+}
+
+/// `testNumberFormatterProtoAffixesOnlyApplyToItsStyle`.
+#[test]
+fn testNumberFormatterProtoAffixesOnlyApplyToItsStyle() {
+    check(
+        Some("testNumberFormatterProtoAffixesOnlyApplyToItsStyle"),
+        0,
+    );
+}
+
+/// `testNumberFormatterProtoCurrencyCodeIsNotUsedForOtherCurrencies`.
+#[test]
+fn testNumberFormatterProtoCurrencyCodeIsNotUsedForOtherCurrencies() {
+    check(
+        Some("testNumberFormatterProtoCurrencyCodeIsNotUsedForOtherCurrencies"),
+        0,
+    );
+}
+
+/// `testNumberFormatterProtoCurrencyWithoutSymbol`.
+#[test]
+fn testNumberFormatterProtoCurrencyWithoutSymbol() {
+    check(Some("testNumberFormatterProtoCurrencyWithoutSymbol"), 0);
+}
+
+/// `testNumberFormatterProtoDecimalWithMultiplier`.
+#[test]
+fn testNumberFormatterProtoDecimalWithMultiplier() {
+    check(Some("testNumberFormatterProtoDecimalWithMultiplier"), 0);
+}
+
+/// `testNumberFormatterProtoLocaleIsUsedWhenNoLocaleIsGiven`.
+#[test]
+fn testNumberFormatterProtoLocaleIsUsedWhenNoLocaleIsGiven() {
+    check(
+        Some("testNumberFormatterProtoLocaleIsUsedWhenNoLocaleIsGiven"),
+        1,
+    );
+}
+
+/// `testNumberFormatterProtoMinimumDigitsKeepTheMaximum`.
+#[test]
+fn testNumberFormatterProtoMinimumDigitsKeepTheMaximum() {
+    check(
+        Some("testNumberFormatterProtoMinimumDigitsKeepTheMaximum"),
+        0,
+    );
+}
+
+/// `testNumberFormatterProtoSettingsAreUsedForAllStylesAndLocales`.
+#[test]
+fn testNumberFormatterProtoSettingsAreUsedForAllStylesAndLocales() {
+    check(
+        Some("testNumberFormatterProtoSettingsAreUsedForAllStylesAndLocales"),
+        0,
+    );
+}
+
+/// `testNumberFormatterProtoStyleAndLocaleAreNotInherited`.
+#[test]
+fn testNumberFormatterProtoStyleAndLocaleAreNotInherited() {
+    check(
+        Some("testNumberFormatterProtoStyleAndLocaleAreNotInherited"),
+        0,
+    );
+}
+
+/// `testNumberFormatterProtoWithPattern`.
+#[test]
+fn testNumberFormatterProtoWithPattern() {
+    check(Some("testNumberFormatterProtoWithPattern"), 0);
+}
+
+/// `testNumberFormatterProtoWithPatternDoesNotDependOnTheDefaultLocaleOfThePreviousCalls`.
+#[test]
+fn testNumberFormatterProtoWithPatternDoesNotDependOnTheDefaultLocaleOfThePreviousCalls() {
+    check(
+        Some(
+            "testNumberFormatterProtoWithPatternDoesNotDependOnTheDefaultLocaleOfThePreviousCalls",
+        ),
+        0,
+    );
+}
+
+/// `testNumberFormatterProtoWithPercentPattern`.
+#[test]
+fn testNumberFormatterProtoWithPercentPattern() {
+    check(Some("testNumberFormatterProtoWithPercentPattern"), 0);
+}
+
+/// `testNumberFormatterProtoWithRuleBasedStyle`.
+#[test]
+fn testNumberFormatterProtoWithRuleBasedStyle() {
+    check(Some("testNumberFormatterProtoWithRuleBasedStyle"), 1);
 }

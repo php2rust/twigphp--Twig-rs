@@ -4,6 +4,8 @@
 //!
 //! Upstream: twig/twig src/NodeVisitor/OptimizerNodeVisitor.php
 
+use std::mem;
+
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use super::NodeVisitor;
@@ -27,6 +29,10 @@ pub struct OptimizerNodeVisitor {
     optimizers: i64,
     loops: Vec<Node>,
     loops_targets: Vec<Attr>,
+    /// The node that restores a scope when it is left, with the scope's
+    /// loops and targets.
+    suspended_scopes: Vec<(Node, Vec<Node>, Vec<Attr>)>,
+    isolated_bodies: Vec<Node>,
 }
 
 impl OptimizerNodeVisitor {
@@ -57,6 +63,8 @@ impl OptimizerNodeVisitor {
             optimizers,
             loops: Vec::new(),
             loops_targets: Vec::new(),
+            suspended_scopes: Vec::new(),
+            isolated_bodies: Vec::new(),
         })
     }
 
@@ -66,6 +74,17 @@ impl OptimizerNodeVisitor {
 
     /// `enterOptimizeFor()`.
     fn enter_optimize_for(&mut self, node: &Node) -> Result<(), Error> {
+        // the body of a "with" tag with "only" has no access to the loops
+        // around it
+        if self.isolated_bodies.pop_if(|b| b.ptr_eq(node)).is_some() {
+            self.suspend_scope(node, Vec::new(), Vec::new());
+        }
+        if node.is(NodeClass::WithNode)
+            && node.get_attr("only")?.is_truthy()
+            && node.has_node("variables")
+        {
+            self.isolated_bodies.push(node.get_node("body")?);
+        }
         if node.is(NodeClass::ForNode) {
             // disable the loop variable by default
             node.set_attr("with_loop", false);
@@ -75,6 +94,20 @@ impl OptimizerNodeVisitor {
             self.loops_targets
                 .insert(0, node.get_node("key_target")?.get_attr("name")?);
             return Ok(());
+        }
+        if let Some(current) = self.loops.first() {
+            if current.get_node("seq")?.ptr_eq(node) {
+                // the sequence of a loop is evaluated in the scope
+                // enclosing the loop
+                let loops = self.loops.get(1..).unwrap_or_default().to_vec();
+                let targets = self.loops_targets.get(2..).unwrap_or_default().to_vec();
+                self.suspend_scope(node, loops, targets);
+            } else if current.node("else").is_some_and(|n| n.ptr_eq(node)) {
+                // the targets of a loop are not defined in its "else" clause
+                let loops = self.loops.clone();
+                let targets = self.loops_targets.get(2..).unwrap_or_default().to_vec();
+                self.suspend_scope(node, loops, targets);
+            }
         }
         if self.loops.is_empty() {
             // we are outside a loop
@@ -92,6 +125,12 @@ impl OptimizerNodeVisitor {
             // the loop variable is referenced for the current loop
             node.set_attr("always_defined", true);
             self.add_loop_to_current();
+        } else if name.as_ref().and_then(Attr::as_bytes) == Some(b"_context")
+            && !node.is(NodeClass::AssignNameExpression)
+            && !node.is_defined_test_enabled()
+        {
+            // the loop variables can be read from the whole context
+            self.add_loop_to_all();
         } else if name
             .as_ref()
             .is_some_and(|n| self.loops_targets.iter().any(|t| same(t, n)))
@@ -104,7 +143,7 @@ impl OptimizerNodeVisitor {
             || node.is(NodeClass::BlockReferenceExpression)
         {
             // block reference
-            self.add_loop_to_current();
+            self.add_loop_to_all();
         } else if node.is(NodeClass::IncludeNode) {
             // include without the only attribute
             if !node.get_attr("only")?.is_truthy() {
@@ -115,10 +154,9 @@ impl OptimizerNodeVisitor {
             if node.get_attr("name")?.as_bytes() == Some(b"include") {
                 let arguments = node.get_node("arguments")?;
                 let with_context = if arguments.has_node("with_context") {
-                    !matches!(
-                        arguments.get_node("with_context")?.get_attr("value")?,
-                        Attr::Bool(false)
-                    )
+                    let argument = arguments.get_node("with_context")?;
+                    !argument.is(NodeClass::ConstantExpression)
+                        || !matches!(argument.get_attr("value")?, Attr::Bool(false))
                 } else {
                     true
                 };
@@ -126,6 +164,8 @@ impl OptimizerNodeVisitor {
                     self.add_loop_to_all();
                 }
             }
+        } else if node.is(NodeClass::ParentExpression) {
+            self.add_loop_to_all();
         } else if node.is(NodeClass::GetAttrExpression) {
             // the loop variable is referenced via an attribute
             let attribute = node.get_node("attribute")?;
@@ -159,6 +199,20 @@ impl OptimizerNodeVisitor {
                 }
             }
         }
+        if let Some((_, loops, targets)) = self.suspended_scopes.pop_if(|(n, ..)| n.ptr_eq(node)) {
+            self.loops = loops;
+            self.loops_targets = targets;
+        }
+    }
+
+    /// `suspendScope()`: replaces the loops and their targets until the
+    /// node is left.
+    fn suspend_scope(&mut self, node: &Node, loops: Vec<Node>, targets: Vec<Attr>) {
+        self.suspended_scopes.push((
+            node.clone(),
+            mem::replace(&mut self.loops, loops),
+            mem::replace(&mut self.loops_targets, targets),
+        ));
     }
 
     fn add_loop_to_current(&self) {

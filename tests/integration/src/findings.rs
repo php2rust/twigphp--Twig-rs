@@ -19,6 +19,7 @@ use twig::runtime::{Call, R, to_php_string};
 
 thread_local! {
     static CALLS: Cell<i64> = const { Cell::new(0) };
+    static RELEASED: Cell<bool> = const { Cell::new(false) };
     static EVIL_CALLS: Cell<i64> = const { Cell::new(0) };
 }
 
@@ -330,4 +331,63 @@ pub fn log_body(_call: &Call<'_>, arguments: Vec<Value>) -> R {
 pub fn iterator_log(_call: &Call<'_>, arguments: Vec<Value>) -> R {
     let iterator = log_iterator_of(arguments.first().unwrap_or(&Value::Null))?;
     Ok(Value::from(iterator.state().log.join(",")))
+}
+
+/// The object of `NullCoalesceTest::testAttributeValueIsReleasedAfterUse`:
+/// `getValue()` gives a new object, and [`is_released`] tells whether
+/// nothing holds that object any more.
+#[derive(Debug)]
+struct ReleasingItem;
+
+impl PhpObject for ReleasingItem {
+    fn class(&self) -> &'static str {
+        "Twig\\Tests\\FindingsReleasingItem"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["getValue".to_owned()]
+    }
+
+    fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
+        name.eq_ignore_ascii_case("getValue").then(|| {
+            RELEASED.set(false);
+            Ok(Value::new_object(ReleasedValue))
+        })
+    }
+}
+
+/// The value of a [`ReleasingItem`].
+#[derive(Debug)]
+struct ReleasedValue;
+
+impl Drop for ReleasedValue {
+    fn drop(&mut self) {
+        RELEASED.set(true);
+    }
+}
+
+impl PhpObject for ReleasedValue {
+    fn class(&self) -> &'static str {
+        "stdClass"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+}
+
+/// `releasing_item()`: a new [`ReleasingItem`].
+#[expect(clippy::unnecessary_wraps, reason = "a template function returns `R`")]
+pub fn releasing_item(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
+    Ok(Value::new_object(ReleasingItem))
+}
+
+/// `is_released()`: whether the last value of a [`ReleasingItem`] is gone.
+#[expect(clippy::unnecessary_wraps, reason = "a template function returns `R`")]
+pub fn is_released(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
+    Ok(Value::Bool(RELEASED.get()))
 }

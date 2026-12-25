@@ -1,4 +1,4 @@
-//! Node/MacrosTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef:
+//! Node/MacrosTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689:
 //! the constructor and `setNode()` checks of `MacrosNode` (T014,
 //! PLAN.md). `testCompile` (inherited from `NodeTestCase`) stays pending.
 //!

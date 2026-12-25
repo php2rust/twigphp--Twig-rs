@@ -22,7 +22,7 @@ fn decide_guard_end(token: &Token) -> bool {
 }
 
 impl TokenParser for GuardTokenParser {
-    fn parse(&self, parser: &mut Parser<'_>, _token: &Token) -> Result<Node, Error> {
+    fn parse(&self, parser: &mut Parser<'_>, token: &Token) -> Result<Node, Error> {
         let type_token = parser.stream_mut().expect(TokenType::Name)?;
         let kind = type_token.value_bytes();
         if !matches!(kind.as_slice(), b"function" | b"filter" | b"test") {
@@ -63,12 +63,21 @@ impl TokenParser for GuardTokenParser {
         };
         let else_node = if parser.stream_mut().next()?.value_bytes() == b"else" {
             parser.stream_mut().expect(TokenType::BlockEnd)?;
-            parser.subparse(Some(EndTest::new("guard", decide_guard_end)), true)?
+            let end = EndTest::new("guard", decide_guard_end);
+            if exists {
+                parser.subparse_ignore_unknown_twig_callables(Some(end), true)?;
+                Node::empty(0)
+            } else {
+                parser.subparse(Some(end), true)?
+            }
         } else {
             Node::empty(0)
         };
         parser.stream_mut().expect(TokenType::BlockEnd)?;
-        Ok(Node::list(vec![if exists { body } else { else_node }], 0))
+        Ok(Node::list(
+            vec![if exists { body } else { else_node }],
+            to_line(token.line()),
+        ))
     }
 
     fn tag(&self) -> &'static str {

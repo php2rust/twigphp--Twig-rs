@@ -1,4 +1,4 @@
-//! TwigMacroTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef:
+//! TwigMacroTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689:
 //! `TwigMacro::call_legacy()` with hand-written bodies. PHP's bodies are
 //! closures that capture their parameters; a Rust body is a plain
 //! function, so each one records its parameters (defaults applied as in

@@ -57,6 +57,7 @@
 //! Upstream: twig/twig src/Node/Expression/Test/DivisiblebyTest.php
 //! Upstream: twig/twig src/Node/Expression/Test/EvenTest.php src/Node/Expression/Test/NullTest.php
 //! Upstream: twig/twig src/Node/Expression/Test/OddTest.php src/Node/Expression/Test/SameasTest.php
+//! Upstream: twig/twig src/Node/Expression/Test/SameAsTrueTest.php src/Node/Expression/Test/SameAsFalseTest.php src/Node/Expression/Test/NonStringCoercingInputTest.php
 //! Upstream: twig/twig src/Node/Expression/Unary/NegUnary.php
 //! Upstream: twig/twig src/Node/Expression/Unary/NotUnary.php
 //! Upstream: twig/twig src/Node/Expression/Unary/PosUnary.php
@@ -68,7 +69,7 @@
 //! Upstream: twig/twig src/Node/Expression/ConditionalExpression.php
 //! Upstream: twig/twig src/Node/Expression/InlinePrint.php
 //! Upstream: twig/twig src/Node/Expression/MethodCallExpression.php
-//! Upstream: twig/twig src/Node/Expression/NullCoalesceExpression.php
+//! Upstream: twig/twig src/Node/Expression/NullCoalesceExpression.php src/Node/Expression/CoalescedValueExpression.php
 //! Upstream: twig/twig src/Node/Expression/VariadicExpression.php
 
 use std::collections::{HashSet, VecDeque};
@@ -768,12 +769,25 @@ impl<'a> Compiler<'a> {
         } else {
             b""
         };
+        // outside debug mode, the loader resolves the path when needed, so
+        // that the compiled code does not depend on where the project is
+        let constructor = if !self.env.is_debug() && !source.path().is_empty() {
+            format!(
+                "with_lazy_path({}.to_vec(), {})",
+                byte_lit(code),
+                str_lit(source.name())
+            )
+        } else {
+            format!(
+                "with_path({}.to_vec(), {}, {}.to_vec())",
+                byte_lit(code),
+                str_lit(source.name()),
+                byte_lit(source.path())
+            )
+        };
         let _ = writeln!(
             out,
-            "        fn source_context(&self) -> rt::Source {{\n            rt::Source::with_path({}.to_vec(), {}, {}.to_vec())\n        }}\n",
-            byte_lit(code),
-            str_lit(source.name()),
-            byte_lit(source.path())
+            "        fn source_context(&self) -> rt::Source {{\n            rt::Source::{constructor}\n        }}\n",
         );
         if !is_traitable(module)? {
             out.push_str(
@@ -822,7 +836,13 @@ impl<'a> Compiler<'a> {
         }
 
         // doDisplay
+        let imports_macros = imports_macros(&module.get_node("body")?);
         let display = self.method(|c| {
+            if imports_macros {
+                // the macros imported in the body are reset when no render
+                // of the template is in progress anymore
+                c.line("let __render = this.begin_render();");
+            }
             c.compile_statement(&module.get_node("display_start")?)?;
             c.compile_statement(&module.get_node("body")?)?;
             if let Some(parent) = module.node("parent") {
@@ -850,6 +870,18 @@ impl<'a> Compiler<'a> {
 
         // blocks
         let blocks = module.get_node("blocks")?;
+        if blocks.count() > 0 {
+            out.push_str("        fn block_line(&self, name: &[u8]) -> Option<i64> {\n            match name {\n");
+            for (key, block) in blocks.children() {
+                let _ = writeln!(
+                    out,
+                    "                {} => Some({}),",
+                    byte_lit(&key.to_php_string()),
+                    block.line()
+                );
+            }
+            out.push_str("                _ => None,\n            }\n        }\n\n");
+        }
         out.push_str("        fn call_block(&self, name: &[u8], this: &rt::Rc<rt::Template>, env: &rt::Environment, context: rt::Context, blocks: &rt::Blocks, out: &mut Vec<u8>) -> Result<(), rt::Error> {\n");
         out.push_str("            match name {\n");
         for (key, block) in blocks.children() {
@@ -989,24 +1021,19 @@ impl<'a> Compiler<'a> {
     }
 
     /// `SandboxNode::compile()` (the deprecated `sandbox` tag): the legacy
-    /// sandbox state is on while the body runs.
+    /// state is on while the body runs.
     fn compile_sandbox(&mut self, node: &Node) -> R<()> {
         self.add_debug_info(node);
         let var = self.var_name();
         self.line(&format!("let {var}_sb = rt::sandbox::checker(env)?;"));
-        self.line(&format!("let {var}_already = {var}_sb.is_sandboxed(None);"));
-        self.line(&format!(
-            "if !{var}_already {{ {var}_sb.set_sandboxed(true); }}"
-        ));
+        self.line(&format!("{var}_sb.enter_sandbox();"));
         self.line(&format!("let {var}_r = (|| -> Result<(), rt::Error> {{"));
         self.indentation += 1;
         self.compile_statement(&node.get_node("body")?)?;
         self.line("Ok(())");
         self.indentation -= 1;
         self.line("})();");
-        self.line(&format!(
-            "if !{var}_already {{ {var}_sb.set_sandboxed(false); }}"
-        ));
+        self.line(&format!("{var}_sb.leave_sandbox();"));
         self.line(&format!("{var}_r?;"));
         Ok(())
     }
@@ -1144,6 +1171,7 @@ impl<'a> Compiler<'a> {
                     .into_owned();
                 self.line(&format!("rt::profiler::leave(&{var})?;"));
             }
+            C::TextNode if node.attr_true("is_output_suppressed") => {}
             C::TextNode => {
                 self.add_debug_info(node);
                 let data = node.attr_bytes("data").unwrap_or_default();
@@ -1722,6 +1750,7 @@ impl<'a> Compiler<'a> {
                     self.legacy_conditional(node)?
                 }
             }
+            C::CoalescedValueExpression => self.coalesced_value(node)?,
             C::SetBinary => {
                 let left = node.get_node("left")?;
                 let right = self.expr(&node.get_node("right")?)?;
@@ -1950,6 +1979,11 @@ impl<'a> Compiler<'a> {
                     "rt::{function}(&rt::ops::modulo(&{inner}, &rt::Value::Int(2))?, &rt::Value::Int(0))"
                 )
             }
+            C::SameAsTrueTest | C::SameAsFalseTest => {
+                let inner = self.expr(&node.get_node("node")?)?;
+                let value = class == C::SameAsTrueTest;
+                format!("rt::same(&rt::Value::Bool({value}), &{inner})")
+            }
             C::DivisiblebyTest => {
                 let inner = self.expr(&node.get_node("node")?)?;
                 let divisor = self.expr(&node.get_node("arguments")?.get_node(0i64)?)?;
@@ -1975,9 +2009,11 @@ impl<'a> Compiler<'a> {
             C::DefinedTest | C::DefaultFilter | C::RawFilter => {
                 self.expr(&node.get_node("node")?)?
             }
-            C::FilterExpression | C::FunctionExpression | C::TestExpression | C::EscapeFilter => {
-                self.call_expr(node)?
-            }
+            C::FilterExpression
+            | C::FunctionExpression
+            | C::TestExpression
+            | C::NonStringCoercingInputTest
+            | C::EscapeFilter => self.call_expr(node)?,
             C::EnumCasesFunction | C::EnumFunction => self.enum_function(node)?,
             C::RenderSandboxedFunction => self.render_sandboxed(node)?,
             C::ArrowFunctionExpression => self.arrow(node)?,
@@ -2187,6 +2223,27 @@ impl<'a> Compiler<'a> {
             self.env.has_sandbox(),
             inner.line()
         ))
+    }
+
+    /// `CoalescedValueExpression::compile()`: the variable is declared
+    /// around the outermost expression (see [`Self::expr`]).
+    fn coalesced_value(&mut self, node: &Node) -> R {
+        let variable = node
+            .variable()
+            .ok_or_else(|| Error::logic("A coalesced value has a variable."))?;
+        let Some(value) = node.node("value") else {
+            // releases the value, so that it is not kept until the end
+            let name = variable
+                .attr_bytes("name")
+                .map(String::from_utf8_lossy_owned)
+                .ok_or_else(|| Error::logic("A coalesced value is stored before it is read."))?;
+            return Ok(format!("::std::mem::take(&mut {name})"));
+        };
+        let name = self.var_name();
+        variable.set_attr("name", Attr::Str(name.clone().into_bytes()));
+        self.null_safe_vars.push(name.clone());
+        let value = self.expr(&value)?;
+        Ok(format!("{{ {name} = {value}; {name}.clone() }}"))
     }
 
     /// `GetAttrExpression::getVarName()`, declared around the outermost
@@ -2474,6 +2531,13 @@ fn strip_reserved_prefix(name: &[u8]) -> Vec<u8> {
     name.strip_prefix(RESERVED_NAME_PREFIX)
         .unwrap_or(name)
         .to_vec()
+}
+
+/// `ModuleNode::importsMacros()`: whether a node imports macros for the
+/// whole template.
+fn imports_macros(node: &Node) -> bool {
+    (node.is(NodeClass::AssignMacroVariable) && node.attr_true("global"))
+        || node.child_nodes().iter().any(imports_macros)
 }
 
 /// `ModuleNode::compileIsTraitable()`.

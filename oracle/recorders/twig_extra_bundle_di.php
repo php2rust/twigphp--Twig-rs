@@ -26,7 +26,7 @@ use Symfony\Component\DependencyInjection\Reference;
 use Twig\Extra\TwigExtraBundle\DependencyInjection\Configuration;
 use Twig\Extra\TwigExtraBundle\DependencyInjection\TwigExtraExtension;
 
-const ALL = ['cache', 'html', 'markdown', 'intl', 'cssinliner', 'inky', 'string'];
+const ALL = ['cache', 'clock', 'html', 'markdown', 'intl', 'cssinliner', 'inky', 'string'];
 
 const COMMONMARK = [
     'extra_key' => true,
@@ -81,6 +81,7 @@ function autoload(array $installed, bool $commonmark): void
     require_once '/work/upstream/symfony/polyfill-deepclone/bootstrap.php';
     $packages = [
         'cache' => ['Twig\\Extra\\Cache\\', '/work/upstream/twig/cache-extra/extra/cache-extra/'],
+        'clock' => ['Twig\\Extra\\Clock\\', '/work/upstream/twig/clock-extra/'],
         'html' => ['Twig\\Extra\\Html\\', '/work/upstream/twig/html-extra/'],
         'markdown' => ['Twig\\Extra\\Markdown\\', '/work/upstream/twig/markdown-extra/'],
         'intl' => ['Twig\\Extra\\Intl\\', '/work/upstream/twig/intl-extra/'],

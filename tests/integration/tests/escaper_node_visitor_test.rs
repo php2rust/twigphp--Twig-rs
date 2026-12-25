@@ -1,4 +1,4 @@
-//! NodeVisitor/EscaperTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! NodeVisitor/EscaperTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
 //! Names and assertions are PHPUnit's; data-provider rows are written out
 //! as cases of one test. The templates are the `escaper_fetch_*` and
 //! `late_escape` findings sets, which PHP renders too
@@ -16,7 +16,9 @@
 //!
 //! Upstream: twig/twig tests/NodeVisitor/EscaperTest.php
 
-use php_value::{PhpArray, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use php_value::{PhpArray, PhpObject, Thrown, Value};
 use twig::Source;
 use twig::compiler::core_callable;
 
@@ -55,6 +57,12 @@ fn testTemplatesFetchTheEscaperOnlyWhenTheyEscape() {
             1,
             "&lt;br&gt;",
         ),
+        (
+            "autoescape tag around an embed tag",
+            "{% autoescape \"html\" %}{% embed \"embedded\" %}{% block content %}{{ foo }}{% endblock %}{% endembed %}{% endautoescape %}",
+            1,
+            "&lt;br&gt;",
+        ),
     ];
     let escaper = core_callable(r"Twig\Runtime\EscaperRuntime::escape")
         .expect("the escaper is a core callable")
@@ -87,4 +95,62 @@ fn testEscapeFilterAddedByALaterVisitorStillEscapes() {
         .and_then(|t| t.render(&env, PhpArray::new()))
         .unwrap();
     assert_eq!(b"&lt;br&gt;".as_slice(), output);
+}
+
+/// The object of Extension/EscaperTest.php's
+/// `testNullCoalescingUsesTheValueItChecked`: `getName()` gives its name
+/// once, then `null`.
+#[derive(Debug, Default)]
+struct NameOnce(AtomicBool);
+
+impl PhpObject for NameOnce {
+    fn class(&self) -> &'static str {
+        "class@anonymous"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn methods(&self) -> Vec<String> {
+        vec!["getName".to_owned()]
+    }
+
+    fn call_method(&self, name: &str, _: &[Value]) -> Option<Result<Value, Thrown>> {
+        name.eq_ignore_ascii_case("getName").then(|| {
+            Ok(if self.0.swap(true, Ordering::Relaxed) {
+                Value::Null
+            } else {
+                Value::from("<name>")
+            })
+        })
+    }
+}
+
+/// Upstream: twig/twig tests/Extension/EscaperTest.php
+#[test]
+fn testNullCoalescingUsesTheValueItChecked() {
+    // provideNullCoalescingEscaperCases()
+    for (strategy, escaped_value, escaped_fallback) in [
+        ("html", "&lt;name&gt;", "&lt;fallback&gt;"),
+        ("custom", "[<name>]", "[<fallback>]"),
+    ] {
+        let env = set_environment(&format!("escaper_coalescing_{strategy}"));
+        env.escaper_mut().set_escaper(b"custom", |value, _| {
+            Ok([b"[".as_slice(), value, b"]"].concat())
+        });
+        let render = |item: Option<&Value>| {
+            let mut context = PhpArray::new();
+            if let Some(item) = item {
+                context.insert("item", item.clone());
+            }
+            context.insert("fallback", Value::from("<fallback>"));
+            String::from_utf8(env.render(b"index", context).unwrap()).unwrap()
+        };
+        let item = Value::new_object(NameOnce::default());
+
+        assert_eq!(render(Some(&item)), escaped_value);
+        assert_eq!(render(Some(&item)), escaped_fallback);
+        assert_eq!(render(None), escaped_fallback);
+    }
 }

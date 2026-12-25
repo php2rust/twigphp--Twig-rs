@@ -72,13 +72,13 @@ function kernel_project(array $required): array
     // twig/cache-extra, whose CacheExtension makes TwigExtraExtension load
     // the "twig.cache" pool the tests look at (twig/extra-bundle's dev
     // dependency), is not in the demo: it loads from this repository's
-    // upstream/ (extra/cache-extra of the twig/twig v3.30.0 monorepo,
+    // upstream/ (extra/cache-extra of the twig/twig v3.32.1 monorepo,
     // upstream.tsv).
     $loader->setPsr4('Twig\\Extra\\Cache\\', ['/work/upstream/twig/cache-extra/extra/cache-extra/']);
     $loader->register(true);
     $versions = require $composerDir.'/installed.php';
     $versions['versions'] = array_intersect_key($versions['versions'], $kept);
-    $versions['versions']['twig/cache-extra'] = ['version' => '3.30.0.0'];
+    $versions['versions']['twig/cache-extra'] = ['version' => '3.32.1.0'];
     Composer\InstalledVersions::reload($versions);
     foreach (require $composerDir.'/autoload_files.php' as $identifier => $file) {
         if ($isKept($file) && empty($GLOBALS['__composer_autoload_files'][$identifier])) {

@@ -15,6 +15,7 @@
 //! Twig source copyright (c) Fabien Potencier; distributed under MIT.
 //!
 //! Upstream: twig/extra-bundle Resources/config/cache.php Resources/config/cssinliner.php
+//! Upstream: twig/extra-bundle Resources/config/clock.php
 //! Upstream: twig/extra-bundle Resources/config/html.php Resources/config/inky.php
 //! Upstream: twig/extra-bundle Resources/config/intl.php Resources/config/markdown.php
 //! Upstream: twig/extra-bundle Resources/config/string.php Resources/config/suggestor.php
@@ -46,6 +47,7 @@ type Body = fn(&ContainerConfigurator) -> DiResult<()>;
 /// The files, by name, and what each does.
 const FILES: &[(&str, Body)] = &[
     ("cache.php", cache),
+    ("clock.php", clock),
     ("cssinliner.php", cssinliner),
     ("html.php", html),
     ("inky.php", inky),
@@ -146,6 +148,21 @@ fn cache(container: &ContainerConfigurator) -> DiResult<()> {
             &format!("{CACHE_ITEM_POOL_INTERFACE} $twigCache"),
             ".twig.cache.inner",
         )?;
+    Ok(())
+}
+
+/// `Resources/config/clock.php`.
+fn clock(container: &ContainerConfigurator) -> DiResult<()> {
+    container
+        .services()?
+        .set(
+            Some("twig.extension.clock"),
+            Some("Twig\\Extra\\Clock\\ClockExtension"),
+        )?
+        .args(args([service("Psr\\Clock\\ClockInterface")
+            .null_on_invalid()
+            .into()]))?
+        .tag("twig.extension", PhpArray::new())?;
     Ok(())
 }
 

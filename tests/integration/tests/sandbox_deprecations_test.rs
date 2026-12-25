@@ -9,7 +9,7 @@
 
 use std::rc::Rc;
 
-use php_value::PhpArray;
+use php_value::{PhpArray, Value};
 use symfony_deprecation_contracts::{Deprecation, collect};
 use twig::Environment;
 use twig::extension::Extension;
@@ -111,4 +111,30 @@ fn testIncludeFunctionFalseSandboxedArgumentIsDeprecated() {
     );
 
     assert_eq!(output, "partial content");
+}
+
+/// Node/DeprecatedTest.php: the messages of the `deprecated` tag.
+///
+/// Upstream: twig/twig tests/Node/DeprecatedTest.php
+#[test]
+fn testTriggeredMessage() {
+    let twig = environment("deprecated_message", Vec::new());
+    let mut context = PhpArray::new();
+    context.insert("name", Value::from("%d"));
+
+    let (result, deprecations) = collect(|| twig.render(b"100%.twig", context));
+    result.unwrap();
+
+    let messages: Vec<_> = deprecations
+        .iter()
+        .map(|d| String::from_utf8_lossy(&d.message).into_owned())
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            r#"0 in "100%.twig" at line 1."#,
+            r#"4 in "100%.twig" at line 2."#,
+            r#"Since foo/bar 1.1: The %s template%d in "100%.twig" at line 3."#,
+        ]
+    );
 }

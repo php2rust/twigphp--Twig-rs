@@ -1,7 +1,7 @@
 //! `FilesystemLoader`: templates found in directories, by namespace.
 //!
 //! The rules that decide which file a name means are upstream's:
-//! `\` is `/`, repeated slashes are one, `@namespace/` selects the paths
+//! `\` is `/`, `.`, `..` and empty parts are resolved, `@namespace/` selects the paths
 //! of a namespace (`__main__` by default), a name cannot contain NUL nor
 //! go above its directory with `..`, and the paths of a namespace are
 //! searched in order. Where the files are read from is a [`FileSystem`]:
@@ -48,6 +48,9 @@ pub trait FileSystem {
     /// `getcwd()`.
     fn current_dir(&self) -> String;
 }
+
+/// `MAX_CACHED_KEYS`.
+const MAX_CACHED_KEYS: usize = 10_000;
 
 /// The identifier of the main namespace (`MAIN_NAMESPACE`).
 pub const MAIN_NAMESPACE: &str = "__main__";
@@ -103,8 +106,10 @@ pub struct FilesystemLoader<F: FileSystem = NativeFileSystem> {
     paths: RefCell<Vec<(String, Vec<String>)>>,
     /// `$cache`: the file of each normalized name found.
     cache: RefCell<HashMap<Vec<u8>, String>>,
-    /// `$errorCache`: the error of each normalized name not found.
+    /// `$errorCache`: the error of each name not found, as it was given.
     error_cache: RefCell<HashMap<Vec<u8>, Vec<u8>>>,
+    /// `$cacheKeyCache`: the cache key of each name, as it was given.
+    cache_keys: RefCell<HashMap<Vec<u8>, Vec<u8>>>,
     /// `$rootPath`, with a trailing directory separator.
     root_path: String,
 }
@@ -199,6 +204,7 @@ impl<F: FileSystem> FilesystemLoader<F> {
             paths: RefCell::default(),
             cache: RefCell::default(),
             error_cache: RefCell::default(),
+            cache_keys: RefCell::default(),
             root_path: root,
         };
         let paths: Vec<String> = paths.into_iter().map(Into::into).collect();
@@ -249,9 +255,16 @@ impl<F: FileSystem> FilesystemLoader<F> {
     ///
     /// A `LoaderError` when the path is not a directory.
     pub fn add_path(&self, path: &str, namespace: &str) -> Result<(), Error> {
-        let path = self.checked_path(path)?;
-        self.with_namespace(namespace, |paths| paths.push(path));
+        self.check_path(path)?;
+        self.add_unchecked_path(path, namespace);
         Ok(())
+    }
+
+    /// `addPath($path, $namespace, false)`: the caller already checked
+    /// that the path is a directory.
+    pub fn add_unchecked_path(&self, path: &str, namespace: &str) {
+        self.clear_caches();
+        self.with_namespace(namespace, |paths| paths.push(kept_path(path)));
     }
 
     /// `prependPath($path, $namespace)`.
@@ -260,9 +273,16 @@ impl<F: FileSystem> FilesystemLoader<F> {
     ///
     /// A `LoaderError` when the path is not a directory.
     pub fn prepend_path(&self, path: &str, namespace: &str) -> Result<(), Error> {
-        let path = self.checked_path(path)?;
-        self.with_namespace(namespace, |paths| paths.insert(0, path));
+        self.check_path(path)?;
+        self.prepend_unchecked_path(path, namespace);
         Ok(())
+    }
+
+    /// `prependPath($path, $namespace, false)`: the caller already checked
+    /// that the path is a directory.
+    pub fn prepend_unchecked_path(&self, path: &str, namespace: &str) {
+        self.clear_caches();
+        self.with_namespace(namespace, |paths| paths.insert(0, kept_path(path)));
     }
 
     /// The file a name means (`findTemplate($name)`), or the error that
@@ -276,12 +296,16 @@ impl<F: FileSystem> FilesystemLoader<F> {
             .map_err(|message| Error::loader(message, -1, None))
     }
 
-    /// Invalidates the caches (`$this->cache = $this->errorCache = []`),
-    /// then the path as kept: without trailing slashes, once it is a
-    /// directory.
-    fn checked_path(&self, path: &str) -> Result<String, Error> {
+    /// `$this->cache = $this->errorCache = $this->cacheKeyCache = []`.
+    fn clear_caches(&self) {
         self.cache.borrow_mut().clear();
         self.error_cache.borrow_mut().clear();
+        self.cache_keys.borrow_mut().clear();
+    }
+
+    /// Invalidates the caches, then checks that the path is a directory.
+    fn check_path(&self, path: &str) -> Result<(), Error> {
+        self.clear_caches();
         let check_path = if is_absolute_path(path) {
             path.to_owned()
         } else {
@@ -294,7 +318,7 @@ impl<F: FileSystem> FilesystemLoader<F> {
                 None,
             ));
         }
-        Ok(path.trim_end_matches(['/', '\\']).to_owned())
+        Ok(())
     }
 
     fn namespace_paths(&self, namespace: &str) -> Option<Vec<String>> {
@@ -318,23 +342,25 @@ impl<F: FileSystem> FilesystemLoader<F> {
     }
 
     /// `findTemplate($name)`; the error is the `LoaderError` message.
-    fn find(&self, name: &[u8]) -> Result<String, Vec<u8>> {
-        let name = normalize_name(name);
+    fn find(&self, original: &[u8]) -> Result<String, Vec<u8>> {
+        let name = normalize_name(original);
         if let Some(path) = self.cache.borrow().get(&name) {
             return Ok(path.clone());
         }
-        if let Some(message) = self.error_cache.borrow().get(&name) {
+        if let Some(message) = self.error_cache.borrow().get(original) {
             return Err(message.clone());
         }
 
         let (namespace, shortname) = parse_name(&name)?;
-        validate_name(shortname)?;
+        validate_name(shortname, original)?;
 
         let namespace = String::from_utf8_lossy(namespace);
         let Some(paths) = self.namespace_paths(&namespace) else {
             let message = format!("There are no registered paths for namespace \"{namespace}\".")
                 .into_bytes();
-            self.error_cache.borrow_mut().insert(name, message.clone());
+            self.error_cache
+                .borrow_mut()
+                .insert(original.to_vec(), message.clone());
             return Err(message);
         };
 
@@ -355,13 +381,15 @@ impl<F: FileSystem> FilesystemLoader<F> {
 
         let message = [
             b"Unable to find template \"".as_slice(),
-            &name,
+            original,
             b"\" (looked into: ",
             paths.join(", ").as_bytes(),
             b").",
         ]
         .concat();
-        self.error_cache.borrow_mut().insert(name, message.clone());
+        self.error_cache
+            .borrow_mut()
+            .insert(original.to_vec(), message.clone());
         Err(message)
     }
 }
@@ -376,27 +404,31 @@ impl<F: FileSystem> Loader for FilesystemLoader<F> {
         let code = self.files.read(&path)?;
         Ok(Source::with_path(
             code,
-            String::from_utf8_lossy(name),
+            String::from_utf8_lossy(&normalize_name(name)),
             path.into_bytes(),
         ))
     }
 
     /// The file, relative to the root path when it is under it.
     fn get_cache_key(&self, name: &[u8]) -> Result<Vec<u8>, Error> {
+        if let Some(key) = self.cache_keys.borrow().get(name) {
+            return Ok(key.clone());
+        }
         let path = self.find_template(name)?;
-        Ok(path
+        let key = path
             .strip_prefix(self.root_path.as_str())
             .unwrap_or(&path)
             .as_bytes()
-            .to_vec())
+            .to_vec();
+        let mut keys = self.cache_keys.borrow_mut();
+        if keys.len() < MAX_CACHED_KEYS {
+            keys.insert(name.to_vec(), key.clone());
+        }
+        Ok(key)
     }
 
     fn exists(&self, name: &[u8]) -> bool {
-        let name = normalize_name(name);
-        if self.cache.borrow().contains_key(&name) {
-            return true;
-        }
-        self.find(&name).is_ok()
+        self.find(name).is_ok()
     }
 
     /// `filemtime($path) < $time`; PHP's `false` is 0.
@@ -406,17 +438,49 @@ impl<F: FileSystem> Loader for FilesystemLoader<F> {
     }
 }
 
-/// `normalizeName()`: `\` is `/`, and repeated slashes are one.
+/// A path as it is kept: `rtrim($path, '/\\')`.
+fn kept_path(path: &str) -> String {
+    path.trim_end_matches(['/', '\\']).to_owned()
+}
+
+/// `normalizeName()`: `\` is `/`, the `.`, `..` and empty parts are
+/// resolved after the namespace, and the main namespace is left out.
 fn normalize_name(name: &[u8]) -> Vec<u8> {
-    let mut normalized = Vec::with_capacity(name.len());
-    for &b in name {
-        let b = if b == b'\\' { b'/' } else { b };
-        if b == b'/' && normalized.last() == Some(&b'/') {
-            continue;
-        }
-        normalized.push(b);
+    const MAIN_PREFIX: &[u8] = b"@__main__/";
+    let name: Vec<u8> = name
+        .iter()
+        .map(|&b| if b == b'\\' { b'/' } else { b })
+        .collect();
+    // `#(?:^|/)[/.]|^@__main__/#`
+    let starts = |b: Option<&u8>| matches!(b, Some(b'/' | b'.'));
+    if !starts(name.first())
+        && !name.windows(2).any(|w| w[0] == b'/' && starts(w.get(1)))
+        && !name.starts_with(MAIN_PREFIX)
+    {
+        return name;
     }
-    normalized
+    let (prefix, rest) = match name.iter().position(|&b| b == b'/') {
+        Some(slash) if name.first() == Some(&b'@') => name.split_at(slash + 1),
+        _ => name.split_at(0),
+    };
+    let mut parts: Vec<&[u8]> = Vec::new();
+    for part in rest.split(|&b| b == b'/') {
+        if part == b".." && parts.last().is_some_and(|last| *last != b"..") {
+            parts.pop();
+        } else if !part.is_empty() && part != b"." {
+            parts.push(part);
+        }
+    }
+    let rest = parts.join(&b'/');
+    if prefix.is_empty() || prefix == MAIN_PREFIX {
+        // without the main namespace, a name starting with "@" would be
+        // read as a namespaced name
+        if rest.starts_with(b"@") {
+            return [MAIN_PREFIX, &rest].concat();
+        }
+        return rest;
+    }
+    [prefix, &rest].concat()
 }
 
 /// `parseName()`: the namespace and the name in it.
@@ -436,7 +500,7 @@ fn parse_name(name: &[u8]) -> Result<(&[u8], &[u8]), Vec<u8>> {
 }
 
 /// `validateName()`: no NUL byte, and no `..` above the directory.
-fn validate_name(name: &[u8]) -> Result<(), Vec<u8>> {
+fn validate_name(name: &[u8], original: &[u8]) -> Result<(), Vec<u8>> {
     if name.contains(&0) {
         return Err(b"A template name cannot contain NUL bytes.".to_vec());
     }
@@ -453,7 +517,7 @@ fn validate_name(name: &[u8]) -> Result<(), Vec<u8>> {
             return Err([
                 b"Looks like you try to load a template outside configured directories ("
                     .as_slice(),
-                name,
+                original,
                 b").",
             ]
             .concat());

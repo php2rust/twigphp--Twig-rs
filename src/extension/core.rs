@@ -158,10 +158,17 @@ impl Extension for CoreExtension {
             test("divisible by", NodeClass::DivisiblebyTest).one_mandatory_argument(),
             TwigCallable::test("constant", None).node_class(NodeClass::ConstantTest),
             TwigCallable::test("empty", Some(&core("testEmpty"))).always_allowed_in_sandbox(),
-            TwigCallable::test("iterable", Some("is_iterable")).always_allowed_in_sandbox(),
-            TwigCallable::test("sequence", Some(&core("testSequence"))).always_allowed_in_sandbox(),
-            TwigCallable::test("mapping", Some(&core("testMapping"))).always_allowed_in_sandbox(),
-            test("true", NodeClass::TrueTest),
+            TwigCallable::test("iterable", Some("is_iterable"))
+                .node_class(NodeClass::NonStringCoercingInputTest)
+                .always_allowed_in_sandbox(),
+            TwigCallable::test("sequence", Some(&core("testSequence")))
+                .node_class(NodeClass::NonStringCoercingInputTest)
+                .always_allowed_in_sandbox(),
+            TwigCallable::test("mapping", Some(&core("testMapping")))
+                .node_class(NodeClass::NonStringCoercingInputTest)
+                .always_allowed_in_sandbox(),
+            test("true", NodeClass::SameAsTrueTest),
+            test("false", NodeClass::SameAsFalseTest),
         ]
     }
 
@@ -177,9 +184,7 @@ impl Extension for CoreExtension {
         vec![
             // unary operators
             unary(C::NotUnary, "not", 50).with_precedence_change(change("3.15", 70)),
-            unary(C::SpreadUnary, "...", 512)
-                .with_description("Spread operator")
-                .with_operand_precedence(0),
+            ExpressionParser::builtin(ParserKind::Spread),
             unary(C::NegUnary, "-", 500),
             unary(C::PosUnary, "+", 500),
             // binary operators

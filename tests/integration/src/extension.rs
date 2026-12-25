@@ -18,14 +18,19 @@ use std::rc::Rc;
 use twig::callable::DeprecatedCallableInfo;
 use twig::error::Error;
 use twig::extension::Extension;
+use twig::extension::attribute::{
+    AsTwigFilter, AsTwigFunction, AsTwigTest, AttributeExtension, ClassMetadata, MethodMetadata,
+    MethodParameter, TwigAttribute,
+};
 use twig::extension::sandbox::SandboxExtension;
 use twig::node::{Node, expression, statement};
 use twig::parser::Parser;
+use twig::runtime_loader::FactoryRuntimeLoader;
 use twig::sandbox::SecurityPolicy;
 use twig::token::{Token, TokenType};
 use twig::token_parser::TokenParser;
 use twig::util::callable_arguments::Parameter as P;
-use twig::{Attr, TwigCallable};
+use twig::{Attr, Environment, TwigCallable};
 
 const CLOSURE: Option<&str> = Some("{closure}");
 
@@ -63,7 +68,114 @@ pub fn extensions() -> Vec<Rc<dyn Extension>> {
             None,
         )),
         Rc::new(FixtureExtension),
+        Rc::new(FixtureExtensionWithAttributes::new("*")),
+        Rc::new(lazy_extension_with_attributes()),
     ]
+}
+
+/// `TwigTestExtensionWithAttributes`: an extension that extends
+/// `AttributeExtension`, so its callables run on the registered object.
+pub struct FixtureExtensionWithAttributes {
+    #[allow(dead_code, reason = "the build script renders nothing")]
+    pub wrapper: &'static str,
+    attributes: AttributeExtension,
+}
+
+impl FixtureExtensionWithAttributes {
+    pub const CLASS: &'static str = "Twig\\Tests\\TwigTestExtensionWithAttributes";
+
+    fn new(wrapper: &'static str) -> Self {
+        Self {
+            wrapper,
+            attributes: AttributeExtension::new(attributes(Self::CLASS, "")),
+        }
+    }
+}
+
+impl Extension for FixtureExtensionWithAttributes {
+    fn name(&self) -> &str {
+        self.attributes.name()
+    }
+
+    fn check(&self) -> Result<(), Error> {
+        self.attributes.check()
+    }
+
+    fn filters(&self) -> Vec<TwigCallable> {
+        self.attributes.filters()
+    }
+
+    fn functions(&self) -> Vec<TwigCallable> {
+        self.attributes.functions()
+    }
+
+    fn tests(&self) -> Vec<TwigCallable> {
+        self.attributes.tests()
+    }
+}
+
+/// `TwigTestLazyExtensionWithAttributes`, which a runtime loader makes.
+pub struct LazyExtensionWithAttributes {
+    #[allow(dead_code, reason = "the build script renders nothing")]
+    pub wrapper: &'static str,
+}
+
+impl LazyExtensionWithAttributes {
+    pub const CLASS: &'static str = "Twig\\Tests\\TwigTestLazyExtensionWithAttributes";
+}
+
+/// `new AttributeExtension(TwigTestLazyExtensionWithAttributes::class)`.
+fn lazy_extension_with_attributes() -> AttributeExtension {
+    AttributeExtension::new(attributes(LazyExtensionWithAttributes::CLASS, "lazy_")).of_extension()
+}
+
+/// `IntegrationTest::getRuntimeLoaders()`.
+pub fn register_runtimes(env: &Environment) {
+    env.add_runtime_loader(Rc::new(
+        FactoryRuntimeLoader::default().with(LazyExtensionWithAttributes::CLASS, || {
+            Ok(Rc::new(LazyExtensionWithAttributes { wrapper: "+" }))
+        }),
+    ));
+}
+
+/// The attributes of the two classes: a function, a filter and a test
+/// whose names start with `prefix`.
+fn attributes(class: &str, prefix: &str) -> ClassMetadata {
+    let method = |method: &str, name: &str, attribute: TwigAttribute| MethodMetadata {
+        name: method.to_owned(),
+        parameters: vec![MethodParameter::new(req("value"), Some("string"))],
+        attributes: vec![attribute],
+        rust: Some(path(&format!("{prefix}{name}"))),
+    };
+    ClassMetadata {
+        name: class.to_owned(),
+        methods: vec![
+            method(
+                "attributeFunction",
+                "attribute_wrap",
+                TwigAttribute::Function(AsTwigFunction {
+                    name: format!("{prefix}attribute_function"),
+                    ..AsTwigFunction::default()
+                }),
+            ),
+            method(
+                "attributeFilter",
+                "attribute_wrap",
+                TwigAttribute::Filter(AsTwigFilter {
+                    name: format!("{prefix}attribute_filter"),
+                    ..AsTwigFilter::default()
+                }),
+            ),
+            method(
+                "attributeTest",
+                "attribute_test",
+                TwigAttribute::Test(AsTwigTest {
+                    name: format!("{prefix}attribute_test"),
+                    ..AsTwigTest::default()
+                }),
+            ),
+        ],
+    }
 }
 
 fn filter(name: &str, rust: &str, parameters: Vec<P>) -> TwigCallable {

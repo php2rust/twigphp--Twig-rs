@@ -30,6 +30,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use php_value::PhpArray;
+use php_value::bcmath::BcNumber;
+use php_value::iteration::Generator;
 use php_value::object::{ArrayIterator, ArrayObject};
 use php_value::value::{PhpObject, Thrown, Value};
 use symfony_deprecation_contracts::collect;
@@ -38,12 +40,14 @@ use twig::extension::Extension;
 use twig::extension::sandbox::SandboxExtension;
 use twig::extension::string_loader::StringLoaderExtension;
 use twig::loader::{CompiledArrayLoader, CompiledEntry};
+use twig::markup::Markup;
 use twig::sandbox::{SecurityPolicy, SecurityPolicyInterface, SourcePolicyInterface};
 use twig::source::Source;
 use twig::{Autoescape, Environment, EnvironmentOptions};
 use twig_integration::legacy_sandbox::{
-    ArrayLikeObject, ChildClass, ColumnObject, CyclicTraversableObject, FooObject, MagicCallObject,
-    MagicObject, StringablePlainObject, StringableTraversableObject, unsafe_test_calls,
+    AppendIterator, ArrayLikeObject, ChildClass, ColumnObject, CyclicTraversableObject, FooObject,
+    MagicCallObject, MagicObject, StringablePlainObject, StringableTraversableObject,
+    unsafe_test_calls,
 };
 use twig_integration::legacy_sandbox_extension::LegacySandboxTestExtension;
 
@@ -365,6 +369,7 @@ const CORE_TAGS: &[(&str, &str)] = &[
     ("flush", "{% flush %}"),
     ("for", "{% for i in 1..2 %}{% endfor %}"),
     ("from", "{% from \"macros\" import foo %}"),
+    ("guard", "{% guard function max %}{% endguard %}"),
     ("if", "{% if false %}{% endif %}"),
     ("import", "{% import \"macros\" as macros %}"),
     ("include", "{% include \"macros\" %}"),
@@ -614,6 +619,7 @@ const CORE_TESTS: &[&str] = &[
     "{{ 2 is even ? \"y\" }}",
     "{{ 3 is odd ? \"y\" }}",
     "{{ true is true ? \"y\" }}",
+    "{{ false is false ? \"y\" }}",
     "{{ 1 is same as(1) ? \"y\" }}",
     "{{ 4 is divisible by(2) ? \"y\" }}",
     "{{ [] is sequence ? \"y\" }}",
@@ -1106,7 +1112,7 @@ fn cases(set: &str) -> Vec<String> {
 #[test]
 fn testSandboxUnallowedToString() {
     let names = cases("unallowed_to_string");
-    assert_eq!(names.len(), 70);
+    assert_eq!(names.len(), 78);
     for name in names {
         let twig = env(
             "unallowed_to_string",
@@ -1273,6 +1279,8 @@ fn testSandboxAllowedToString() {
         ("set_object", "foo"),
         ("do_object_discarded", ""),
         ("set_object_assigned", "1"),
+        ("do_assignment_discarded", "1"),
+        ("do_sequence_destructuring_discarded", "5"),
         ("is_defined1", "1"),
         ("is_defined2", ""),
         ("is_null", ""),
@@ -2530,4 +2538,454 @@ fn imported_macro_namespace_observes_sandbox_policy_changes() {
     )));
     outcomes.push(outcome(render_theme()));
     assert_eq!(outcomes, php_outcomes("/T001"));
+}
+
+#[test]
+fn testSandboxDoesNotAllowCallingTheMarkupConstructor() {
+    // getMarkupConstructorTemplates()
+    for name in ["context_value", "mixed_case", "captured_value"] {
+        let markup = Markup::value("<b>safe</b>", "UTF-8");
+        let twig = env(
+            "markup_constructor",
+            Cfg {
+                tags: &["set"],
+                ..sandboxed()
+            },
+        );
+        assert_member(
+            render(&twig, name, map(vec![("m", markup.clone())])),
+            ErrorKind::SecurityNotAllowedMethod,
+            Markup::CLASS,
+            "__construct",
+        );
+        assert_eq!(
+            markup.to_php_string_or_stringable(),
+            Some("<b>safe</b>".into())
+        );
+    }
+}
+
+#[test]
+fn testSandboxAllowsCallingMarkupMethods() {
+    let twig = env("markup_methods", sandboxed());
+    assert_eq!(
+        render(
+            &twig,
+            "index",
+            map(vec![("m", Markup::value("<b>", "UTF-8"))])
+        )
+        .unwrap(),
+        "3-UTF-8"
+    );
+}
+
+#[test]
+fn testSandboxBlocksToStringOnDynamicEmbedParent() {
+    let twig = env(
+        "embed_dynamic_parent",
+        Cfg {
+            tags: &["embed", "extends"],
+            variant: "embed_callables",
+            ..sandboxed()
+        },
+    );
+    assert_to_string_refused(render(&twig, "index", params()));
+}
+
+#[test]
+fn testSandboxChecksCallablesInDynamicEmbedParent() {
+    // getSandboxDynamicEmbedParentCallablesTests()
+    for (name, kind) in [
+        ("filter", ErrorKind::SecurityNotAllowedFilter),
+        ("function", ErrorKind::SecurityNotAllowedFunction),
+        ("nested_function", ErrorKind::SecurityNotAllowedFunction),
+        ("test", ErrorKind::SecurityNotAllowedTest),
+    ] {
+        let twig = env(
+            "embed_dynamic_parent",
+            Cfg {
+                tags: &["embed", "extends"],
+                strict: true,
+                variant: "embed_callables",
+                ..sandboxed()
+            },
+        );
+        assert_kind(render(&twig, name, PhpArray::new()), kind);
+    }
+}
+
+#[test]
+fn testSandboxUnallowedToStringThroughArrayUnion() {
+    let names = cases("array_union");
+    assert_eq!(names.len(), 31);
+    for name in names {
+        let twig = env(
+            "array_union",
+            Cfg {
+                tags: &["if", "for", "include", "extends", "import", "from", "embed"],
+                filters: &["join", "replace", "sort"],
+                functions: &["include", "block", "max", "min"],
+                ..sandboxed()
+            },
+        );
+        let context = params();
+        FooObject::reset();
+        let error = render(&twig, &name, context).expect_err(&name);
+        assert_eq!(
+            error.kind(),
+            ErrorKind::SecurityNotAllowedMethod,
+            "{name}: {error}"
+        );
+        assert_eq!(error.security_class_name(), Some(FOO), "{name}");
+        assert_eq!(error.security_name(), Some(&b"__tostring"[..]), "{name}");
+        assert_eq!(FooObject::called("__toString"), 0, "{name}");
+    }
+}
+
+#[test]
+fn testSandboxAllowsArrayUnion() {
+    let twig = env(
+        "array_union_allowed",
+        Cfg {
+            filters: &["join"],
+            methods: &[(FOO, &["__toString"])],
+            functions: &["include"],
+            ..sandboxed()
+        },
+    );
+    assert_eq!(
+        render(&twig, "index", params()).unwrap(),
+        "1,2,5|3|2|foo|in|layout"
+    );
+}
+
+/// PHP's operators give a new `BcMath\Number` for one, which the printed
+/// result is checked for. The Rust operators do not take `BcMath\Number`
+/// objects (a `TypeError`), so the test is that no operator prints it, and
+/// that the compiled code checks the result of each one.
+#[test]
+fn testSandboxUnallowedToStringThroughArithmetic() {
+    let names = cases("arithmetic");
+    assert_eq!(names.len(), 10);
+    for name in names {
+        let twig = env(
+            "arithmetic",
+            Cfg {
+                filters: &["join"],
+                ..sandboxed()
+            },
+        );
+        let source = twig.loader().unwrap().source_context(name.as_bytes());
+        let code = twig.compile_source(source.unwrap()).unwrap();
+        assert!(code.contains("ensure_to_string_allowed"), "{name}: {code}");
+
+        let number = BcNumber::new(&s("42")).unwrap();
+        render(&twig, &name, map(vec![("num", object(number))])).expect_err(&name);
+    }
+}
+
+/// The environment of the `traversables` sets.
+fn traversables_env() -> Environment {
+    let twig = env(
+        "checked_traversable",
+        Cfg {
+            tags: &["set"],
+            filters: &["pairs", "filter", "length", "join", "twice"],
+            variant: "traversables",
+            ..sandboxed()
+        },
+    );
+    with_policy(&twig, |p| p.set_allowed_functions(&["join_args"]));
+    twig
+}
+
+/// A generator that yields the pairs given.
+fn generator(pairs: Vec<(Value, Value)>) -> Value {
+    Generator::object(pairs.into_iter().map(Ok))
+}
+
+/// `yield from ['a', 'b']; yield from ['c'];`
+fn pages() -> Vec<(Value, Value)> {
+    vec![
+        (Value::Int(0), s("a")),
+        (Value::Int(1), s("b")),
+        (Value::Int(0), s("c")),
+    ]
+}
+
+#[test]
+fn testCheckedTraversableKeepsKeysAnArrayCannotHold() {
+    // getTraversablesWithKeysAnArrayCannotHold()
+    for (items, expected) in [
+        (pages(), "0:a,1:b,0:c"),
+        (vec![(s("1"), s("a")), (Value::Int(1), s("b"))], "1:a,1:b"),
+        (vec![(Value::Float(1.5), s("a"))], "1.5:a"),
+    ] {
+        assert_eq!(
+            render(
+                &traversables_env(),
+                "pairs",
+                map(vec![("items", generator(items))])
+            )
+            .unwrap(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn testCheckedTraversableWithRepeatedKeysCanBeIteratedMoreThanOnce() {
+    assert_eq!(
+        render(
+            &traversables_env(),
+            "twice",
+            map(vec![("items", object(AppendIterator(pages())))])
+        )
+        .unwrap(),
+        "3/a,b,c/0:a,1:b,0:c,0:a,1:b,0:c"
+    );
+}
+
+#[test]
+fn testCheckedTraversableWithRepeatedKeysChecksEveryItem() {
+    let items = generator(vec![
+        (Value::Int(0), FooObject::value()),
+        (Value::Int(0), s("a")),
+    ]);
+    assert_to_string_refused(render(
+        &traversables_env(),
+        "join",
+        map(vec![("items", items)]),
+    ));
+}
+
+/// A `string` variadic parameter and an untyped one are declared the same
+/// here, so upstream's first two rows are one.
+#[test]
+fn testSpreadReachingUnsafeParamStillWraps() {
+    let names = cases("spread_unsafe");
+    assert_eq!(names.len(), 6);
+    for name in names {
+        let twig = env(
+            "spread_unsafe",
+            Cfg {
+                variant: "spreads",
+                functions: &[
+                    "mixed_fn_variadic",
+                    "mixed_fn_optional",
+                    "mixed_fn_named",
+                    "mixed_fn_two",
+                    "mixed_fn_unsafe_first",
+                ],
+                ..sandboxed()
+            },
+        );
+        let context = map(vec![
+            ("obj", FooObject::value()),
+            ("args", array(vec![Value::Int(1), FooObject::value()])),
+        ]);
+        let error = render(&twig, &name, context).expect_err(&name);
+        assert_eq!(error.security_class_name(), Some(FOO), "{name}: {error}");
+        assert_eq!(error.security_name(), Some(&b"__tostring"[..]), "{name}");
+    }
+}
+
+#[test]
+fn testSpreadKeepsEveryItemOfATraversableWithRepeatedKeys() {
+    // getSpreadsOfATraversableWithRepeatedKeys()
+    for (name, expected) in [
+        ("arguments", "abc"),
+        ("sequence", "xabc"),
+        ("mapping", "xabc"),
+    ] {
+        assert_eq!(
+            render(
+                &traversables_env(),
+                name,
+                map(vec![("pages", generator(pages()))])
+            )
+            .unwrap(),
+            expected,
+            "{name}"
+        );
+    }
+}
+
+/// Renders a template of the `test_inputs` set with `obj`, the tests
+/// `tests` allowed.
+fn render_test_input(name: &str, tests: &[&str], cfg: Cfg<'_>) -> Result<String, Error> {
+    let twig = env(
+        "test_inputs",
+        Cfg {
+            tests,
+            variant: "test_inputs",
+            ..cfg
+        },
+    );
+    FooObject::reset();
+    render(&twig, name, map(vec![("obj", FooObject::value())]))
+}
+
+#[track_caller]
+fn assert_to_string_message(result: Result<String, Error>) {
+    assert_error(
+        result,
+        ErrorKind::SecurityNotAllowedMethod,
+        &format!("Calling \"__tostring\" method on a \"{FOO}\" object is not allowed"),
+    );
+}
+
+/// The `RuntimeError` whose previous error is a `TypeError`.
+#[track_caller]
+fn assert_type_error(result: Result<String, Error>) {
+    let error = assert_kind(result, ErrorKind::Runtime);
+    assert!(
+        message(&error).contains("must be of type int, Twig\\Tests\\Extension\\FooObject given"),
+        "{error}"
+    );
+}
+
+/// `getStringCoercingTestCallables()`: a `string` parameter and a cast in
+/// the test are one Rust test.
+#[test]
+fn testSandboxBlocksToStringOnTestInput() {
+    assert_to_string_message(render_test_input(
+        "unsafe_test",
+        &["unsafe_test"],
+        sandboxed(),
+    ));
+}
+
+#[test]
+fn testSafeTestInputTypeSkipsToStringWrap() {
+    assert_type_error(render_test_input("safe_test", &["safe_test"], sandboxed()));
+}
+
+#[test]
+fn testDynamicTestInputMapsAfterBoundArguments() {
+    assert_to_string_message(render_test_input(
+        "unsafe_test_name",
+        &["unsafe_test_name"],
+        sandboxed(),
+    ));
+}
+
+#[test]
+fn testSafeDynamicTestInputTypeSkipsToStringWrap() {
+    assert_type_error(render_test_input(
+        "safe_test_name",
+        &["safe_test_name"],
+        sandboxed(),
+    ));
+}
+
+/// The test named `safe_test` upstream is `unsafe_test` here.
+#[test]
+fn testSandboxAllowsToStringOnTestInputWhenMethodIsAllowed() {
+    let output = render_test_input(
+        "unsafe_test",
+        &["unsafe_test"],
+        Cfg {
+            methods: &[(FOO, &["__toString"])],
+            ..sandboxed()
+        },
+    );
+    assert_eq!(output.unwrap(), "yes");
+    assert_eq!(FooObject::called("__toString"), 1);
+}
+
+#[test]
+fn testSandboxBlocksToStringOnTestReturnUsedAsTestInput() {
+    assert_to_string_message(render_test_input(
+        "return_as_unsafe_input",
+        &["returns_object", "unsafe_test"],
+        sandboxed(),
+    ));
+}
+
+#[test]
+fn testSafeTestInputTypeDoesNotWrapNestedTestReturn() {
+    assert_type_error(render_test_input(
+        "return_as_safe_input",
+        &["returns_object", "safe_test"],
+        sandboxed(),
+    ));
+}
+
+#[test]
+fn testSandboxBlocksToStringOnTestResult() {
+    // getStringCoercingTestResultUsages()
+    for name in ["direct_output", "concatenation", "filter_input"] {
+        assert_to_string_message(render_test_input(
+            name,
+            &["returns_input"],
+            Cfg {
+                filters: &["upper"],
+                ..sandboxed()
+            },
+        ));
+    }
+}
+
+/// Renders the cases, whose object must not be cast to a string.
+fn assert_without_to_string(cases: &[(&str, &str)]) {
+    for (name, expected) in cases {
+        let output = render_test_input(
+            name,
+            &[],
+            Cfg {
+                filters: &["upper"],
+                ..sandboxed()
+            },
+        );
+        assert_eq!(output.unwrap(), *expected, "{name}");
+        assert_eq!(FooObject::called("__toString"), 0, "{name}");
+    }
+}
+
+#[test]
+fn testSandboxAllowsTrueAndFalseTestsWithoutToString() {
+    // getTrueAndFalseTestUsages()
+    assert_without_to_string(&[
+        ("true_direct_output", ""),
+        ("false_direct_output", ""),
+        ("true_concatenation", ""),
+        ("false_filter_input", ""),
+        ("true_boolean_context", "no"),
+        ("not_false_boolean_context", "yes"),
+    ]);
+}
+
+#[test]
+fn testSandboxAllowsTruthinessCheckInBooleanContextWithoutToString() {
+    assert_without_to_string(&[("truthiness", "yes")]);
+}
+
+#[test]
+fn testSandboxAllowsNonStringCoercingBuiltInTestInput() {
+    // getNonStringCoercingBuiltInTests()
+    assert_without_to_string(&[("iterable", "no"), ("sequence", "no"), ("mapping", "yes")]);
+}
+
+#[test]
+fn testSourcePolicySandboxBlocksToStringOnTestInput() {
+    let twig = source_policy_env(
+        "test_inputs",
+        Cfg {
+            source_policy: source_policy(always),
+            tests: &["unsafe_test"],
+            variant: "test_inputs",
+            ..Cfg::default()
+        },
+    );
+    assert_to_string_message(render(
+        &twig,
+        "unsafe_test",
+        map(vec![("obj", FooObject::value())]),
+    ));
+}
+
+#[test]
+fn testAlwaysAllowedInSandboxTestStillEnforcesToStringPolicyOnInput() {
+    assert_to_string_message(render_test_input("always_safe_test", &[], sandboxed()));
 }

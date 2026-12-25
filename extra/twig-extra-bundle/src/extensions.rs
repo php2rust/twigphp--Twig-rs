@@ -40,6 +40,15 @@ impl Extensions {
             tags: &["cache"],
         },
         CatalogEntry {
+            name: "clock",
+            class: r"Twig\Extra\Clock\ClockExtension",
+            class_name: "ClockExtension",
+            package: "twig/clock-extra",
+            filters: &[],
+            functions: &["now", "today"],
+            tags: &[],
+        },
+        CatalogEntry {
             name: "html",
             class: r"Twig\Extra\Html\HtmlExtension",
             class_name: "HtmlExtension",
@@ -91,6 +100,7 @@ impl Extensions {
                 "locale_names",
                 "currency_names",
                 "timezone_names",
+                "collate",
             ],
             tags: &[],
         },

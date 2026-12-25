@@ -147,6 +147,7 @@ fn build() {
             }
         };
         extension::register_enums(&env);
+        extension::register_runtimes(&env);
         let templates: Vec<(Vec<u8>, Vec<u8>)> = record["templates"]
             .as_array()
             .unwrap()
@@ -299,6 +300,14 @@ const FILESYSTEM_SETS: &[(&str, &[(&str, &[&str])], bool, bool, &[(&str, &str)])
         true,
         &[],
     ),
+    // ErrorTest::testTwigExceptionGuessWithFilesystemLoaderOutsideDebugMode()
+    (
+        "errors_without_debug",
+        &[("__main__", &["Fixtures/errors"])],
+        true,
+        false,
+        &[],
+    ),
     // ErrorTest::testErrorFromFilesystemLoader()
     (
         "errors_extends",
@@ -311,6 +320,31 @@ const FILESYSTEM_SETS: &[(&str, &[(&str, &[&str])], bool, bool, &[(&str, &str)])
     // the two files the test writes
     ("loader_change_a", &[], false, false, &[("index.twig", "a")]),
     ("loader_change_b", &[], false, false, &[("index.twig", "b")]),
+    // EnvironmentTest: the files that the tests of the template path write
+    (
+        "relocated",
+        &[],
+        true,
+        false,
+        &[
+            (
+                "relocated.twig",
+                "{% embed \"relocated_layout.twig\" %}{% block content %}{{ foo }}{% endblock %}{% endembed %}",
+            ),
+            ("relocated_layout.twig", "{% block content %}{% endblock %}"),
+        ],
+    ),
+    (
+        "lazy_path",
+        &[],
+        true,
+        false,
+        &[
+            ("lazy_path.twig", "{{ foo }}"),
+            ("loader_swap.twig", "{{ foo }}"),
+            ("failing_loader.twig", "{{ foo }}"),
+        ],
+    ),
     // environment_object_test.rs: the file the test writes
     (
         "environment_object",
@@ -358,7 +392,15 @@ pub static FILESYSTEM_SETS: &[(&str, &[::twig::loader::CompiledEntry])] = &[
             .iter()
             .map(|n| loader.get_source_context(n).unwrap())
             .collect();
-        sources.extend(strings.iter().map(|(n, c)| Source::new(*c, *n)));
+        sources.extend(strings.iter().map(|(n, c)| {
+            // a file has a path, which only debug templates keep
+            let path = if *debug {
+                String::new()
+            } else {
+                format!("/{n}")
+            };
+            Source::with_path(*c, *n, path)
+        }));
         let module = compiler::compile_sources(&env, &sources, &[], true).unwrap();
         let _ = writeln!(
             modules,

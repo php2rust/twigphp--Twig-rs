@@ -1,4 +1,4 @@
-//! CallMacroTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef:
+//! CallMacroTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689:
 //! `MacroNamespace::has()` / `call()` and macro calls from templates. The
 //! templates are the `macro_*` sets of `tests/data/findings_templates.json`
 //! (real Twig renders them into `tests/data/findings.json`); names,
@@ -330,4 +330,58 @@ fn testCallingAMacroOnItsOwnReportsMacrosImportedInTheTemplateBody() {
         call_macro(&twig, &template, "row", &PhpArray::new()),
         r#"Macros imported in the body of template "index" are not available because the body was not rendered"#,
     );
+}
+
+const NOT_RENDERED: &str = r#"Macros imported in the body of template "index" are not available because the body was not rendered"#;
+
+#[test]
+fn testMacrosImportedInARenderAreNotAvailableInTheNextOne() {
+    // provideConditionalImports()
+    for set in [
+        "macro_conditional_import_block",
+        "macro_conditional_from_body",
+    ] {
+        let (twig, template) = load(set);
+        let render = |import: bool| {
+            let mut context = PhpArray::new();
+            context.insert("import", Value::Bool(import));
+            template.render(&twig, context)
+        };
+
+        assert_eq!(render(true).unwrap(), b"label", "{set}");
+        assert_runtime_error_contains(render(false), NOT_RENDERED);
+    }
+}
+
+#[test]
+fn testRenderingABlockAfterTheBodyReportsMacrosImportedInTheTemplateBody() {
+    let (twig, template) = load("macro_block_body_import");
+
+    assert_eq!(template.render(&twig, PhpArray::new()).unwrap(), b"label");
+
+    assert_runtime_error_contains(
+        template.render_block(&twig, b"field", PhpArray::new(), &Blocks::new(), true),
+        NOT_RENDERED,
+    );
+}
+
+#[test]
+fn testCallingAMacroAfterTheBodyReportsMacrosImportedInTheTemplateBody() {
+    let (twig, template) = load("macro_from_body_row");
+
+    assert_eq!(template.render(&twig, PhpArray::new()).unwrap(), b"label");
+
+    assert_runtime_error_contains(
+        call_macro(&twig, &template, "row", &PhpArray::new()),
+        NOT_RENDERED,
+    );
+}
+
+#[test]
+fn testANestedRenderOfTheSameTemplateKeepsTheMacrosImportedByTheEnclosingRender() {
+    let (twig, template) = load("macro_nested_render");
+    let mut context = PhpArray::new();
+    context.insert("depth", Value::Int(1));
+
+    assert_eq!(template.render(&twig, context).unwrap(), b"label0label1");
 }

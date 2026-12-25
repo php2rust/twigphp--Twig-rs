@@ -560,7 +560,7 @@ pub fn line(line: i64) -> i64 {
 /// Ends a generated method: the line of the last debug info the method
 /// passed, and its template, go to the error (`handleException()`).
 pub fn guess<T>(result: R<T>, line: i64, template: &Template) -> R<T> {
-    result.map_err(|e| e.guess_line(line, template.source()))
+    result.map_err(|e| e.guess_line(line, template.source_context()))
 }
 
 /// `{% deprecated %}`: `trigger_deprecation($package, $version,

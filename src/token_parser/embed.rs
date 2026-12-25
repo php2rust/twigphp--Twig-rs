@@ -5,7 +5,7 @@
 use super::include::parse_arguments;
 use super::{TokenParser, line_of};
 use crate::error::Error;
-use crate::node::{Node, NodeClass, statement};
+use crate::node::{Node, statement};
 use crate::parser::{EndTest, Parser};
 use crate::token::{Token, TokenType};
 
@@ -22,34 +22,15 @@ impl TokenParser for EmbedTokenParser {
         let line = token.line();
         let parent = parser.parse_expression(0)?;
         let (variables, only, ignore_missing) = parse_arguments(parser)?;
-        let mut fake_parent = true;
-        let parent_token = if parent.is(NodeClass::ConstantExpression) {
-            fake_parent = false;
-            let value = parent
-                .get_attr("value")?
-                .to_php_string()
-                .unwrap_or_default();
-            Token::new(TokenType::String, value, line)
-        } else if parent.is(NodeClass::ContextVariable) {
-            fake_parent = false;
-            Token::new(
-                TokenType::Name,
-                parent.attr_bytes("name").unwrap_or_default(),
-                line,
-            )
-        } else {
-            Token::new(TokenType::String, "__parent__", line)
-        };
+        // inject a fake parent to make the parent() function work
         parser.stream_mut().inject_tokens(vec![
             Token::new(TokenType::BlockStart, "", line),
             Token::new(TokenType::Name, "extends", line),
-            parent_token,
+            Token::new(TokenType::String, "__parent__", line),
             Token::new(TokenType::BlockEnd, "", line),
         ]);
-        let module = parser.parse_embedded(EndTest::new("embed", decide_block_end), true)?;
-        if fake_parent {
-            module.set_node("parent", parent)?;
-        }
+        let module =
+            parser.parse_embedded_template(parent, EndTest::new("embed", decide_block_end))?;
         parser.embed_template(module.clone());
         parser.stream_mut().expect(TokenType::BlockEnd)?;
         let name = module.template_name().unwrap_or_default();

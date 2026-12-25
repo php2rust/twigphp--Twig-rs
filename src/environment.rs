@@ -10,7 +10,7 @@
 
 use std::any::type_name;
 use std::cell::{Cell, Ref, RefCell, RefMut};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 #[expect(
     clippy::disallowed_types,
@@ -20,16 +20,18 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use php_value::{Key, PhpArray, PhpString, Value};
+use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::callable::TwigCallable;
 use crate::error::Error;
 use crate::expression_parser::ExpressionParsers;
+use crate::extension::attribute::AttributeExtension;
 use crate::extension::core::CoreExtension;
 use crate::extension::escaper::EscaperExtension;
 use crate::extension::optimizer::OptimizerExtension;
 use crate::extension::sandbox::SandboxExtension;
 use crate::extension::staging::{NodeVisitorFactory, StagingExtension};
-use crate::extension::{Extension, ExtensionSet};
+use crate::extension::{Extension, ExtensionSet, array_merge};
 use crate::file_extension_escaping_strategy;
 use crate::lexer::{Lexer, LexerOptions};
 use crate::loader::TemplateLoader;
@@ -47,15 +49,15 @@ use crate::token_parser::TokenParser;
 use crate::token_stream::TokenStream;
 
 /// `Environment::VERSION`.
-pub const VERSION: &str = "3.30.0";
+pub const VERSION: &str = "3.32.1";
 /// `Environment::VERSION_ID`.
-pub const VERSION_ID: i64 = 33000;
+pub const VERSION_ID: i64 = 33201;
 /// `Environment::MAJOR_VERSION`.
 pub const MAJOR_VERSION: i64 = 3;
 /// `Environment::MINOR_VERSION`.
-pub const MINOR_VERSION: i64 = 30;
+pub const MINOR_VERSION: i64 = 32;
 /// `Environment::RELEASE_VERSION`.
-pub const RELEASE_VERSION: i64 = 0;
+pub const RELEASE_VERSION: i64 = 1;
 /// `Environment::EXTRA_VERSION`.
 pub const EXTRA_VERSION: &str = "";
 
@@ -99,6 +101,9 @@ pub enum Autoescape {
     /// A callable: the strategy for a template name, `None` for `false`.
     Callback(fn(&[u8]) -> Option<Vec<u8>>),
 }
+
+/// `EscaperExtension::MAX_RESOLVED_DEFAULT_STRATEGIES`.
+const MAX_RESOLVED_DEFAULT_STRATEGIES: usize = 1000;
 
 /// A loaded template: its name and its embed index.
 type TemplateKey = (Vec<u8>, Option<i64>);
@@ -168,6 +173,9 @@ pub struct Environment {
     staging: StagingExtension,
     lexer: Lexer,
     autoescape: Autoescape,
+    /// `EscaperExtension::$resolvedDefaultStrategies`: what the
+    /// autoescape callback gave for the last template names.
+    resolved_strategies: RefCell<VecDeque<(String, Option<Vec<u8>>)>>,
     /// `ExtensionSet::$visitors`: one set for the environment, made at the
     /// first parse. Their state lasts from one parse to the next, as in
     /// PHP (a parse that fails in the middle of a traversal can leave the
@@ -284,6 +292,7 @@ impl Environment {
             staging: StagingExtension::default(),
             lexer,
             autoescape: options.autoescape,
+            resolved_strategies: RefCell::default(),
             visitors: RefCell::new(None),
             debug: options.debug,
             escaper: RefCell::new(EscaperRuntime::new(&charset)),
@@ -364,6 +373,13 @@ impl Environment {
     /// `addGlobal()`: once the extensions or the runtime are initialized,
     /// only a known global can change (upstream's `LogicException`).
     pub fn add_global(&self, name: &str, value: Value) -> Result<(), Error> {
+        if matches!(Key::from_bytes(name.as_bytes()), Key::Int(_)) {
+            trigger_deprecation(
+                b"twig/twig",
+                b"3.32",
+                format!("Using the integer name \"{name}\" for a global is deprecated as Twig might reindex it; Twig 4.0 will preserve it. Use a non-integer name instead.").as_bytes(),
+            );
+        }
         if self.is_initialized()
             && !self
                 .globals()
@@ -398,9 +414,7 @@ impl Environment {
     /// `array_merge($this->extensionSet->getGlobals(), $this->globals)`.
     fn merged_globals(&self) -> PhpArray {
         let mut globals = self.extension_globals();
-        for (key, value) in self.globals.borrow().iter() {
-            globals.insert(key.clone(), value.clone());
-        }
+        array_merge(&mut globals, &self.globals.borrow());
         globals
     }
 
@@ -602,7 +616,23 @@ impl Environment {
             Autoescape::Name => {
                 file_extension_escaping_strategy::guess(name.as_bytes()).map(<[u8]>::to_vec)
             }
-            Autoescape::Callback(f) => f(name.as_bytes()),
+            Autoescape::Callback(f) => {
+                let resolved = self
+                    .resolved_strategies
+                    .borrow()
+                    .iter()
+                    .find(|(n, _)| n == name)
+                    .map(|(_, strategy)| strategy.clone());
+                resolved.unwrap_or_else(|| {
+                    let strategy = f(name.as_bytes());
+                    let mut resolved = self.resolved_strategies.borrow_mut();
+                    if resolved.len() >= MAX_RESOLVED_DEFAULT_STRATEGIES {
+                        resolved.pop_front();
+                    }
+                    resolved.push_back((name.to_owned(), strategy.clone()));
+                    strategy
+                })
+            }
         }
     }
 
@@ -690,14 +720,28 @@ impl Environment {
         self.extension_set.get_extension(name)
     }
 
+    /// `getExtension($class)` as the object PHP returns: for an
+    /// [`AttributeExtension`] of a class that is an extension itself
+    /// ([`AttributeExtension::of_extension`]), the runtime of the class.
+    pub fn extension_object(&self, class: &str) -> Result<Runtime, Error> {
+        let extension: Runtime = self.extension(class)?;
+        match extension.downcast::<AttributeExtension>() {
+            Ok(attributes) if attributes.is_extension_class() => {
+                self.runtime(attributes.get_class())
+            }
+            Ok(attributes) => Ok(attributes),
+            Err(extension) => Ok(extension),
+        }
+    }
+
     /// `addRuntimeLoader($loader)`.
     pub fn add_runtime_loader(&self, loader: Rc<dyn RuntimeLoaderInterface>) {
         self.runtime_loaders.borrow_mut().push(loader);
     }
 
     /// `getRuntime($class)`: the runtime that the first loader to know the
-    /// class makes, kept for the next calls; upstream's `RuntimeError`
-    /// when no loader knows it.
+    /// class makes, else the extension registered under the class, kept
+    /// for the next calls; upstream's `RuntimeError` when there is none.
     pub fn runtime(&self, class: &str) -> Result<Runtime, Error> {
         if let Some(runtime) = self.runtimes.borrow().get(class) {
             return Ok(Rc::clone(runtime));
@@ -709,6 +753,17 @@ impl Environment {
                     .borrow_mut()
                     .insert(class.to_owned(), Rc::clone(&runtime));
                 return Ok(runtime);
+            }
+        }
+        // an `AttributeExtension` is registered under the class it reads,
+        // but is not an instance of it
+        if let Some(extension) = self.extension_set.extension(class.trim_start_matches('\\')) {
+            let extension: Runtime = extension;
+            if !extension.is::<AttributeExtension>() {
+                self.runtimes
+                    .borrow_mut()
+                    .insert(class.to_owned(), Rc::clone(&extension));
+                return Ok(extension);
             }
         }
         Err(Error::runtime(

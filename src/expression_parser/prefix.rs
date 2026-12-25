@@ -1,6 +1,6 @@
 //! Port of the prefix expression parsers' `parse()` methods.
 //!
-//! Upstream: twig/twig src/ExpressionParser/Prefix/GroupingExpressionParser.php src/ExpressionParser/Prefix/LiteralExpressionParser.php src/ExpressionParser/Prefix/UnaryOperatorExpressionParser.php
+//! Upstream: twig/twig src/ExpressionParser/Prefix/GroupingExpressionParser.php src/ExpressionParser/Prefix/LiteralExpressionParser.php src/ExpressionParser/Prefix/SpreadExpressionParser.php src/ExpressionParser/Prefix/UnaryOperatorExpressionParser.php
 
 use super::infix::constant_of;
 use super::{ExpressionParser, ParserKind};
@@ -29,10 +29,34 @@ pub fn parse(ep: &ExpressionParser, parser: &mut Parser<'_>, token: &Token) -> R
         }
         ParserKind::Grouping => parse_grouping(ep, parser, token),
         ParserKind::Literal => parse_literal(parser, token),
+        // sequences, mappings and call arguments parse the spread operator
+        // themselves; it is invalid anywhere else
+        ParserKind::Spread => Err(Error::syntax(
+            "The spread operator can only be used on sequence elements, mapping elements, and call arguments.",
+            line_of(token),
+            Some(parser.stream().source_context().clone()),
+        )),
         _ => Err(Error::logic(format!(
             "\"{ep}\" is not a prefix expression parser."
         ))),
     }
+}
+
+/// A `...` operand where the spread operator is allowed: `new
+/// SpreadUnary($parser->parseExpression(), $token->getLine())`.
+pub(super) fn parse_spread(parser: &mut Parser<'_>) -> Result<Option<Node>, Error> {
+    let Some(token) = parser
+        .stream_mut()
+        .next_if_value(TokenType::Operator, b"...")?
+    else {
+        return Ok(None);
+    };
+    let operand = parser.parse_expression(0)?;
+    Ok(Some(expression::unary(
+        NodeClass::SpreadUnary,
+        operand,
+        line_of(&token),
+    )))
 }
 
 /// `GroupingExpressionParser::parse()`.
@@ -216,6 +240,8 @@ fn parse_sequence_expression(parser: &mut Parser<'_>) -> Result<Node, Error> {
         if parser.stream().test_value(TokenType::Punctuation, b",") {
             let line = line_of(parser.current_token());
             node.add_element(expression::empty_expression(line), None);
+        } else if let Some(spread) = parse_spread(parser)? {
+            node.add_element(spread, None);
         } else {
             let value = parser.parse_expression(0)?;
             node.add_element(value, None);
@@ -250,9 +276,8 @@ fn parse_mapping_expression(parser: &mut Parser<'_>) -> Result<Node, Error> {
             }
         }
         first = false;
-        if parser.stream().test_value(TokenType::Operator, b"...") {
-            let value = parser.parse_expression(0)?;
-            node.add_element(value, None);
+        if let Some(spread) = parse_spread(parser)? {
+            node.add_element(spread, None);
             continue;
         }
         let key = if let Some(token) = parser.stream_mut().next_if(TokenType::Name)? {

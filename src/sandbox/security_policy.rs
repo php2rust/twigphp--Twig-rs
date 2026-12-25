@@ -198,10 +198,14 @@ impl SecurityPolicyInterface for SecurityPolicy {
     }
 
     fn check_method_allowed(&self, object: &dyn PhpObject, method: &[u8]) -> Result<(), Error> {
-        if instance_of(object, "Twig\\Template") || instance_of(object, Markup::CLASS) {
+        let method = method.to_ascii_lowercase();
+        if instance_of(object, "Twig\\Template")
+            || (instance_of(object, Markup::CLASS)
+                && method != b"__construct"
+                && method != b"withcontent")
+        {
             return Ok(());
         }
-        let method = method.to_ascii_lowercase();
         let allowed = self
             .allowed_methods
             .borrow()

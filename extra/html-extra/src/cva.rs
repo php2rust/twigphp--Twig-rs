@@ -52,6 +52,26 @@ fn lookup(array: &Value, key: &Value) -> Result<Value, Error> {
     })
 }
 
+/// `toVariantName($value)`: a boolean's name, `''` for null.
+fn to_variant_name(value: &Value) -> Value {
+    match value {
+        Value::Bool(true) => Value::from("true"),
+        Value::Bool(false) => Value::from("false"),
+        Value::Null => Value::from(""),
+        other => other.clone(),
+    }
+}
+
+/// `toList($value)`: an array as it is, any other value but null as its
+/// one item (an object is not cast to its properties).
+fn to_list(value: &Value) -> PhpArray {
+    match value {
+        Value::Null => PhpArray::new(),
+        Value::Array(array) => array.clone(),
+        other => PhpArray::list([other.clone()]),
+    }
+}
+
 /// `isset($array[$key])`.
 fn isset(array: &PhpArray, key: &Key) -> bool {
     !matches!(array.get(key), None | Some(Value::Null))
@@ -59,14 +79,23 @@ fn isset(array: &PhpArray, key: &Key) -> bool {
 
 impl Cva {
     /// `new Cva($base, $variants, $compoundVariants, $defaultVariants)`;
-    /// `$base` is a string or a list.
+    /// `$base` is a string or a list. A variant that is not an array is
+    /// left out.
     #[must_use]
     pub fn new(
         base: &Value,
-        variants: PhpArray,
+        mut variants: PhpArray,
         compound_variants: PhpArray,
         default_variants: PhpArray,
     ) -> Self {
+        let others: Vec<Key> = variants
+            .iter()
+            .filter(|(_, variant)| !matches!(variant, Value::Array(_)))
+            .map(|(name, _)| name.clone())
+            .collect();
+        for name in others {
+            variants.remove(&name);
+        }
         Self {
             base: to_array(base),
             variants,
@@ -91,33 +120,39 @@ impl Cva {
 
         // Resolve recipes against variants
         for (name, value) in recipes.iter() {
-            let value = match value {
-                Value::Bool(true) => Value::from("true"),
-                Value::Bool(false) => Value::from("false"),
-                other => other.clone(),
-            };
             let variant = self.variants.get(name).cloned().unwrap_or(Value::Null);
-            let recipe_classes = lookup(&variant, &value)?;
+            let recipe_classes = lookup(&variant, &to_variant_name(value))?;
             classes = Value::Array(spread(&[
                 &classes,
-                &Value::Array(to_array(&recipe_classes)),
+                &Value::Array(to_list(&recipe_classes)),
             ])?);
         }
 
-        // Resolve compound variants
+        // Resolve compound variants; compounds that already matched must
+        // keep their precedence relative to defaults
+        let mut default_dependent = Value::Array(PhpArray::new());
         for compound in self.compound_variants.values() {
-            let compound_classes = Self::resolve_compound_variant(compound, recipes)?;
-            classes = Value::Array(spread(&[&classes, &Value::Array(compound_classes)])?);
+            let Some((compound_classes, uses_default)) =
+                self.resolve_compound_variant(compound, recipes)?
+            else {
+                continue;
+            };
+            let target = if uses_default {
+                &mut default_dependent
+            } else {
+                &mut classes
+            };
+            *target = Value::Array(spread(&[target, &Value::Array(compound_classes)])?);
         }
 
         // Apply default variants if specific recipes aren't provided
         for (name, value) in self.default_variants.iter() {
             if !isset(recipes, name) {
                 let variant = self.variants.get(name).cloned().unwrap_or(Value::Null);
-                let variant_classes = lookup(&variant, value)?;
+                let variant_classes = lookup(&variant, &to_variant_name(value))?;
                 classes = Value::Array(spread(&[
                     &classes,
-                    &Value::Array(to_array(&variant_classes)),
+                    &Value::Array(to_list(&variant_classes)),
                 ])?);
             }
         }
@@ -125,8 +160,11 @@ impl Cva {
             c.as_ref()
                 .map_or(Value::Null, |c| Value::String(PhpString::from(c.clone())))
         }));
-        let Value::Array(classes) = Value::Array(spread(&[&classes, &Value::Array(additional)])?)
-        else {
+        let Value::Array(classes) = Value::Array(spread(&[
+            &classes,
+            &default_dependent,
+            &Value::Array(additional),
+        ])?) else {
             return Ok(Vec::new());
         };
 
@@ -144,7 +182,13 @@ impl Cva {
         Ok(php::unique(split).join(&b' '))
     }
 
-    fn resolve_compound_variant(compound: &Value, recipes: &PhpArray) -> Result<PhpArray, Error> {
+    /// `resolveCompoundVariant()`: the matching classes and whether the
+    /// match used a default.
+    fn resolve_compound_variant(
+        &self,
+        compound: &Value,
+        recipes: &PhpArray,
+    ) -> Result<Option<(PhpArray, bool)>, Error> {
         let Value::Array(compound) = compound else {
             return Err(php::type_error(
                 "Twig\\Extra\\Html\\Cva::resolveCompoundVariant",
@@ -154,23 +198,28 @@ impl Cva {
                 compound,
             ));
         };
+        let mut uses_default = false;
         for (name, values) in compound.iter() {
             if name.as_str().is_some_and(|n| n.as_bytes() == b"class") {
                 continue;
             }
-            let Some(recipe) = recipes.get(name).filter(|v| !matches!(v, Value::Null)) else {
-                return Ok(PhpArray::new());
+            let given = isset(recipes, name);
+            let source = if given {
+                recipes
+            } else {
+                &self.default_variants
             };
-            if !to_array(values).values().any(|v| v.identical(recipe)) {
-                return Ok(PhpArray::new());
+            let Some(recipe) = source.get(name).filter(|v| !matches!(v, Value::Null)) else {
+                return Ok(None);
+            };
+            if !to_list(values).values().any(|v| v.identical(recipe)) {
+                return Ok(None);
             }
+            uses_default |= !given;
         }
 
-        Ok(to_array(
-            compound
-                .get(&Key::from("class"))
-                .unwrap_or(&Value::Array(PhpArray::new())),
-        ))
+        let classes = to_list(compound.get(&Key::from("class")).unwrap_or(&Value::Null));
+        Ok(Some((classes, uses_default)))
     }
 
     /// `apply()` as templates call it: the arguments in PHP's coercive
