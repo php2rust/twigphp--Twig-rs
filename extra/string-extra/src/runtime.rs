@@ -8,12 +8,14 @@
 //! Upstream: twig/string-extra extra/string-extra/StringExtension.php
 
 use php_value::{PhpArray, PhpString, Value};
+use symfony_string::slugger::{AsciiSlugger, SluggerInterface};
 use symfony_string::{
     EnglishInflector, FrenchInflector, Inflector, SpanishInflector, UnicodeString,
 };
 use twig::Error;
 use twig::runtime::{Call, R};
 
+use crate::extension::{EXTENSION, StringExtension};
 use crate::php::{self, type_error};
 use crate::string_object::{StringObject, thrown};
 
@@ -63,19 +65,72 @@ pub fn create_unicode_string_filter(_call: &Call<'_>, arguments: Vec<Value>) -> 
     Ok(StringObject::value(create_unicode_string(text.as_deref())?))
 }
 
-/// The `slug` filter: `AsciiSlugger::slug()` transliterates with ICU,
-/// which this port does not have (README, "Known differences"), so it
-/// throws.
+/// `createSlug($string, $separator, $locale)`, by the extension's slugger.
 ///
 /// # Errors
 ///
-/// Always, as a `Twig\Error\RuntimeError`.
-pub fn create_slug_filter(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
-    Err(Error::runtime(
-        "The \"slug\" filter is not available: symfony/string's AsciiSlugger needs ICU transliterators, which php2rust-twig-string-extra does not port yet.",
-        -1,
-        None,
-    ))
+/// The `InvalidArgumentException` for a string or a separator that is not
+/// UTF-8, or what the slugger throws.
+pub fn create_slug(
+    slugger: &dyn SluggerInterface,
+    string: &[u8],
+    separator: &[u8],
+    locale: Option<&[u8]>,
+) -> Result<UnicodeString, Error> {
+    // `SluggerInterface` takes `&str`: bytes that are not UTF-8 give PHP's
+    // exception here, before the slugger.
+    let string = UnicodeString::from_bytes(string).map_err(thrown)?;
+    UnicodeString::from_bytes(separator).map_err(thrown)?;
+    let separator = String::from_utf8_lossy(separator);
+    let locale = locale.map(String::from_utf8_lossy);
+    slugger
+        .slug(string.as_str(), &separator, locale.as_deref())
+        .map_err(|e| thrown(e).into())
+}
+
+/// The `slug` filter.
+///
+/// # Errors
+///
+/// A `TypeError` for an argument of another type, or what `createSlug()`
+/// throws.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the signature compiled templates call"
+)]
+pub fn create_slug_filter(call: &Call<'_>, arguments: Vec<Value>) -> R {
+    let function = format!("{CLASS}::createSlug");
+    let string = argument(&arguments, 0);
+    let Some(string) = php::string(&string) else {
+        return Err(type_error(&function, 1, Some("string"), "string", &string).into());
+    };
+    let separator = arguments
+        .get(1)
+        .cloned()
+        .unwrap_or_else(|| Value::from("-"));
+    let Some(separator) = php::string(&separator) else {
+        return Err(type_error(&function, 2, Some("separator"), "string", &separator).into());
+    };
+    let locale = match argument(&arguments, 2) {
+        Value::Null => None,
+        other => match php::string(&other) {
+            Some(locale) => Some(locale),
+            None => {
+                return Err(type_error(&function, 3, Some("locale"), "?string", &other).into());
+            }
+        },
+    };
+    let extension = call.env.extension(EXTENSION)?;
+    let slug = |slugger: &dyn SluggerInterface| {
+        create_slug(slugger, &string, &separator, locale.as_deref()).map(StringObject::value)
+    };
+    match extension
+        .as_any()
+        .and_then(|e| e.downcast_ref::<StringExtension>())
+    {
+        Some(extension) => slug(extension.slugger()),
+        None => slug(&AsciiSlugger::default()),
+    }
 }
 
 /// `getInflector($locale)`.

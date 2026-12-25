@@ -1,6 +1,5 @@
-//! Port of twig/string-extra: the `u`, `plural` and `singular` filters,
-//! on symfony/string's port in php2rust/symfony--symfony-rs (the `slug`
-//! filter is declared, and throws: README, "Known differences").
+//! Port of twig/string-extra: the `u`, `slug`, `plural` and `singular`
+//! filters, on symfony/string's port in php2rust/symfony--symfony-rs.
 //!
 //! Upstream: none
 

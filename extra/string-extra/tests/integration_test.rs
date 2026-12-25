@@ -51,41 +51,24 @@ fn differences(
     failures
 }
 
-/// The fixtures whose output differs from PHP's (README.md, "Known
-/// differences"): `slug` needs ICU's transliterators.
-const KNOWN_FIXTURE_DIFFERENCES: &[&str] = &["slug.test #0"];
-
 #[test]
 fn testIntegration() {
     let data = data();
     let failures = differences(data["fixtures"].as_array().unwrap(), FIXTURES, |case| {
         format!("{} #{}", case["file"].as_str().unwrap(), case["case"])
     });
-    let (known, failures): (Vec<_>, Vec<_>) = failures.into_iter().partition(|f| {
-        KNOWN_FIXTURE_DIFFERENCES
-            .iter()
-            .any(|k| f.starts_with(&format!("{k}\n")))
-    });
-    assert_eq!(
-        KNOWN_FIXTURE_DIFFERENCES.len(),
-        known.len(),
-        "a known difference is gone: update README.md"
-    );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 /// Templates whose output differs from PHP's (README.md, "Known
-/// differences"): what needs ICU's transliterators and locale case
-/// mappings (`slug`, `locale*()`), and an encoding PHP's
-/// `iconv()` refuses with a warning, which symfony-string refuses with an
-/// exception.
+/// differences"): what needs ICU's locale case mappings
+/// (`locale*()`), and an encoding PHP's `iconv()` refuses with a warning,
+/// which symfony-string refuses with an exception.
 const KNOWN_DIFFERENCES: &[&str] = &[
     r#"{{ "i"|u.localeUpper("tr") }}"#,
     r#"{{ "i"|u.localeLower("tr") }}"#,
     r#"{{ "i"|u.localeTitle("tr") }}"#,
     r#"{{ "é"|u.toByteString("x-unknown") }}"#,
-    r#"{{ "Hello World"|slug }}"#,
-    r#"{{ "Hello World"|slug("_", "en") }}"#,
 ];
 
 #[test]

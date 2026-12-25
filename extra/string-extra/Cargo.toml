@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
-description = "Port of twig/string-extra: the u, plural and singular filters"
+description = "Port of twig/string-extra: the u, slug, plural and singular filters"
 # The tests build as one binary (tests/main.rs) instead of one per file:
 # one link and one set of build artifacts.
 autotests = false
@@ -19,7 +19,7 @@ name = "twig_string_extra"
 
 [dependencies]
 php-value = { workspace = true }
-# UnicodeString and the inflectors (php2rust/symfony--symfony-rs).
+# UnicodeString, the slugger and the inflectors (php2rust/symfony--symfony-rs).
 symfony-string = { workspace = true }
 twig = { package = "php2rust-twig", path = "../.." }
 
