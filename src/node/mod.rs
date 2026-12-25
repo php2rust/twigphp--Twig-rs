@@ -291,6 +291,8 @@ struct Data {
     /// `Parser::$expressionRefs`: the expression parser that made this
     /// node (a clone is a new object, so it has none).
     parsed_by: Option<usize>,
+    /// `CoalescedValueExpression::$variable`: shared by the clones.
+    variable: Option<Node>,
 }
 
 /// The entries of a PHP array literal: a repeated key keeps its first
@@ -355,6 +357,7 @@ impl Node {
             has_call_parentheses: true,
             defined_test: false,
             parsed_by: None,
+            variable: None,
         })))
     }
 
@@ -674,6 +677,7 @@ impl Node {
             has_call_parentheses: data.has_call_parentheses,
             defined_test: data.defined_test,
             parsed_by: None,
+            variable: data.variable.clone(),
         })))
     }
 
@@ -712,6 +716,14 @@ impl Node {
 
     pub(crate) fn set_parsed_by(&self, parser: usize) {
         self.0.borrow_mut().parsed_by = Some(parser);
+    }
+
+    pub(crate) fn variable(&self) -> Option<Self> {
+        self.0.borrow().variable.clone()
+    }
+
+    pub(crate) fn set_variable(&self, variable: Self) {
+        self.0.borrow_mut().variable = Some(variable);
     }
 
     /// `NodeDocumentation::add($node, ...$tokens)`.

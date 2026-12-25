@@ -108,13 +108,12 @@ fn without_php_call_site(message: &str) -> String {
 
 /// The runtime loader of Tests/IntegrationTest.php and FunctionalTest.php:
 /// `CacheRuntime` over this pool.
-struct CacheRuntimeLoader(Cache);
+struct CacheRuntimeLoader(Cache, &'static str);
 
 impl RuntimeLoaderInterface for CacheRuntimeLoader {
     fn load(&self, class: &str) -> Result<Option<Runtime>, twig::Error> {
-        Ok((class == runtime::CLASS).then(|| {
-            Rc::new(CacheRuntime::new(Rc::clone(&self.0), ArrayAdapter::CLASS)) as Runtime
-        }))
+        Ok((class == runtime::CLASS)
+            .then(|| Rc::new(CacheRuntime::new(Rc::clone(&self.0), self.1)) as Runtime))
     }
 }
 
@@ -132,6 +131,6 @@ fn environment(
     let env = Environment::with_options(vec![Rc::new(CacheExtension::new())], options).unwrap();
     env.set_loader(Rc::new(CompiledArrayLoader { templates }));
     let cache: Cache = Rc::new(cache.unwrap_or_default());
-    env.add_runtime_loader(Rc::new(CacheRuntimeLoader(cache)));
+    env.add_runtime_loader(Rc::new(CacheRuntimeLoader(cache, ArrayAdapter::CLASS)));
     env
 }

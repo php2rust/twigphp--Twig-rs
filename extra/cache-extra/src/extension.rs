@@ -41,6 +41,10 @@ impl Extension for CacheExtension {
         vec![Rc::new(CacheTokenParser)]
     }
 
+    fn string_coerced_child_names(&self, node: &Node) -> Vec<&'static str> {
+        node::string_coerced_child_names(node)
+    }
+
     fn compile_node(&self, compiler: &mut Compiler<'_>, node: &Node) -> Result<String, Error> {
         node::compile(compiler, node)
     }

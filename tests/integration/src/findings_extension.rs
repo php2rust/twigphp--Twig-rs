@@ -100,6 +100,10 @@ impl Extension for FindingsExtension {
                 "::twig_integration::findings::log_iterator",
                 vec![Parameter::with_default("infinite", Attr::Bool(false))],
             ),
+            TwigCallable::function("releasing_item", Some("{closure}"))
+                .rust("::twig_integration::findings::releasing_item", Vec::new()),
+            TwigCallable::function("is_released", Some("{closure}"))
+                .rust("::twig_integration::findings::is_released", Vec::new()),
             TwigCallable::function("log_body", Some("{closure}")).rust(
                 "::twig_integration::findings::log_body",
                 vec![Parameter::required("it"), Parameter::required("text")],

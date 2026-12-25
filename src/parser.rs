@@ -23,7 +23,7 @@ use crate::callable::TwigCallable;
 use crate::environment::Environment;
 use crate::error::{Error, ErrorKind};
 use crate::expression_parser::{ExpressionParserType, ParserId, infix, prefix};
-use crate::node::{Key, Node, NodeClass, statement};
+use crate::node::{Attr, Key, Node, NodeClass, NodeInterface, statement};
 use crate::node_visitor::{self, NodeVisitor};
 use crate::source::Source;
 use crate::token::{Token, TokenType};
@@ -63,6 +63,8 @@ struct State {
     imported_symbols: Vec<Scope>,
     traits: Vec<Node>,
     embedded_templates: Vec<Node>,
+    /// `$autoescapeStack`: the strategies of the open `autoescape` tags.
+    autoescape_stack: Vec<Attr>,
     ignore_unknown_twig_callables: bool,
 }
 
@@ -116,31 +118,60 @@ impl<'env> Parser<'env> {
     /// `parse($stream)`: a template.
     pub fn parse(&mut self, stream: TokenStream) -> Result<Node, Error> {
         let previous = mem::replace(&mut self.stream, stream);
-        let result = self.parse_current(None, false);
+        let result = self.parse_current(None, false, None);
         self.stream = previous;
         result
     }
 
-    /// `parse($stream, $test, $dropNeedle)` on the stream being parsed (an
-    /// embedded template).
+    /// `parse($stream, $test, $dropNeedle)` on the stream being parsed (a
+    /// template embedded by a tag).
     pub fn parse_embedded(&mut self, test: EndTest<'_>, drop_needle: bool) -> Result<Node, Error> {
-        self.parse_current(Some(test), drop_needle)
+        self.parse_current(Some(test), drop_needle, None)
+    }
+
+    /// `parseEmbeddedTemplate($stream, $parent, $test)`: a template on the
+    /// stream being parsed, whose parent is `parent`.
+    pub fn parse_embedded_template(
+        &mut self,
+        parent: Node,
+        test: EndTest<'_>,
+    ) -> Result<Node, Error> {
+        self.parse_current(Some(test), true, Some(parent))
+    }
+
+    /// `pushAutoescapeStrategy($strategy)`.
+    pub fn push_autoescape_strategy(&mut self, strategy: Attr) {
+        self.state.autoescape_stack.push(strategy);
+    }
+
+    /// `popAutoescapeStrategy()`.
+    pub fn pop_autoescape_strategy(&mut self) {
+        self.state.autoescape_stack.pop();
     }
 
     fn parse_current(
         &mut self,
         test: Option<EndTest<'_>>,
         drop_needle: bool,
+        embedded_template_parent: Option<Node>,
     ) -> Result<Node, Error> {
         if self.stack.is_empty() {
             self.last_embed_index = 0;
         }
         let ignore = self.state.ignore_unknown_twig_callables;
+        // templates embedded in the current one are parsed from the same
+        // stream and keep the enclosing autoescape strategy
+        let autoescape_stack = if test.is_some() {
+            self.state.autoescape_stack.clone()
+        } else {
+            Vec::new()
+        };
         let saved = mem::replace(
             &mut self.state,
             State {
                 imported_symbols: vec![Scope::new()],
                 ignore_unknown_twig_callables: ignore,
+                autoescape_stack,
                 ..State::default()
             },
         );
@@ -161,6 +192,9 @@ impl<'env> Parser<'env> {
             }
         };
 
+        if embedded_template_parent.is_some() {
+            self.state.parent = embedded_template_parent;
+        }
         let body = if self.state.parent.is_some() {
             cleanup_body_for_child_templates(body)
         } else {
@@ -207,6 +241,10 @@ impl<'env> Parser<'env> {
             self.stream().source_context(),
         )?;
 
+        if let Some(strategy) = self.state.autoescape_stack.last() {
+            node.set_attr("autoescape", strategy.clone());
+        }
+
         let node = match self.visitors.as_mut() {
             Some(visitors) => node_visitor::traverse(self.env, visitors, node)?,
             None => self.env.traverse(node)?,
@@ -224,16 +262,32 @@ impl<'env> Parser<'env> {
         self.state.ignore_unknown_twig_callables
     }
 
-    /// `subparseIgnoreUnknownTwigCallables()`.
+    /// `subparseIgnoreUnknownTwigCallables()`: parses a discarded part of
+    /// the template; what it registers (parent, blocks, macros...) is
+    /// discarded as well.
     pub fn subparse_ignore_unknown_twig_callables(
         &mut self,
         test: Option<EndTest<'_>>,
         drop_needle: bool,
     ) -> Result<(), Error> {
         let previous = self.state.ignore_unknown_twig_callables;
+        let parent = self.state.parent.clone();
+        let blocks = self.state.blocks.clone();
+        let documentation_targets = self.state.documentation_targets.clone();
+        let macros = self.state.macros.clone();
+        let imported_symbols = self.state.imported_symbols.clone();
+        let traits = self.state.traits.clone();
+        let embedded_templates = self.state.embedded_templates.clone();
         self.state.ignore_unknown_twig_callables = true;
         let result = self.subparse(test, drop_needle);
         self.state.ignore_unknown_twig_callables = previous;
+        self.state.parent = parent;
+        self.state.blocks = blocks;
+        self.state.documentation_targets = documentation_targets;
+        self.state.macros = macros;
+        self.state.imported_symbols = imported_symbols;
+        self.state.traits = traits;
+        self.state.embedded_templates = embedded_templates;
         result.map(|_| ())
     }
 
@@ -375,6 +429,9 @@ impl<'env> Parser<'env> {
                 existing.source_context(),
             ));
         }
+        if let Some(strategy) = self.state.autoescape_stack.last() {
+            value.set_attr("autoescape", strategy.clone());
+        }
         let body = statement::body(vec![value.clone()], value.line());
         self.state.blocks.push((name.to_vec(), body));
         Ok(())
@@ -398,7 +455,7 @@ impl<'env> Parser<'env> {
 
     /// `setMacro()`.
     pub fn set_macro(&mut self, name: &[u8], node: Node) {
-        if let Some(slot) = self.state.macros.iter_mut().find(|(n, _)| n == name) {
+        if let Some(slot) = self.state.macros.iter().find(|(n, _)| n == name) {
             let mut message = b"Defining the macro \"".to_vec();
             message.extend_from_slice(name);
             message.extend_from_slice(
@@ -411,6 +468,11 @@ impl<'env> Parser<'env> {
                 .as_bytes(),
             );
             trigger_deprecation(b"twig/twig", b"3.29", &message);
+        }
+        if let Some(strategy) = self.state.autoescape_stack.last() {
+            node.set_attr("autoescape", strategy.clone());
+        }
+        if let Some(slot) = self.state.macros.iter_mut().find(|(n, _)| n == name) {
             slot.1 = node;
         } else {
             self.state.macros.push((name.to_vec(), node));
@@ -691,12 +753,33 @@ fn cleanup_body_for_child_templates(body: Node) -> Node {
     if body.is(NodeClass::TextNode) && body.is_blank() {
         return Node::empty(0);
     }
+    if !body.is(NodeClass::Nodes) && body.class() != NodeClass::Node {
+        // a single root node (see `CorrectnessNodeVisitor::getRootNodes()`)
+        suppress_nested_blank_text_nodes(&body);
+        return body;
+    }
     for (key, node) in body.children() {
         if node.is(NodeClass::BlockReferenceNode)
             || (node.is(NodeClass::TextNode) && node.is_blank())
         {
             body.remove_node(key);
+        } else {
+            suppress_nested_blank_text_nodes(&node);
         }
     }
     body
+}
+
+/// `suppressNestedBlankTextNodes()`.
+fn suppress_nested_blank_text_nodes(node: &Node) {
+    if node.implements(NodeInterface::NodeCapture) || node.is(NodeClass::BlockReferenceNode) {
+        return;
+    }
+    for child in node.child_nodes() {
+        if child.is(NodeClass::TextNode) && child.is_blank() {
+            child.set_attr("is_output_suppressed", true);
+        } else {
+            suppress_nested_blank_text_nodes(&child);
+        }
+    }
 }

@@ -2,6 +2,7 @@
     "catalog": {
         "getClasses": {
             "cache": "Twig\\Extra\\Cache\\CacheExtension",
+            "clock": "Twig\\Extra\\Clock\\ClockExtension",
             "html": "Twig\\Extra\\Html\\HtmlExtension",
             "markdown": "Twig\\Extra\\Markdown\\MarkdownExtension",
             "intl": "Twig\\Extra\\Intl\\IntlExtension",
@@ -39,6 +40,14 @@
             ],
             [
                 "cache",
+                []
+            ],
+            [
+                "now",
+                []
+            ],
+            [
+                "today",
                 []
             ],
             [
@@ -240,6 +249,10 @@
             ],
             [
                 "timezone_names",
+                []
+            ],
+            [
+                "collate",
                 []
             ],
             [
@@ -315,6 +328,20 @@
                 []
             ],
             [
+                "now",
+                [
+                    "ClockExtension",
+                    "twig/clock-extra"
+                ]
+            ],
+            [
+                "today",
+                [
+                    "ClockExtension",
+                    "twig/clock-extra"
+                ]
+            ],
+            [
                 "data_uri",
                 []
             ],
@@ -471,6 +498,13 @@
             ],
             [
                 "timezone_names",
+                [
+                    "IntlExtension",
+                    "twig/intl-extra"
+                ]
+            ],
+            [
+                "collate",
                 [
                     "IntlExtension",
                     "twig/intl-extra"
@@ -534,6 +568,14 @@
                 ]
             ],
             [
+                "now",
+                []
+            ],
+            [
+                "today",
+                []
+            ],
+            [
                 "data_uri",
                 []
             ],
@@ -663,6 +705,10 @@
             ],
             [
                 "timezone_names",
+                []
+            ],
+            [
+                "collate",
                 []
             ],
             [

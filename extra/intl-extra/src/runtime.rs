@@ -13,16 +13,18 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use php_date::object as date_object;
+use php_date::{DateTimeImmutable, object as date_object};
 use php_ext_intl::{
     Error as IntlError, IntlCalendar, IntlDateFormatter, Number, NumberFormatter, VALID_LOCALE,
+    zone_offset,
 };
+use php_intl::{Collator, CollatorError};
 use php_value::numeric::{self, Number as Numeric};
 use php_value::{Key, PhpArray, PhpString, Thrown, Value, json};
 use twig::Error;
 use twig::runtime::{Call, R, core};
 
-use crate::extension::{DateFormatterPrototype, EXTENSION, IntlExtension};
+use crate::extension::{DateFormatterPrototype, EXTENSION, IntlExtension, NumberSettings};
 use crate::php::{self, type_error};
 
 const CLASS: &str = "Twig\\Extra\\Intl\\IntlExtension";
@@ -254,14 +256,26 @@ fn intl_error(e: IntlError) -> Error {
     }
 }
 
-/// The ICU zone `IntlDateFormatter` gets for a `DateTimeZone`: its name,
-/// `GMT+hh:mm` for an offset (`+hh:mm`), as ext/intl converts one.
-fn icu_zone(name: &str) -> String {
+/// The ICU zone `IntlDateFormatter` gets for a date's `DateTimeZone`
+/// (`toIcuTimezone()`): its name, or `GMT+hh:mm` for an offset
+/// (`+hh:mm`), as ext/intl converts one.
+///
+/// The abbreviations of ext/date, like "EDT" or "Z", are unknown to ICU,
+/// and some others, like "PST" or "BST", stand for another time zone,
+/// with daylight saving time or another offset. The offset of the date is
+/// used then.
+fn icu_zone(date: &DateTimeImmutable) -> String {
+    let zone = date.get_timezone();
+    let name = zone.get_name();
     if name.starts_with('+') || name.starts_with('-') {
-        format!("GMT{name}")
-    } else {
-        name.to_owned()
+        return format!("GMT{name}");
     }
+    if !matches!(zone.get_location(), Ok(None))
+        || zone_offset(&name, date.get_timestamp()) == Some(date.get_offset())
+    {
+        return name;
+    }
+    format!("GMT{}", date.format("P"))
 }
 
 /// The arguments of `formatDateTime()` after the date.
@@ -284,7 +298,7 @@ fn format(call: &Call<'_>, date: &Value, f: Formats) -> R {
     let Some(date) = date_object::date_of(&converted) else {
         return Err(Error::runtime("Unable to format the given date.", -1, None));
     };
-    let zone = icu_zone(&date.get_timezone().get_name());
+    let zone = icu_zone(&date);
     let formatter = create_date_formatter(call, f, &zone)?;
     match formatter.format_datetime(&date) {
         Ok(out) => Ok(Value::String(PhpString::from(out))),
@@ -619,7 +633,7 @@ fn named(names: &[(&str, i32)], what: &str, known_what: &str, value: &Value) -> 
 /// `createNumberFormatter($locale, $style, $attrs)`: the formatter from
 /// the extension's cache, with the attributes set, and, with a
 /// prototype, the attributes not given, the text attributes and the
-/// symbols of the prototype.
+/// symbols configured on the prototype, and its locale.
 fn create_number_formatter(
     call: &Call<'_>,
     locale: Option<String>,
@@ -636,21 +650,37 @@ fn create_number_formatter(
             None,
         ));
     };
-    let locale = locale.unwrap_or_else(php_intl::Locale::get_default);
+    let mut locale = locale;
     let mut text_attrs = PhpArray::new();
     let mut symbols = PhpArray::new();
+    attrs.ksort();
     with_extension(call, |extension| {
-        if let Some(prototype) = extension.number_prototype() {
-            from_prototype(
-                &prototype.borrow(),
-                &mut attrs,
-                &mut text_attrs,
-                &mut symbols,
-            )?;
+        let Some(prototype) = extension.number_prototype() else {
+            return Ok(());
+        };
+        let prototype = prototype.borrow();
+        let prototype_locale = number_prototype_locale(&prototype);
+        let settings_locale = prototype_locale
+            .clone()
+            .unwrap_or_else(php_intl::Locale::get_default);
+        let settings = extension.prototype_number_settings(&settings_locale, || {
+            prototype_number_settings(&prototype, &settings_locale)
+        })?;
+        text_attrs = without(&settings.text_attrs, |key| {
+            style != settings.style && AFFIXES.iter().any(|affix| key_is(key, affix))
+        });
+        symbols = settings.symbols.clone();
+        // the attributes of the call are set last as some of them change
+        // the others, like "fraction_digit" and "min_fraction_digit"
+        let mut all = without(&settings.attrs, |key| attrs.get(key).is_some());
+        all.union(&attrs);
+        attrs = all;
+        if locale.is_none() {
+            locale = prototype_locale;
         }
         Ok(())
     })?;
-    attrs.ksort();
+    let locale = locale.unwrap_or_else(php_intl::Locale::get_default);
     let json = |a: &PhpArray| {
         json::encode(&Value::Array(a.clone()), 0, 512)
             .ok()
@@ -668,6 +698,30 @@ fn create_number_formatter(
             NumberFormatter::new(Some(&locale), style_value).map_err(intl_error)
         })
     })?;
+    set_number_attributes(&mut formatter.borrow_mut(), &attrs)?;
+    for (name, value) in text_attrs.iter() {
+        if let Some(&(_, attribute)) = NUMBER_TEXT_ATTRIBUTES.iter().find(|(n, _)| key_is(name, n))
+        {
+            let value = php::string(value).unwrap_or_default();
+            formatter
+                .borrow_mut()
+                .set_text_attribute(attribute, &text(&value));
+        }
+    }
+    for (name, value) in symbols.iter() {
+        if let Some(&(_, symbol)) = NUMBER_SYMBOLS.iter().find(|(n, _)| key_is(name, n)) {
+            let value = php::string(value).unwrap_or_default();
+            formatter
+                .borrow_mut()
+                .set_symbol(symbol, &text(&value))
+                .map_err(intl_error)?;
+        }
+    }
+    Ok(formatter)
+}
+
+/// Sets the attributes given by name.
+fn set_number_attributes(formatter: &mut NumberFormatter, attrs: &PhpArray) -> Result<(), Error> {
     for (name, value) in attrs.iter() {
         let name = match name {
             Key::Int(i) => i.to_string(),
@@ -699,31 +753,10 @@ fn create_number_formatter(
             _ => int_or_float("NumberFormatter::setAttribute", 2, "value", value, false)?,
         };
         formatter
-            .borrow_mut()
             .set_attribute(attribute, value)
             .map_err(intl_error)?;
     }
-    // A `false` text attribute (the rule sets of a prototype without
-    // them) is set as "", which fails as it does in PHP.
-    for (name, value) in text_attrs.iter() {
-        if let Some(&(_, attribute)) = NUMBER_TEXT_ATTRIBUTES.iter().find(|(n, _)| key_is(name, n))
-        {
-            let value = php::string(value).unwrap_or_default();
-            formatter
-                .borrow_mut()
-                .set_text_attribute(attribute, &text(&value));
-        }
-    }
-    for (name, value) in symbols.iter() {
-        if let Some(&(_, symbol)) = NUMBER_SYMBOLS.iter().find(|(n, _)| key_is(name, n)) {
-            let value = php::string(value).unwrap_or_default();
-            formatter
-                .borrow_mut()
-                .set_symbol(symbol, &text(&value))
-                .map_err(intl_error)?;
-        }
-    }
-    Ok(formatter)
+    Ok(())
 }
 
 /// Whether an array key is this name.
@@ -731,62 +764,134 @@ fn key_is(key: &Key, name: &str) -> bool {
     matches!(key, Key::Str(s) if s.as_bytes() == name.as_bytes())
 }
 
-/// What `createNumberFormatter()` takes from the prototype: the
-/// attributes `$attrs` does not set (`isset()`), the rounding mode and
-/// padding position by name, `false` for ICU's `-1`; every text attribute
-/// and symbol.
-fn from_prototype(
+/// The positive and negative prefixes and suffixes, which belong to the
+/// prototype's style.
+const AFFIXES: [&str; 4] = [
+    "positive_prefix",
+    "positive_suffix",
+    "negative_prefix",
+    "negative_suffix",
+];
+
+/// The entries of an array whose keys are not among these.
+fn without(array: &PhpArray, excluded: impl Fn(&Key) -> bool) -> PhpArray {
+    let mut out = PhpArray::new();
+    for (key, value) in array.iter() {
+        if !excluded(key) {
+            out.insert(key.clone(), value.clone());
+        }
+    }
+    out
+}
+
+/// `numberPrototypeLocale()`: ICU reports `root` for a prototype created
+/// with a pattern, and rejects it as an input locale.
+fn number_prototype_locale(prototype: &NumberFormatter) -> Option<String> {
+    let locale = prototype.valid_locale();
+    (!locale.is_empty() && locale != "root").then(|| locale.to_owned())
+}
+
+/// `prototypeNumberSettings()`: the attributes, text attributes and
+/// symbols configured on the prototype, and its style.
+///
+/// The configured settings are the ones that differ from a formatter of
+/// the same locale and style; ICU derives the others, which must not be
+/// used for another locale or style. As a formatter does not expose its
+/// style, a prototype with a currency code is a currency formatter, and
+/// any other one a decimal formatter.
+fn prototype_number_settings(
     prototype: &NumberFormatter,
-    attrs: &mut PhpArray,
-    text_attrs: &mut PhpArray,
-    symbols: &mut PhpArray,
-) -> Result<(), Error> {
+    locale: &str,
+) -> Result<NumberSettings, Error> {
+    const CURRENCY_CODE: i32 = NumberFormatter::CURRENCY_CODE;
+    let settings = read_number_settings(prototype)?;
+    let mut style = "decimal";
+    let mut reference =
+        NumberFormatter::new(Some(locale), NumberFormatter::DECIMAL).map_err(intl_error)?;
+    let currency = prototype
+        .get_text_attribute(CURRENCY_CODE)
+        .map_err(intl_error)?;
+    if let Some(currency) = currency
+        && Some(&currency)
+            != reference
+                .get_text_attribute(CURRENCY_CODE)
+                .map_err(intl_error)?
+                .as_ref()
+    {
+        style = "currency";
+        reference =
+            NumberFormatter::new(Some(locale), NumberFormatter::CURRENCY).map_err(intl_error)?;
+        reference.set_text_attribute(CURRENCY_CODE, &currency);
+    }
+    let reference = read_number_settings(&reference)?;
+    let differing = |own: &PhpArray, other: &PhpArray| {
+        without(
+            own,
+            |key| matches!((own.get(key), other.get(key)), (Some(a), Some(b)) if a.identical(b)),
+        )
+    };
+    let mut attrs = differing(&settings.attrs, &reference.attrs);
+
+    // the rule-based styles ignore the number of fraction digits without a
+    // rounding mode
+    let rounding_mode = Key::from("rounding_mode");
+    if attrs.get(&Key::from("max_fraction_digit")).is_some()
+        && let Some(mode) = settings.attrs.get(&rounding_mode)
+    {
+        attrs.insert(rounding_mode, mode.clone());
+    }
+
+    Ok(NumberSettings {
+        attrs,
+        text_attrs: differing(&settings.text_attrs, &reference.text_attrs),
+        symbols: differing(&settings.symbols, &reference.symbols),
+        style,
+    })
+}
+
+/// `readNumberSettings()`: every setting of a formatter that has a value;
+/// the rounding mode and padding position by name.
+fn read_number_settings(formatter: &NumberFormatter) -> Result<NumberSettings, Error> {
+    let mut settings = NumberSettings::default();
     for (name, attribute) in NUMBER_ATTRIBUTES {
-        let key = Key::Str(PhpString::from(name));
-        if attrs.get(&key).is_some_and(|v| !matches!(v, Value::Null)) {
+        // these aliases read the minimum but set both bounds, so the
+        // bounds are read instead
+        if matches!(name, "integer_digit" | "fraction_digit") {
             continue;
         }
-        let value = prototype.get_attribute(attribute);
-        let value = match name {
-            // `array_flip(self::NUMBER_*_ATTRIBUTES)[$value]`: null for a
-            // value without a name.
-            "rounding_mode" | "padding_position" => {
-                let names: &[(&str, i32)] = if name == "rounding_mode" {
-                    &NUMBER_ROUNDING_ATTRIBUTES
-                } else {
-                    &NUMBER_PADDING_ATTRIBUTES
-                };
-                let v = match value {
-                    Some(Number::Int(i)) => i,
-                    #[expect(clippy::cast_possible_truncation, reason = "PHP's float key")]
-                    Some(Number::Float(f)) => f as i64,
-                    None => 0,
-                };
-                names
-                    .iter()
-                    .find(|(_, c)| i64::from(*c) == v)
-                    .map_or(Value::Null, |(n, _)| Value::from(*n))
-            }
-            _ => match value {
-                Some(Number::Int(i)) => Value::Int(i),
-                Some(Number::Float(f)) => Value::Float(f),
-                None => Value::Bool(false),
-            },
+        let Some(value) = formatter.get_attribute(attribute) else {
+            continue;
         };
-        attrs.insert(key, value);
+        let by_name = |names: &[(&str, i32)]| {
+            names
+                .iter()
+                .find(|(_, c)| Number::Int(i64::from(*c)) == value)
+                .map(|(n, _)| Value::from(*n))
+        };
+        let value = match (name, value) {
+            ("rounding_mode", _) => by_name(&NUMBER_ROUNDING_ATTRIBUTES),
+            ("padding_position", _) => by_name(&NUMBER_PADDING_ATTRIBUTES),
+            (_, Number::Int(i)) => Some(Value::Int(i)),
+            (_, Number::Float(f)) => Some(Value::Float(f)),
+        };
+        if let Some(value) = value {
+            settings.attrs.insert(name, value);
+        }
     }
-    let text_or_false = |v: Option<String>| v.map_or(Value::Bool(false), Value::from);
     for (name, attribute) in NUMBER_TEXT_ATTRIBUTES {
-        let value = prototype
+        if let Some(value) = formatter
             .get_text_attribute(attribute)
-            .map_err(intl_error)?;
-        text_attrs.insert(Key::Str(PhpString::from(name)), text_or_false(value));
+            .map_err(intl_error)?
+        {
+            settings.text_attrs.insert(name, Value::from(value));
+        }
     }
     for (name, symbol) in NUMBER_SYMBOLS {
-        let value = prototype.get_symbol(symbol).map_err(intl_error)?;
-        symbols.insert(Key::Str(PhpString::from(name)), text_or_false(value));
+        if let Some(value) = formatter.get_symbol(symbol).map_err(intl_error)? {
+            settings.symbols.insert(name, Value::from(value));
+        }
     }
-    Ok(())
+    Ok(settings)
 }
 
 /// The `format_currency` filter: `formatCurrency($amount, $currency,
@@ -1041,4 +1146,51 @@ pub fn country_timezones(_call: &Call<'_>, arguments: Vec<Value>) -> R {
         Err(e) if e.is_missing_resource() => Ok(Value::Array(PhpArray::new())),
         Err(e) => Err(intl_names_error(&e)),
     }
+}
+
+/// The `collate` function: `collate($a, $b, $locale)`, null as an empty
+/// string.
+///
+/// # Errors
+///
+/// A `TypeError` for an argument of the wrong type, `Collator`'s
+/// `IntlException` for a locale ICU cannot read, and "Unable to compare
+/// the given strings" for a string that is not UTF-8.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the signature compiled templates call"
+)]
+pub fn collate(call: &Call<'_>, arguments: Vec<Value>) -> R {
+    let bytes = |i: usize, name: &str| match argument(&arguments, i) {
+        Value::Null => Ok(Vec::new()),
+        other => php::string(&other).ok_or_else(|| {
+            type_error(&format!("{CLASS}::collate"), i + 1, name, "?string", &other)
+        }),
+    };
+    let (a, b) = (bytes(0, "a")?, bytes(1, "b")?);
+    let locale = nullable_string("collate", 3, "locale", &argument(&arguments, 2))?
+        .unwrap_or_else(php_intl::Locale::get_default);
+    let collator = with_extension(call, |extension| {
+        extension.collator(&locale, || {
+            Collator::new(&locale).map_err(|e| match e {
+                CollatorError::ConstructorFailed => Error::exception("IntlException", e.message()),
+                CollatorError::PosixUnsupported => {
+                    intl_error(IntlError::Unsupported(e.message().to_owned()))
+                }
+            })
+        })
+    })?;
+    let utf8 = |bytes: &'_ [u8], which: &str| {
+        str::from_utf8(bytes).map(str::to_owned).map_err(|_| {
+            Error::runtime(
+                format!(
+                    "Unable to compare the given strings: Error converting {which} argument to UTF-16: U_INVALID_CHAR_FOUND"
+                ),
+                -1,
+                None,
+            )
+        })
+    };
+    let order = collator.compare(&utf8(&a, "first")?, &utf8(&b, "second")?);
+    Ok(Value::Int(order as i64))
 }

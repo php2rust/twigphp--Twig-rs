@@ -8,9 +8,10 @@
 //! Upstream: twig/markdown-extra Tests/FunctionalTest.php
 
 use php_pcre::Pcre;
-use php_value::PhpArray;
+use php_value::{PhpArray, Value};
 use twig::EnvironmentOptions;
 use twig::loader::CompiledEntry;
+use twig_markdown_extra::runtime::{cached_converters, html_to_markdown};
 use twig_markdown_extra::{DefaultMarkdown, LeagueMarkdown, MarkdownInterface, MarkdownRuntime};
 
 use crate::environment;
@@ -135,4 +136,19 @@ fn testMarkdownToHtmlIsNotSafeInJsContext() {
         "{\\\\u003[Cc]h1\\\\u003[Ee]Hello\\\\u003[Cc]\\\\/h1\\\\u003[Ee]}",
         &output,
     );
+}
+
+#[test]
+fn testHtmlToMarkdownConverterCacheIsBounded() {
+    let convert = |i: usize| {
+        let mut options = PhpArray::new();
+        options.insert("remove_nodes", Value::from(format!("tag{i}").as_str()));
+        html_to_markdown(b"<p>foo</p>", &options).unwrap()
+    };
+    for i in 0..250 {
+        convert(i);
+    }
+
+    assert_eq!(100, cached_converters());
+    assert_eq!(b"foo".to_vec(), convert(249));
 }

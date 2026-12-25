@@ -1,4 +1,4 @@
-//! ProfilerTestCase.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef:
+//! ProfilerTestCase.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689:
 //! the profile the dumper tests dump, and PHPUnit's
 //! `assertStringMatchesFormat()` ([`assert_matches_format`]: `%d`, `%s` and
 //! `%%`, the placeholders the tests use).

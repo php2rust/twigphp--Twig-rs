@@ -110,6 +110,8 @@ pub enum ParserKind {
     Arrow,
     /// `LiteralExpressionParser`.
     Literal,
+    /// `SpreadExpressionParser`.
+    Spread,
 }
 
 impl ParserKind {
@@ -130,6 +132,7 @@ impl ParserKind {
             Self::Grouping => "GroupingExpressionParser",
             Self::Arrow => "ArrowExpressionParser",
             Self::Literal => "LiteralExpressionParser",
+            Self::Spread => "SpreadExpressionParser",
         }
     }
 
@@ -137,7 +140,9 @@ impl ParserKind {
     #[must_use]
     pub const fn parser_type(self) -> ExpressionParserType {
         match self {
-            Self::Unary { .. } | Self::Grouping | Self::Literal => ExpressionParserType::Prefix,
+            Self::Unary { .. } | Self::Grouping | Self::Literal | Self::Spread => {
+                ExpressionParserType::Prefix
+            }
             _ => ExpressionParserType::Infix,
         }
     }
@@ -267,6 +272,14 @@ impl ExpressionParser {
                 0,
                 Associativity::Left,
                 "A literal value (boolean, string, number, sequence, mapping, ...)",
+                &[],
+                None,
+            ),
+            ParserKind::Spread => (
+                "...",
+                512,
+                Associativity::Left,
+                "Spread operator",
                 &[],
                 None,
             ),

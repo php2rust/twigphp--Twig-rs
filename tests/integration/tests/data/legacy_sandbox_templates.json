@@ -153,6 +153,14 @@
    [
     "index",
     "{{ {\"a\": 1} is mapping ? \"y\" }}"
+   ],
+   [
+    "index",
+    "{% guard function max %}{% endguard %}"
+   ],
+   [
+    "index",
+    "{{ false is false ? \"y\" }}"
    ]
   ]
  },
@@ -273,7 +281,15 @@
    "filter_arg_in_if": "{% if \"x\"|replace({\"x\": obj}) == \"y\" %}LEAK{% endif %}",
    "function_arg_in_if": "{% if not random(obj) %}LEAK{% endif %}",
    "filter_input_in_for": "{% for x in (obj|split(\",\")) %}LEAK{% endfor %}",
-   "function_arg_in_for": "{% for x in [random(obj)] %}LEAK{% endfor %}"
+   "function_arg_in_for": "{% for x in [random(obj)] %}LEAK{% endfor %}",
+   "nullcoalesce_attribute": "{{ arr.obj ?? \"\" }}",
+   "nullcoalesce_attribute_filter_input": "{{ (arr.obj ?? \"\")|upper }}",
+   "assignment_print": "{{ x = obj }}",
+   "assignment_concat": "{{ (x = obj) ~ \"\" }}",
+   "assignment_filter_input": "{{ (x = obj)|upper }}",
+   "assignment_in_array": "{{ [x = obj]|join(\",\") }}",
+   "sequence_destructuring_filter_input": "{{ ([a] = some_array)|join(\",\") }}",
+   "object_destructuring_filter_input": "{{ ({anotherFooObject: a} = obj)|join(\",\") }}"
   }
  },
  {
@@ -291,7 +307,9 @@
    "is_sameas_from_array": "{{ arr.obj is same as(arr.obj) }}",
    "is_sameas_from_array_no_brackets": "{{ arr.obj is same as arr.obj }}",
    "is_sameas_from_another_method": "{{ obj.anotherFooObject is same as(obj.anotherFooObject) }}",
-   "is_sameas_from_another_method_no_brackets": "{{ obj.anotherFooObject is same as obj.anotherFooObject }}"
+   "is_sameas_from_another_method_no_brackets": "{{ obj.anotherFooObject is same as obj.anotherFooObject }}",
+   "do_assignment_discarded": "{% do x = obj %}{{ x is same as(obj) ? \"1\" : \"0\" }}",
+   "do_sequence_destructuring_discarded": "{% do [a] = some_array %}{{ a }}"
   }
  },
  {
@@ -503,6 +521,141 @@
    "filter": "{{ \"fabien\"|callback_upper }}",
    "function": "{{ callback_upper(\"fabien\") }}",
    "literal": "{{ callback_literal() }}"
+  }
+ },
+ {
+  "name": "markup_constructor",
+  "templates": {
+   "context_value": "{{ m.__construct(\"<script>\", \"UTF-8\") }}",
+   "mixed_case": "{{ m.__CONSTRUCT(\"<script>\", \"UTF-8\") }}",
+   "captured_value": "{% set c %}safe{% endset %}{{ c.__construct(\"<script>\", \"UTF-8\") }}"
+  }
+ },
+ {
+  "name": "markup_methods",
+  "templates": {
+   "index": "{{ m.count }}-{{ m.getCharset() }}"
+  }
+ },
+ {
+  "name": "embed_dynamic_parent",
+  "variant": "embed_callables",
+  "templates": {
+   "index": "{% embed obj ~ \".twig\" %}{% endembed %}",
+   "foo.twig": "LEAK",
+   "leak": "LEAK",
+   "filter": "{% embed \"LEAK\"|lower %}{% endembed %}",
+   "function": "{% embed leak() %}{% endembed %}",
+   "nested_function": "{% embed \"\" ~ leak() %}{% endembed %}",
+   "test": "{% embed 1 is leak ? \"leak\" : \"none\" %}{% endembed %}"
+  }
+ },
+ {
+  "name": "array_union",
+  "templates": {
+   "join_var": "{{ (some_array + [])|join(\", \") }}",
+   "join_right": "{{ ([] + [obj])|join }}",
+   "join_mapping": "{{ ({k: obj} + {})|join }}",
+   "join_chained": "{{ ([] + [] + [obj])|join }}",
+   "replace": "{{ \"0\"|replace([obj] + []) }}",
+   "replace_mapping": "{{ \"x\"|replace({x: obj} + {}) }}",
+   "in": "{% if \"foo\" in ([obj] + []) %}LEAK{% endif %}",
+   "not_in": "{% if \"foo\" not in ([obj] + []) %}{% else %}LEAK{% endif %}",
+   "in_left": "{% if ([obj] + []) in [[\"foo\"]] %}LEAK{% endif %}",
+   "equal": "{% if ([obj] + []) == [\"foo\"] %}LEAK{% endif %}",
+   "not_equal": "{% if ([obj] + []) != [\"foo\"] %}{% else %}LEAK{% endif %}",
+   "less": "{% if ([obj] + []) < [\"g\"] %}LEAK{% endif %}",
+   "greater": "{% if ([obj] + []) > [\"a\"] %}LEAK{% endif %}",
+   "less_equal": "{% if ([obj] + []) <= [\"g\"] %}LEAK{% endif %}",
+   "greater_equal": "{% if ([obj] + []) >= [\"a\"] %}LEAK{% endif %}",
+   "spaceship": "{{ ([obj] + []) <=> [\"foo\"] }}",
+   "nested": "{% if ([[obj]] + []) == [[\"foo\"]] %}LEAK{% endif %}",
+   "in_array_literal": "{% if [[obj] + []] == [[\"foo\"]] %}LEAK{% endif %}",
+   "ternary_operand": "{{ (true ? [obj] + [] : [])|join }}",
+   "nullcoalesce_operand": "{{ (null ?? ([obj] + []))|join }}",
+   "elvis_operand": "{{ (([obj] + []) ?: [])|join }}",
+   "sort_input": "{% for x in ([obj, \"a\"] + [])|sort %}{% endfor %}",
+   "max_argument": "{{ max([obj] + {1: \"a\"}) is same as(\"a\") ? \"1\" : \"0\" }}",
+   "min_argument": "{{ min([obj] + {1: \"a\"}) is same as(\"a\") ? \"1\" : \"0\" }}",
+   "include_function": "{{ include([obj] + []) }}",
+   "include_tag": "{% include [obj] + [] %}",
+   "extends": "{% extends [obj] + [] %}",
+   "import": "{% import [obj] + [] as m %}",
+   "from": "{% from [obj] + [] import m %}",
+   "embed": "{% embed [obj] + [] %}{% endembed %}",
+   "block_function": "{{ block(\"content\", [obj] + []) }}"
+  }
+ },
+ {
+  "name": "array_union_allowed",
+  "templates": {
+   "index": "{{ ([1, 2] + [3, 4, 5])|join(\",\") }}|{{ 1 + 2 }}|{{ -(1 - 3) }}|{{ ([obj] + [])|join }}|{{ \"foo\" in ([obj] + []) ? \"in\" : \"out\" }}|{{ include([\"missing\"] + {1: \"layout\"}) }}",
+   "layout": "layout"
+  }
+ },
+ {
+  "name": "arithmetic",
+  "templates": {
+   "add": "{{ num + 0 }}",
+   "sub": "{{ num - 0 }}",
+   "mul": "{{ num * 1 }}",
+   "div": "{{ num / 1 }}",
+   "mod": "{{ num % 100 }}",
+   "power": "{{ num ** 1 }}",
+   "neg": "{{ -num }}",
+   "pos": "{{ +num }}",
+   "in_array_literal": "{{ [num + 0]|join }}",
+   "comparison": "{{ (num + 0) == \"42\" ? \"1\" : \"0\" }}"
+  }
+ },
+ {
+  "name": "checked_traversable",
+  "variant": "traversables",
+  "templates": {
+   "pairs": "{{ items|pairs }}",
+   "twice": "{% set f = items|filter(v => true) %}{{ f|length }}/{{ f|join(\",\") }}/{{ items|twice }}",
+   "join": "{{ items|join }}",
+   "arguments": "{{ join_args(...pages) }}",
+   "sequence": "{{ [\"x\", ...pages]|join }}",
+   "mapping": "{{ {x: \"x\", ...pages}|join }}"
+  }
+ },
+ {
+  "name": "spread_unsafe",
+  "variant": "spreads",
+  "templates": {
+   "safe_first_param_string_variadic": "{{ mixed_fn_variadic(...[1, obj]) }}",
+   "safe_first_param_optional_untyped_param": "{{ mixed_fn_optional(...[1, obj]) }}",
+   "spread_of_a_variable": "{{ mixed_fn_variadic(...args) }}",
+   "spread_of_a_mapping": "{{ mixed_fn_named(...{b: obj}) }}",
+   "after_a_positional_argument": "{{ mixed_fn_two(1, ...[2, obj]) }}",
+   "safe_variadic_after_an_unsafe_param": "{{ mixed_fn_unsafe_first(...[obj, 1]) }}"
+  }
+ },
+ {
+  "name": "test_inputs",
+  "variant": "test_inputs",
+  "templates": {
+   "unsafe_test": "{{ obj is unsafe_test ? \"yes\" : \"no\" }}",
+   "safe_test": "{{ obj is safe_test ? \"yes\" : \"no\" }}",
+   "unsafe_test_name": "{{ obj is unsafe_test_name ? \"yes\" : \"no\" }}",
+   "safe_test_name": "{{ obj is safe_test_name ? \"yes\" : \"no\" }}",
+   "return_as_unsafe_input": "{{ (obj is returns_object) is unsafe_test ? \"yes\" : \"no\" }}",
+   "return_as_safe_input": "{{ (1 is returns_object) is safe_test ? \"yes\" : \"no\" }}",
+   "direct_output": "{{ obj is returns_input }}",
+   "concatenation": "{{ (obj is returns_input) ~ \"\" }}",
+   "filter_input": "{{ (obj is returns_input)|upper }}",
+   "always_safe_test": "{{ obj is always_safe_test ? \"yes\" : \"no\" }}",
+   "true_direct_output": "{{ obj is true }}",
+   "false_direct_output": "{{ obj is false }}",
+   "true_concatenation": "{{ (obj is true) ~ \"\" }}",
+   "false_filter_input": "{{ (obj is false)|upper }}",
+   "true_boolean_context": "{{ obj is true ? \"yes\" : \"no\" }}",
+   "not_false_boolean_context": "{{ obj is not false ? \"yes\" : \"no\" }}",
+   "truthiness": "{{ obj ? \"yes\" : \"no\" }}",
+   "iterable": "{{ obj is iterable ? \"yes\" : \"no\" }}",
+   "sequence": "{{ obj is sequence ? \"yes\" : \"no\" }}",
+   "mapping": "{{ obj is mapping ? \"yes\" : \"no\" }}"
   }
  }
 ]

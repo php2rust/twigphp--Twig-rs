@@ -19,7 +19,7 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [Twig](https://github.com/twigphp/Twig) 3.30.0,
+An unofficial Rust port of [Twig](https://github.com/twigphp/Twig) 3.32.1,
 behaviour for behaviour: the same output, messages, errors and deprecations
 as the PHP library. Templates are compiled to Rust ahead of time, in a
 build script (`twig::compiler::compile_set()`), and run with the crate's
@@ -43,11 +43,12 @@ their own Composer packages.
 | `src/`, `tests/` | php2rust-twig | twig/twig: lexer, parser, node visitors, the Rust compiler, the runtime, the sandbox (library name `twig`); [contract below](#core-twigtwig) |
 | [`tests/integration/`](tests/integration) | php2rust-twig-integration | Test crate: upstream's integration fixtures and sandbox tests (`tests/IntegrationTest.php`, `tests/Fixtures/`), compiled by its build script |
 | [`extra/cache-extra/`](extra/cache-extra) | php2rust-twig-cache-extra | twig/cache-extra: the `cache` tag, over symfony-rs's symfony-cache |
+| [`extra/clock-extra/`](extra/clock-extra) | php2rust-twig-clock-extra | twig/clock-extra: the `now` and `today` functions, over a PSR-20 clock |
 | [`extra/cssinliner-extra/`](extra/cssinliner-extra) | php2rust-twig-cssinliner-extra | twig/cssinliner-extra: the `inline_css` filter, over php2rust/tijsverkoyen--CssToInlineStyles-rs |
 | [`extra/html-extra/`](extra/html-extra) | php2rust-twig-html-extra | twig/html-extra |
 | [`extra/inky-extra/`](extra/inky-extra) | php2rust-twig-inky-extra | twig/inky-extra, with lorenzo/pinky ([php2rust-pinky](https://github.com/php2rust/lorenzo--pinky-rs), by git) |
 | [`extra/intl-extra/`](extra/intl-extra) | php2rust-twig-intl-extra | twig/intl-extra (the date, number and name filters; README) |
-| [`extra/markdown-extra/`](extra/markdown-extra) | php2rust-twig-markdown-extra | twig/markdown-extra, with league/html-to-markdown ([php2rust-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs), by git) |
+| [`extra/markdown-extra/`](extra/markdown-extra) | php2rust-twig-markdown-extra | twig/markdown-extra, with league/commonmark ([php2rust-league-commonmark](https://github.com/php2rust/league--commonmark-rs), by git) and league/html-to-markdown ([php2rust-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs), by git) |
 | [`extra/string-extra/`](extra/string-extra) | php2rust-twig-string-extra | twig/string-extra |
 | [`extra/twig-extra-bundle/`](extra/twig-extra-bundle) | php2rust-twig-extra-bundle | twig/extra-bundle: the Symfony bundle (its extension, configuration and compiler passes), the extra packages' catalog and the missing-extension suggestor |
 | [`ext/iconv/`](ext/iconv) | php2rust-iconv | PHP's `iconv()` as glibc converts, for a set of charsets; used by the core's `convert_encoding` |
@@ -85,11 +86,12 @@ When the change is merged there, run `cargo update php2rust-value` here.
 ## Twig extras
 
 The small Twig extra packages (`twig/intl-extra`, `twig/string-extra`,
-`twig/markdown-extra`, `twig/html-extra`, `twig/cssinliner-extra` and the
-others) live under Twig's upstream `extra/` directory and go into this
+`twig/markdown-extra`, `twig/html-extra`, `twig/clock-extra`,
+`twig/cssinliner-extra` and the others) live under Twig's upstream `extra/` directory and go into this
 repository's `extra/` as crates named from the PHP package: `php2rust-twig-markdown-extra`,
 `php2rust-twig-html-extra`, `php2rust-twig-string-extra`,
-`php2rust-twig-inky-extra`, `php2rust-twig-cache-extra` and
+`php2rust-twig-inky-extra`, `php2rust-twig-cache-extra`,
+`php2rust-twig-clock-extra` and
 `php2rust-twig-cssinliner-extra` are ported, `php2rust-twig-intl-extra` and
 `php2rust-twig-extra-bundle` (`extra/twig-extra-bundle`, as upstream lays
 it out) in part
@@ -141,8 +143,8 @@ same vectors.
 
 ## Core: twig/twig
 
-The root crate, php2rust-twig, is a port of `twig/twig` v3.30.0
-(`8c737079`), as installed by symfony/demo: a build-time Twig compiler and
+The root crate, php2rust-twig, is a port of `twig/twig` v3.32.1
+(`8e37d923`): a build-time Twig compiler and
 its runtime (library name `twig`). The contract below describes intended
 coverage; consult `AUDIT.md` for observed gaps and unverified behavior.
 
@@ -154,7 +156,7 @@ Templates are bytes, as in PHP.
 | `Error` with kinds `Error`, `SyntaxError`, `LoaderError`, `RuntimeError`: message rebuilt from raw message, ` in "<name>"`, ` at line N`, ` column C`, final `.`/`?` moved to the end; `appendMessage()`, `addSuggestions()` | `Error/*.php` | unit tests; LexerTest messages |
 | `Token`: types, `test()` (with the 3.21 punctuation-to-operator rule and its deprecation), `typeToString()`, `typeToEnglish()`, offsets, documentation | `Token.php` | unit tests; LexerTest |
 | `TokenStream`: `next()`, `nextIf()`, `expect()` (message text), `look()`, `injectTokens()`, `test()`, `isEOF()` | `TokenStream.php` | LexerTest |
-| `Lexer` with the core operators and custom tag options: text, `{{ }}`, `{% %}`, comments, documentation comments, `-` and `~` whitespace control, `verbatim`, `line`, names, numbers, strings with escapes and their deprecations, interpolation, inline comments, brackets, located `SyntaxError`s | `Lexer.php` | LexerTest (40 of 40); 733 templates (all upstream fixture templates and 72 edge cases) tokenized by real Twig, replayed token by token |
+| `Lexer` with the core operators and custom tag options: text, `{{ }}`, `{% %}`, comments, documentation comments, `-` and `~` whitespace control, `verbatim`, `line`, names, numbers, strings with escapes and their deprecations, interpolation, inline comments, brackets, located `SyntaxError`s | `Lexer.php` | LexerTest (41 of 41); 781 templates (all upstream fixture templates and edge cases) tokenized by real Twig, replayed token by token |
 | Nodes: the `Node` handle (shared like PHP objects, `deep_clone()` is `clone`), `Nodes`, `EmptyNode`, documentation, `__toString()`; the constructors of the expression and statement node classes with their checks and rewrites (`TrueTest` wraps, `??`, `?:`, destructuring, `matches` regex check, `set` capture optimizations, macro arguments) | `Node/**/*.php` | NodeTest (3; 7 n/a); parser vectors |
 | `TwigFilter`, `TwigFunction`, `TwigTest` and `DeprecatedCallableInfo`: options, dynamic `*` names, `getMinimalNumberOfRequiredArguments()`; the PHP callable is kept as its name | `AbstractTwigCallable.php`, `Twig{Filter,Function,Test}.php`, `DeprecatedCallableInfo.php` | parser vectors |
 | Lazy traversal: `for`, sequence destructuring, `filter` (a `CallbackFilterIterator` over an `IteratorIterator`), `slice`/`first` (a `LimitIterator`, `[]` for its `OutOfBoundsException`), `keys`, `length` and `empty` (`iterator_count()`), `join`, `in`, `has some`/`has every`, `find`, `map`, `reduce` and spreads. Each calls an `\Iterator`'s methods in PHP's order and stops where PHP stops, so infinite iterators work | `Extension/CoreExtension.php` | `lazy_iterators` findings set: the call log of a logging `Iterator`, recorded from PHP |
@@ -162,10 +164,10 @@ Templates are bytes, as in PHP.
 | `CallableArgumentsExtractor` (named and positional arguments against parameter specs) | `Util/CallableArgumentsExtractor.php` | unit tests; parser vectors |
 | `DeprecationCollector`: the deprecations that parsing a list of templates, or the templates of a directory, triggers; templates with syntax errors are skipped | `Util/DeprecationCollector.php`, `Util/TemplateDirIterator.php` | DeprecationCollectorTest (1) |
 | Extensions: `ExtensionInterface` definitions, `ExtensionSet` lookups with PHP's order and dynamic names; `CoreExtension` and `EscaperExtension` filters, functions, tests, tags and operators (definitions only) | `Extension/*.php`, `ExtensionSet.php` | parser vectors |
-| Expression parsers: prefix, infix, precedence, associativity, precedence-change deprecations, arguments | `ExpressionParser/**/*.php` | ExpressionParserTest (26; 9 n/a; the 4 that render are in the integration crate); parser vectors |
-| `Parser`: subparse, blocks, macros, imports, traits, embedded templates, documentation targets, child-template body cleanup, unknown tag/filter/function/test messages with suggestions, the node visitors at the end of each parse | `Parser.php` | ParserTest (30 of 30) |
+| Expression parsers: prefix, infix, precedence, associativity, precedence-change deprecations, arguments | `ExpressionParser/**/*.php` | ExpressionParserTest (31; 9 n/a; the 4 that render are in the integration crate); parser vectors |
+| `Parser`: subparse, blocks, macros, imports, traits, embedded templates, documentation targets, child-template body cleanup, unknown tag/filter/function/test messages with suggestions, the node visitors at the end of each parse | `Parser.php` | ParserTest (33 of 33) |
 | Node visitors and the traverser: correctness checks (content outside blocks, `extends` placement, `block` under a tag, macro calls without parentheses), optimizer (constant prints to text, direct block/parent output, `for` without `loop`), safe analysis, auto-escaping (`autoescape` option, `'name'` strategy, `autoescape` tag, `pre_escape`); one visitor set for each environment, as in PHP | `NodeTraverser.php`, `NodeVisitor/*.php`, `FileExtensionEscapingStrategy.php`, `Extension/OptimizerExtension.php` | CorrectnessTest (3), OptimizerTest (5), SafeAnalysisTest (1), FileExtensionEscapingStrategyTest (1); EscaperTest pending on the runtime; visitor vectors |
-| Token parsers: every core tag (`apply`, `autoescape`, `block`, `deprecated`, `do`, `embed`, `extends`, `flush`, `for`, `from`, `guard`, `if`, `import`, `include`, `macro`, `sandbox`, `set`, `types`, `use`, `with`) | `TokenParser/*.php` | BlockTokenParserTest (5; 2 pending on the runtime), TypesTokenParserTest (2); parser vectors |
+| Token parsers: every core tag (`apply`, `autoescape`, `block`, `deprecated`, `do`, `embed`, `extends`, `flush`, `for`, `from`, `guard`, `if`, `import`, `include`, `macro`, `sandbox`, `set`, `types`, `use`, `with`) | `TokenParser/*.php` | BlockTokenParserTest (7 of 7), TypesTokenParserTest (2); parser vectors |
 | `Environment`: options `autoescape` and `optimizations`, extension registry, lexer from the registered operators, node visitors, `tokenize()`, `parse()`; the undefined filter, function, test and tag callbacks, which may return an error as the PHP callback throws (`guard` takes a `SyntaxError` as not defined) | `Environment.php` (parse side), `ExtensionSet.php`, `TokenParser/GuardTokenParser.php` | all of the above; EnvironmentTest callbacks; GuardTokenParserTest (1) |
 | `Compiler`: Rust code generation, one module per template (and per embedded template) with a `CompiledTemplate` impl; dispatch paths for the mapped node classes, including sandbox nodes; PHP's line guess (`__line`) and unary-before-`**` precedence kept; `compile_set()` for a build script | `Compiler.php`, `Node/**/*.php` (`compile()`) | integration fixtures |
 | Dates: the `date` and `date_modify` filters and the `date` function (`formatDate()`, `modifyDate()`, `convertDate()`): `DateTime`, `DateTimeImmutable`, timestamps and date texts, the zone argument (a name, a `DateTimeZone`, `false`), `DateInterval`, the extension's date formats and zone; on php2rust-date | `Extension/CoreExtension.php` | integration fixtures `filters/date*.test`, `functions/date*.test` |
@@ -176,15 +178,16 @@ Templates are bytes, as in PHP.
 | Loaders: `LoaderInterface` (`Loader`), `ArrayLoader`, `ChainLoader`, `FilesystemLoader` (namespaces, path order, `..` confinement, caches and messages, over a `FileSystem` trait; `template_names()` lists the files for a build step); `CompiledLoader` finds a name's compiled template by the loader's cache key and source, so the environment loads another template when the loader resolves the name to another file; `Error::file()`/`line()` (`getFile()`/`getLine()` from the source path) | `Loader/*.php`, `Environment.php` (`getTemplateClass()`, `load()`), `Error/Error.php` | Loader/ArrayTest, ChainTest, FilesystemTest; EnvironmentTest `testLoadFollowsALoaderThatResolvesANameDifferently`; ErrorTest FilesystemLoader tests |
 | Third-party tags (ux-twig-component's `ComponentTokenParser`, `PropsTokenParser`, `ComponentLexer`): an extension's token parsers build statement nodes of its own classes (`statement::extension_node()`, and `extension_output_node()` for `NodeOutputInterface`, refused outside blocks in a child template), which it compiles with `Extension::compile_statement()` (`Compiler::write_line()`, `indent()`, `outdent()`, `add_debug_info()`, `expr()`, `capture()`, `subcompile()`); embedded templates with an index the parser sets; `Blocks::iter()` and `Template::index()` for the outer blocks; a `Lexer` subclass that overrides `tokenize()` (`LexerOverride`, `Lexer::with_override()`, `tokenize_base()` for `parent::tokenize()`), set with `Environment::new_lexer()` and `set_lexer()` | `Environment.php` (`setLexer()`), `Lexer.php`, `Node/NodeOutputInterface.php`, `Extension/ExtensionInterface.php` | `extension_api` sets: a test extension (`shout`, `defaults`, `frame` tags and `FrameLexer`) recorded from PHP 8.4 Twig (`oracle/recorders/twig_extension_api.php`) |
 | `AttributeExtension` over `ClassMetadata` (each public method, its parameters with their named type, its `AsTwigFilter`/`AsTwigFunction`/`AsTwigTest` attributes and Rust function), written by the converter; upstream's options, `needs_environment` from a first `Twig\Environment` parameter, `is_variadic`, the minimal-argument `LogicException` and replacement by name; registered under the class it reads (`getExtension($class)`); `ExtensionSet::get_extension()`/`extensions()` | `Extension/AttributeExtension.php`, `Attribute/AsTwig*.php`, `ExtensionSet.php` | AttributeExtensionTest |
+| 3.31 and 3.32: the `true` and `false` tests; `Markup` safe for some strategies only; `BlockChain::getBlockSource()`; `getRuntime()` and `getExtension()` that find each other's classes; `loop` and `_context` in nested loops, parent blocks and `else`; the escaping strategy of macros and embedded blocks inside `autoescape`; the sandbox's checks of operators, test inputs and results, spreads, assignments, `embed` parents and string-coerced children of an extension's nodes (`Extension::string_coerced_child_names()`) | `CHANGELOG`, 3.31.0 to 3.32.1 | the upstream test of each entry (`parity/twig/twig.tsv`) |
 | Runtime: `Template` (blocks, parents, traits, macros, `load()`, `display()`, `render()`, error line guess, the `Template` objects of `debug_backtrace()` as `template::backtrace()`, and the innermost one with the template line of its running statement, as `getDebugInfo()` maps its frame's line, as `template::current_line()`), `TemplateWrapper`, `Markup`, `MacroNamespace`, `TwigMacro`, the compiled-template loader, `EscaperRuntime` (all built-in strategies, custom escapers, safe classes), the `CoreExtension` runtime methods (filters, functions, tests, `getAttribute()`, `include`, `source`, arrow functions) and the multibyte string functions they call | `Template.php`, `TemplateWrapper.php`, `Markup.php`, `MacroNamespace.php`, `TwigMacro.php`, `Loader/*.php`, `Runtime/EscaperRuntime.php`, `Extension/CoreExtension.php` | integration fixtures; `backtrace()` and `template_line()` sets in `extension_api.json` (recorded) |
 | Objects for a container (`twig::object`, no PHP file: the port's adapter): `Twig\Environment`, `FilesystemLoader`, any extension and runtime loader, and `ContainerRuntimeLoader` over a container object, as PHP objects (`Value`s) a symfony-rs container builds and calls (`addExtension()`, `addGlobal()`, `addRuntimeLoader()`, `addPath()`, `registerUndefined*Callback()`, `getExtension(CoreExtension::class)->setDateFormat()`..., `render()`); each is a handle to the Twig object, which stays on the thread that made it; a runtime a container gives is found behind its handle (`runtime_of()`) | `Environment.php`, `Loader/FilesystemLoader.php`, `Extension/CoreExtension.php`, `RuntimeLoader/ContainerRuntimeLoader.php` | object tests; the `environment_object` set (a template a loader object finds, rendered with the core options set through the objects) |
 | Profiler: `Profile` (times, serialization), `ProfilerExtension` and its node visitor (a profile for each template display, block and macro, entered and left by the compiled template), `EnterProfileNode`/`LeaveProfileNode`, the text, HTML and Blackfire dumpers; a subclass's extension gives its own hooks (`Extension::profiler()`) | `Profiler/**/*.php`, `Extension/ProfilerExtension.php` | ProfileTest; TextTest, HtmlTest, BlackfireTest; BlockChainTest's profiler test; `profiler.json` (profile trees and outputs of 5 scenarios recorded from Twig: inheritance, embed, include, macros, nested blocks, traits, `__internal_` names, two renders) |
 
-Parser vectors: 806 templates (all upstream fixture templates and 145 edge
+Parser vectors: 854 templates (all upstream fixture templates and edge
 cases) parsed by real Twig with the node visitors off and the extensions of
 `IntegrationTest`. The full node tree (classes, attributes, lines, tags,
 documentation, source names), or the error's class, message and line, and
-the deprecations must match. Visitor vectors: the same templates and 112
+the deprecations must match. Visitor vectors: the same templates and 113
 more cases (`tests/data/parser_visitors_extra.json`, each with its
 `autoescape` and `optimizations` options) parsed with the node visitors
 on, except the sandbox visitor.
@@ -193,10 +196,10 @@ Integration fixtures: `tests/integration` compiles every case of
 upstream's `tests/Fixtures/**/*.test` (with the `.legacy.test` cases) to
 Rust in its build script and runs it against what real Twig did
 (`IntegrationTest::testIntegration` and `testLegacyIntegration`, with
-`IntegrationTest`'s sandbox extension): 476 of 490 cases pass, 1 is
+`IntegrationTest`'s sandbox extension): 501 of 521 cases pass, 1 is
 pending (listed with the reason in
 `tests/integration/tests/data/integration_pending.txt`),
-13 are skipped: data with objects the port cannot build from what the
+19 are skipped: data with objects the port cannot build from what the
 recorder writes (`SimpleXMLElement`, `SplObjectStorage`, `SplFileInfo`,
 `CallbackFilterIterator`, a resource, objects that refer to each other,
 a generator read lazily), the `use_yield` option, and false
@@ -229,12 +232,13 @@ a gap in the PHP behaviour crates.
 | Callable strings (`sort("strnatcasecmp")` and the other arrow filters, deprecated since Twig 3.15) | Any PHP function | `strnatcmp`, `strnatcasecmp`, `strtoupper`, `strtolower`, `trim`, `intval`, `is_string`, `is_int`; others are not callable | There is no PHP function table; php2rust-value could hold one later |
 | `constant` and PHP's own constants | Every constant of the running PHP is known; reading `E_STRICT` triggers PHP's deprecation | Those in `tests/data/constants.json` are known, with PHP 8.4.27's values (`PHP_EOL` is the platform's); another one, `E_STRICT` included, is undefined unless the application adds it to `CoreOptions::constants` |
 | Sandbox string coercion of custom callables | `CallableParameters::isStringCoercionSafe()` reflects each parameter's type | A custom callable's parameter is unsafe (its `__toString()` is checked) unless declared `Parameter::coercion_safe()`; the core, debug and string loader callables match PHP (`tests/callable_parameters.rs`) | No PHP reflection; the conservative default can refuse a `__toString()` PHP would skip, never the reverse |
-| Charset | Any charset `mbstring`/`iconv` handle (escaper, `length`, `slice`, `random`, `reverse`, `shuffle`) | `random`, `reverse` and `shuffle` convert a string through UTF-8 as upstream does, with php2rust-iconv's charsets (as `convert_encoding`); the escaper, `length` and `slice` read UTF-8 | Decision T036: an encoding crate is added when an application needs another charset for `mbstring` |
+| Charset | Any charset `mbstring`/`iconv` handle (escaper, `length`, `slice`, `random`, `reverse`, `shuffle`) | The escaper, `random`, `reverse` and `shuffle` convert a string through UTF-8 as upstream does, with php2rust-iconv's charsets (as `convert_encoding`); the `html` strategy keeps an invalid sequence of a multibyte charset (Big5, EUC-JP...), which PHP substitutes; `length` and `slice` read UTF-8 | Decision T036: an encoding crate is added when an application needs another charset for `mbstring` |
 | File-extension escaping (`FileExtensionEscapingStrategy::guess()`) | `pathinfo()` follows the host: on Windows `\` also separates directories | Linux basename rules on every platform: only `/` separates directories, so on Windows `foo\bar.js` is read as one name | Decision T018: template names are logical names, and a template must compile to the same strategy wherever it is built |
 | `AttributeExtension` | Reflects the class's methods and attributes at run time; a `LogicException` comes at the first lookup of a callable | Reads the metadata the converter wrote from the PHP attributes; the `LogicException` comes when the `Environment` is made; no `getLastModified()` | Decision T032: Rust has no reflection over methods, and the metadata is static in the PHP source |
 | Loaders and cache | A loader's template is compiled when first loaded, into a cache of PHP classes | The loaders resolve names with PHP's rules at run time, but the templates they find must have been compiled by a build step (`CompiledLoader`); a source that was not compiled is a `LoaderError` (`Template "X" was not compiled: its source is not the one the build read.`). A `TemplateWrapper` reloads its template by name, so after the loader resolves the name to another file an old wrapper renders the new template. No runtime cache. `phar://` paths are not directories | Decision T031: templates are compiled to Rust ahead of time; the PHP class cache does not apply |
 | Output | `display()`, `stream()`, `flush` and yield-based streaming | Render collects the output into one buffer; `flush` emits nothing | Decision T019: a streaming API is added if the HTTP layer needs one |
 | Extensibility | PHP subclasses of nodes and parsers, reflection helpers, `#[AsTwig*]` discovery, `twig_*` legacy functions | Typed Rust registrations; closed node and parser types | Decisions T037 and T032: discovery metadata is generated at conversion time |
+| Interleaved renders | Two streams (generators, fibers) can alternate | A render runs to its end | Decision T019; the four upstream tests of this are `n/a` |
 | Profile memory (`Profile::getMemoryUsage()`, `getPeakMemoryUsage()`) | `memory_get_usage()` and `memory_get_peak_usage()` at enter and leave | Always 0 (the dumpers print `0` for Blackfire's `mu` and `pmu`) | Rust's allocator keeps no such counters |
 | `Profile::unserialize()` of a child that is not a profile | The child (a `__PHP_Incomplete_Class`) stays in `getProfiles()` | The child is left out | A profile's children are `Profile`s in Rust |
 | PHP references in arrays | An array can hold a reference to itself (`$a[] = &$a`); the sandbox's string checks skip a reference they have seen | Arrays are values with no references, so no array contains itself; the checks track object cycles (`\Traversable`s) as PHP does | php2rust-value has no reference type (T004) |

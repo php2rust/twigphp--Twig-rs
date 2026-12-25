@@ -1,4 +1,4 @@
-//! LexerTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! LexerTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
 //! Names and assertions are PHPUnit's; data-provider rows are written out
 //! as cases of one test. `expectExceptionMessage` checks that the message
 //! contains the text. `set_error_handler()` in
@@ -7,7 +7,14 @@
 //!
 //! Upstream: twig/twig tests/LexerTest.php
 
-use twig::{Error, ErrorKind, Lexer, LexerOptions, Source, Token, TokenStream, TokenType};
+use std::rc::Rc;
+
+use twig::expression_parser::ExpressionParser;
+use twig::extension::Extension;
+use twig::node::NodeClass;
+use twig::{
+    Environment, Error, ErrorKind, Lexer, LexerOptions, Source, Token, TokenStream, TokenType,
+};
 
 fn lexer() -> Lexer {
     Lexer::new(LexerOptions::default())
@@ -572,4 +579,46 @@ fn testSyntaxErrorColumnUsesOriginalSourceOffsets() {
     assert_eq!(e.template_line(), 2);
     assert_eq!(e.template_column(), Some(5));
     assert!(e.message().ends_with(b"at line 2 column 5."));
+}
+
+/// The two operators that upstream adds to the environment's parsers.
+struct OverlappingOperatorsExtension;
+
+impl Extension for OverlappingOperatorsExtension {
+    fn name(&self) -> &'static str {
+        "OverlappingOperatorsExtension"
+    }
+
+    fn expression_parsers(&self) -> Vec<ExpressionParser> {
+        vec![
+            ExpressionParser::unary(NodeClass::NotUnary, "custom", 50).with_aliases(&["shared"]),
+            ExpressionParser::unary(NodeClass::NotUnary, "custom not", 50)
+                .with_aliases(&["shared"]),
+        ]
+    }
+}
+
+#[test]
+fn testOverlappingOperatorTokensAndAliases() {
+    let env = Environment::new(vec![Rc::new(OverlappingOperatorsExtension)]).unwrap();
+
+    let mut stream = env
+        .new_lexer(LexerOptions::default())
+        .tokenize(Source::new(
+            "{{ custom not 1 }}{{ custom 1 }}{{ shared 1 }}{{ not false }}{{ 1 not in [2] }}",
+            "index",
+        ))
+        .unwrap();
+    let mut operators = Vec::new();
+    while !stream.is_eof() {
+        let token = stream.next().unwrap();
+        if token.test(TokenType::Operator) {
+            operators.push(String::from_utf8(token.value().to_bytes()).unwrap());
+        }
+    }
+
+    assert_eq!(
+        ["custom not", "custom", "shared", "not", "not in", "[", "]"].as_slice(),
+        operators
+    );
 }

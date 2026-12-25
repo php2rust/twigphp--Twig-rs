@@ -1,22 +1,44 @@
-//! league/commonmark's `CommonMarkConverter`, on the pulldown-cmark crate.
+//! league/commonmark's `CommonMarkConverter`.
 //!
-//! As `LeagueMarkdown` and twig/extra-bundle's
-//! `LeagueCommonMarkConverterFactory` use it: `new
-//! CommonMarkConverter($config)`, `getEnvironment()->addExtension($extension)`
-//! and `convert($markdown)`. `CommonMark` is pulldown-cmark's with no
-//! option set; league's
-//! `StrikethroughExtension` is its `ENABLE_STRIKETHROUGH` (`~~text~~` and
-//! `~text~` as `<del>`), which gives league 2.10.3's HTML on every
-//! recorded input (`tests/data/league_commonmark.json`). The other
-//! extensions and the configuration options have no recorded equivalent
-//! here: they are refused, not approximated.
+//! What `LeagueMarkdown` and twig/extra-bundle's `LeagueCommonMarkConverterFactory` use of it: `new
+//! CommonMarkConverter($config)`,
+//! `getEnvironment()->addExtension($extension)` and `convert($markdown)`.
+//!
+//! The port is php2rust/league--commonmark-rs. Its converter belongs to
+//! one thread, and a service container holds a [`CommonMarkConverter`] as
+//! a value: this one keeps the configuration and the extensions, and each
+//! thread makes league's converter when it converts for the first time.
 //!
 //! Upstream: none
 
-use std::borrow::Cow;
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::rc::Rc;
 
+use commonmark::converter::CommonMarkConverter as LeagueConverter;
+use commonmark::environment::SharedExtension;
+use commonmark::exception::Error as LeagueError;
+use commonmark::extension::attributes::AttributesExtension;
+use commonmark::extension::autolink::AutolinkExtension;
+use commonmark::extension::common_mark::CommonMarkCoreExtension;
+use commonmark::extension::default_attributes::DefaultAttributesExtension;
+use commonmark::extension::description_list::DescriptionListExtension;
+use commonmark::extension::disallowed_raw_html::DisallowedRawHtmlExtension;
+use commonmark::extension::embed::EmbedExtension;
+use commonmark::extension::external_link::ExternalLinkExtension;
+use commonmark::extension::footnote::FootnoteExtension;
+use commonmark::extension::github_flavored_markdown::GithubFlavoredMarkdownExtension;
+use commonmark::extension::heading_permalink::HeadingPermalinkExtension;
+use commonmark::extension::highlight::HighlightExtension;
+use commonmark::extension::inlines_only::InlinesOnlyExtension;
+use commonmark::extension::mention::MentionExtension;
+use commonmark::extension::normalize_headings::NormalizeHeadingsExtension;
+use commonmark::extension::smart_punct::SmartPunctExtension;
+use commonmark::extension::strikethrough::StrikethroughExtension;
+use commonmark::extension::table::TableExtension;
+use commonmark::extension::table_of_contents::TableOfContentsExtension;
+use commonmark::extension::task_list::TaskListExtension;
 use php_value::PhpArray;
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, html};
 use twig::Error;
 
 /// `League\CommonMark\CommonMarkConverter`.
@@ -26,109 +48,129 @@ pub const COMMON_MARK_CONVERTER: &str = "League\\CommonMark\\CommonMarkConverter
 pub const STRIKETHROUGH_EXTENSION: &str =
     "League\\CommonMark\\Extension\\Strikethrough\\StrikethroughExtension";
 
+/// The converters a thread keeps, the oldest dropped first.
+const MAX_CONVERTERS: usize = 16;
+
+thread_local! {
+    /// league's converter of each [`CommonMarkConverter`] this thread
+    /// converted with.
+    static CONVERTERS: RefCell<VecDeque<(CommonMarkConverter, Rc<LeagueConverter>)>> =
+        const { RefCell::new(VecDeque::new()) };
+}
+
+/// `new $class()` of an extension of league/commonmark (`None`: another
+/// class). The class is without `League\CommonMark\Extension\`.
+fn extension(class: &str) -> Option<SharedExtension> {
+    Some(match class {
+        "Attributes\\AttributesExtension" => Rc::new(AttributesExtension),
+        "Autolink\\AutolinkExtension" => Rc::new(AutolinkExtension),
+        "CommonMark\\CommonMarkCoreExtension" => Rc::new(CommonMarkCoreExtension),
+        "DefaultAttributes\\DefaultAttributesExtension" => Rc::new(DefaultAttributesExtension),
+        "DescriptionList\\DescriptionListExtension" => Rc::new(DescriptionListExtension),
+        "DisallowedRawHtml\\DisallowedRawHtmlExtension" => Rc::new(DisallowedRawHtmlExtension),
+        "Embed\\EmbedExtension" => Rc::new(EmbedExtension),
+        "ExternalLink\\ExternalLinkExtension" => Rc::new(ExternalLinkExtension),
+        "Footnote\\FootnoteExtension" => Rc::new(FootnoteExtension),
+        "GithubFlavoredMarkdownExtension" => Rc::new(GithubFlavoredMarkdownExtension),
+        "HeadingPermalink\\HeadingPermalinkExtension" => Rc::new(HeadingPermalinkExtension),
+        "Highlight\\HighlightExtension" => Rc::new(HighlightExtension),
+        "InlinesOnly\\InlinesOnlyExtension" => Rc::new(InlinesOnlyExtension),
+        "Mention\\MentionExtension" => Rc::new(MentionExtension),
+        "NormalizeHeadings\\NormalizeHeadingsExtension" => Rc::new(NormalizeHeadingsExtension),
+        "SmartPunct\\SmartPunctExtension" => Rc::new(SmartPunctExtension),
+        "Strikethrough\\StrikethroughExtension" => Rc::new(StrikethroughExtension),
+        "Table\\TableExtension" => Rc::new(TableExtension),
+        "TableOfContents\\TableOfContentsExtension" => Rc::new(TableOfContentsExtension),
+        "TaskList\\TaskListExtension" => Rc::new(TaskListExtension),
+        _ => return None,
+    })
+}
+
+/// A league exception as the one PHP throws.
+fn thrown(error: &LeagueError) -> Error {
+    Error::exception(error.class(), error.message().as_bytes().to_vec())
+}
+
 /// `CommonMarkConverter`: `CommonMark`, and the extensions added to its
 /// environment.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct CommonMarkConverter {
-    strikethrough: bool,
+    config: PhpArray,
+    /// The added extensions' classes, without
+    /// `League\CommonMark\Extension\`.
+    extensions: Vec<String>,
 }
 
 impl CommonMarkConverter {
-    /// `new CommonMarkConverter()`.
-    pub const DEFAULT: Self = Self {
-        strikethrough: false,
-    };
-
-    /// `new CommonMarkConverter($config)`. Only the default configuration
-    /// (`[]`) is supported.
-    ///
-    /// # Errors
-    ///
-    /// A configuration option: none is ported.
-    pub fn new(config: &PhpArray) -> Result<Self, Error> {
-        if let Some((key, _)) = config.iter().next() {
-            return Err(Error::exception(
-                "LogicException",
-                format!(
-                    "The \"{}\" option of league/commonmark's CommonMarkConverter is not supported by this port.",
-                    String::from_utf8_lossy(&key.bytes())
-                ),
-            ));
+    /// `new CommonMarkConverter($config)`. As in PHP, a wrong option is
+    /// reported by the first conversion.
+    #[must_use]
+    pub const fn new(config: PhpArray) -> Self {
+        Self {
+            config,
+            extensions: Vec::new(),
         }
-        Ok(Self::default())
     }
 
     /// `getEnvironment()->addExtension(new $class())`.
     ///
     /// # Errors
     ///
-    /// An extension other than `StrikethroughExtension`.
+    /// A class that is not an extension of league/commonmark, or its
+    /// `FrontMatterExtension`.
     pub fn add_extension(&mut self, class: &str) -> Result<(), Error> {
-        if class
+        let name = class
             .trim_start_matches('\\')
-            .eq_ignore_ascii_case(STRIKETHROUGH_EXTENSION)
-        {
-            self.strikethrough = true;
-            return Ok(());
-        }
-        Err(Error::exception(
-            "LogicException",
-            format!("The league/commonmark extension \"{class}\" is not supported by this port."),
-        ))
+            .strip_prefix("League\\CommonMark\\Extension\\")
+            .filter(|name| extension(name).is_some())
+            .ok_or_else(|| {
+                Error::exception(
+                    "LogicException",
+                    format!(
+                        "The league/commonmark extension \"{class}\" is not supported by this port."
+                    ),
+                )
+            })?;
+        self.extensions.push(name.to_owned());
+        Ok(())
     }
 
     /// `convert($markdown)`: the HTML.
     ///
     /// # Errors
     ///
-    /// league's `UnexpectedEncodingException` for input that is not UTF-8.
-    pub fn convert(self, markdown: &[u8]) -> Result<Vec<u8>, Error> {
-        let Ok(text) = str::from_utf8(markdown) else {
-            return Err(Error::exception(
-                "League\\CommonMark\\Exception\\UnexpectedEncodingException",
-                "Unexpected encoding - UTF-8 or ASCII was expected",
-            ));
-        };
-        let mut options = Options::empty();
-        if self.strikethrough {
-            options.insert(Options::ENABLE_STRIKETHROUGH);
-        }
-        // league ends every line of a block with a line break, also the last
-        // line of the input; pulldown-cmark copies an HTML block as it is.
-        let text = if text.is_empty() || text.ends_with('\n') {
-            Cow::Borrowed(text)
-        } else {
-            Cow::Owned(format!("{text}\n"))
-        };
-        let mut out = String::with_capacity(text.len() + text.len() / 4);
-        let mut line_is_open = false;
-        let events = Parser::new_ext(&text, options).flat_map(|event| {
-            // league starts an HTML block on a new line, also in a list item.
-            let html_block = matches!(event, Event::Start(Tag::HtmlBlock));
-            let line_break = (html_block && line_is_open).then_some(Event::Html("\n".into()));
-            line_is_open = leaves_line_open(&event);
-            line_break.into_iter().chain([event])
-        });
-        html::push_html(&mut out, events);
-        Ok(out.into_bytes())
+    /// league's `UnexpectedEncodingException` for input that is not UTF-8,
+    /// and its exceptions for a wrong configuration.
+    pub fn convert(&self, markdown: &[u8]) -> Result<Vec<u8>, Error> {
+        let html = self
+            .converter()
+            .and_then(|converter| converter.convert(markdown))
+            .map_err(|e| thrown(&e))?;
+        Ok(html.get_content().as_bytes().to_vec())
     }
-}
 
-/// Whether the HTML of an event before an HTML block does not end its line:
-/// the start of a list item, and what the text of a tight item ends with.
-const fn leaves_line_open(event: &Event<'_>) -> bool {
-    matches!(
-        event,
-        Event::Start(Tag::Item)
-            | Event::Text(_)
-            | Event::Code(_)
-            | Event::InlineHtml(_)
-            | Event::End(
-                TagEnd::Emphasis
-                    | TagEnd::Strong
-                    | TagEnd::Strikethrough
-                    | TagEnd::Link
-                    | TagEnd::Image
-            )
-    )
+    /// This thread's league converter.
+    fn converter(&self) -> Result<Rc<LeagueConverter>, LeagueError> {
+        let kept = CONVERTERS.with_borrow(|converters| {
+            converters
+                .iter()
+                .find(|(key, _)| key == self)
+                .map(|(_, converter)| Rc::clone(converter))
+        });
+        if let Some(converter) = kept {
+            return Ok(converter);
+        }
+        let converter = LeagueConverter::new(&self.config)?;
+        for extension in self.extensions.iter().filter_map(|name| extension(name)) {
+            converter.get_environment().add_extension(extension)?;
+        }
+        let converter = Rc::new(converter);
+        CONVERTERS.with_borrow_mut(|converters| {
+            if converters.len() >= MAX_CONVERTERS {
+                converters.pop_front();
+            }
+            converters.push_back((self.clone(), Rc::clone(&converter)));
+        });
+        Ok(converter)
+    }
 }

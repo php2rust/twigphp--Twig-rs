@@ -10,6 +10,8 @@
 
 use twig::runtime::{Call, R, Value, bytes, s, same};
 
+use crate::extension::{FixtureExtensionWithAttributes, LazyExtensionWithAttributes};
+
 fn arg(arguments: &[Value], i: usize) -> R<Vec<u8>> {
     arguments.get(i).map_or_else(|| Ok(Vec::new()), bytes)
 }
@@ -105,6 +107,49 @@ pub fn not(_call: &Call<'_>, arguments: Vec<Value>) -> R {
 /// The `anon_foo` closure: `'*'.$name.'*'`.
 pub fn anon_foo(call: &Call<'_>, arguments: Vec<Value>) -> R {
     static_call(call, arguments)
+}
+
+/// The wrapper of `TwigTestExtensionWithAttributes`: the runtime of a
+/// registered extension is the extension itself.
+fn wrapper(call: &Call<'_>) -> R<&'static str> {
+    call.env
+        .runtime_of::<FixtureExtensionWithAttributes>(FixtureExtensionWithAttributes::CLASS)
+        .map(|extension| extension.wrapper)
+}
+
+/// The wrapper of `TwigTestLazyExtensionWithAttributes`.
+fn lazy_wrapper(call: &Call<'_>) -> R<&'static str> {
+    call.env
+        .runtime_of::<LazyExtensionWithAttributes>(LazyExtensionWithAttributes::CLASS)
+        .map(|extension| extension.wrapper)
+}
+
+/// `attributeFunction()` and `attributeFilter()`:
+/// `$this->wrapper.$value.$this->wrapper`.
+fn wrapped(wrapper: &str, arguments: &[Value]) -> R {
+    let wrapper = wrapper.as_bytes();
+    Ok(joined(&[wrapper, &arg(arguments, 0)?, wrapper]))
+}
+
+pub fn attribute_wrap(call: &Call<'_>, arguments: Vec<Value>) -> R {
+    wrapped(wrapper(call)?, &arguments)
+}
+
+pub fn lazy_attribute_wrap(call: &Call<'_>, arguments: Vec<Value>) -> R {
+    wrapped(lazy_wrapper(call)?, &arguments)
+}
+
+/// `attributeTest()`: `$this->wrapper === $value`.
+pub fn attribute_test(call: &Call<'_>, arguments: Vec<Value>) -> R {
+    Ok(Value::Bool(
+        wrapper(call)?.as_bytes() == arg(&arguments, 0)?,
+    ))
+}
+
+pub fn lazy_attribute_test(call: &Call<'_>, arguments: Vec<Value>) -> R {
+    Ok(Value::Bool(
+        lazy_wrapper(call)?.as_bytes() == arg(&arguments, 0)?,
+    ))
 }
 
 /// `br()`.

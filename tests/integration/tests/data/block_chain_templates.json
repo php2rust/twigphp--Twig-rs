@@ -154,7 +154,7 @@
  {
   "name": "sandbox_imported_macros",
   "templates": {
-   "theme": "{% extends \"layout\" %}{% import \"macros\" as macros %}{% block field %}{{ macros.label(value) }}{% endblock %}",
+   "theme": "{% extends \"layout\" %}{% block field %}{% import \"macros\" as macros %}{{ macros.label(value) }}{% endblock %}",
    "layout": "{{ block(\"field\") }}",
    "macros": "{% macro label(value) %}{{ value|upper }}{% endmacro %}"
   },
@@ -178,7 +178,7 @@
  {
   "name": "self_import",
   "templates": {
-   "theme": "{% extends parent %}{% import _self as own %}{% block field %}{{ own.label() }}{% endblock %}",
+   "theme": "{% extends parent %}{% block field %}{% import _self as own %}{{ own.label() }}{% endblock %}",
    "parent1": "{% macro label() %}one{% endmacro %}{{ block(\"field\") }}",
    "parent2": "{% macro label() %}two{% endmacro %}{{ block(\"field\") }}"
   }
@@ -186,14 +186,14 @@
  {
   "name": "from_self",
   "templates": {
-   "theme": "{% extends \"parent\" %}{% from _self import label %}{% macro wrapped() %}{{ label() }}{% endmacro %}{% block field %}{{ label() }}/{{ _self.wrapped() }}{% endblock %}",
+   "theme": "{% extends \"parent\" %}{% macro wrapped() %}{% from _self import label %}{{ label() }}{% endmacro %}{% block field %}{% from _self import label %}{{ label() }}/{{ _self.wrapped() }}{% endblock %}",
    "parent": "{% macro label() %}one{% endmacro %}"
   }
  },
  {
   "name": "imported_lineage",
   "templates": {
-   "theme": "{% extends parent %}{% import parent as inherited %}{% block field %}{{ inherited.label() }}{% endblock %}",
+   "theme": "{% extends parent %}{% block field %}{% import macros as inherited %}{{ inherited.label() }}{% endblock %}",
    "parent1": "{% macro label() %}one{% endmacro %}{{ block(\"field\") }}",
    "parent2": "{% macro label() %}two{% endmacro %}{{ block(\"field\") }}"
   }
@@ -210,14 +210,14 @@
  {
   "name": "self_import_in_macro",
   "templates": {
-   "theme": "{% extends \"parent\" %}{% import _self as own %}{% macro wrapped() %}{{ own.label() }}{% endmacro %}{% block field %}{{ _self.wrapped() }}{% endblock %}",
+   "theme": "{% extends \"parent\" %}{% macro wrapped() %}{% import _self as own %}{{ own.label() }}{% endmacro %}{% block field %}{{ _self.wrapped() }}{% endblock %}",
    "parent": "{% macro label() %}one{% endmacro %}"
   }
  },
  {
   "name": "macro_dynamic_parent",
   "templates": {
-   "theme": "{% extends parent %}{% import _self as own %}{% macro wrapped() %}{{ own.label() }}{% endmacro %}{% block field %}{{ _self.wrapped() }}{% endblock %}",
+   "theme": "{% extends parent %}{% macro wrapped() %}{% import _self as own %}{{ own.label() }}{% endmacro %}{% block field %}{{ _self.wrapped() }}{% endblock %}",
    "parent": "{% macro label() %}one{% endmacro %}{{ block(\"field\") }}"
   }
  },
@@ -231,9 +231,9 @@
   }
  },
  {
-  "name": "pre_warmed",
+  "name": "external_imports",
   "templates": {
-   "theme": "{% extends \"layout\" %}{% import \"macros\" as macros %}{% block field %}{{ macros.label() }}{% endblock %}",
+   "theme": "{% extends \"layout\" %}{% block field %}{% import \"macros\" as macros %}{{ macros.label() }}{% endblock %}",
    "layout": "{{ block(\"field\") }}",
    "macros": "{% extends macro_parent %}",
    "macros1": "{% macro label() %}one{% endmacro %}",
@@ -260,6 +260,23 @@
   "templates": {
    "one": "{% extends \"two\" %}",
    "two": "{% extends \"one\" %}"
+  }
+ },
+ {
+  "name": "block_source",
+  "templates": {
+   "theme": "{% extends 'parent' %}\n{% use 'trait' with field as aliased %}\n\n{% block first %}\n  {% block nested %}{% endblock %}\n{% endblock %}\n{% block short 'short' %}",
+   "parent": "\n{% block inherited %}{% endblock %}",
+   "trait": "{# trait #}\n\n{% block field %}{% endblock %}",
+   "chained": "\n\n\n{% block chained %}{% endblock %}"
+  }
+ },
+ {
+  "name": "block_source_lineage",
+  "templates": {
+   "theme": "{% extends parent %}",
+   "parent1": "{% block field %}{% endblock %}",
+   "parent2": "\n{% block field %}{% endblock %}"
   }
  }
 ]

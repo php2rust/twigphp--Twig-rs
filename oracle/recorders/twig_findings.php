@@ -125,6 +125,7 @@ $templates = [
 ];
 // EnvironmentTest_Runtime (tests/EnvironmentTest.php), in its namespace
 // T049: an ArrayAccess that is not Traversable, with and without Countable
+eval('namespace Twig\Tests; class FindingsReleasingItem { public static ?\WeakReference $reference = null; public function getValue(): object { $value = new \stdClass(); self::$reference = \WeakReference::create($value); return $value; } }');
 eval('namespace Twig\Tests; class FindingsArrayAccess implements \ArrayAccess { public function offsetExists($o): bool { return isset(["a", "b", "c"][$o]); } public function offsetGet($o): mixed { return ["a", "b", "c"][$o] ?? null; } public function offsetSet($o, $v): void {} public function offsetUnset($o): void {} } class FindingsCountableArrayAccess extends FindingsArrayAccess implements \Countable { public function count(): int { return 3; } }');
 // T043, T045, T050: an Iterator that logs its calls ("method position").
 // Finite: a=>x, b=>y, c=>z, d=>w; infinite: n=>n from 0. log_body()
@@ -250,6 +251,8 @@ final class FindingsExtension extends AbstractExtension
             new TwigFunction('evil', static function ($v) { ++self::$evilCalls; return $v; }),
             new TwigFunction('array_access', static fn () => new \Twig\Tests\FindingsArrayAccess()),
             new TwigFunction('countable_array_access', static fn () => new \Twig\Tests\FindingsCountableArrayAccess()),
+            new TwigFunction('releasing_item', static fn () => new \Twig\Tests\FindingsReleasingItem()),
+            new TwigFunction('is_released', static fn () => null === \Twig\Tests\FindingsReleasingItem::$reference->get()),
             new TwigFunction('log_iterator', static fn (bool $infinite = false) => new \Twig\Tests\FindingsLogIterator($infinite)),
             new TwigFunction('log_body', static function ($it, $text) { $it->log[] = 'body '.$text; return ''; }),
             new TwigFunction('iterator_log', static fn ($it) => implode(',', $it->log)),

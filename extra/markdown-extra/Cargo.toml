@@ -20,8 +20,8 @@ name = "twig_markdown_extra"
 [dependencies]
 php2rust-html-to-markdown = { workspace = true }
 php-value = { workspace = true }
-# CommonMark, in place of league/commonmark's CommonMarkConverter.
-pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+# league/commonmark's CommonMarkConverter.
+commonmark = { workspace = true }
 symfony-deprecation-contracts = { workspace = true }
 twig = { package = "php2rust-twig", path = "../.." }
 

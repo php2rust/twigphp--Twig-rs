@@ -1,7 +1,12 @@
-# twig/html-extra at 7147611979df81edb78baf7d003860b72e335c3f: upstream test	method	status	rust test
+# twig/html-extra at 1831727b582e0e12f4bf57dd81a80735c8d887df: upstream test	method	status	rust test
 Tests/CvaTest.php	CvaTest::testAdditionalClasses	ported	extra/html-extra/tests/cva_test.rs::testAdditionalClasses
 Tests/CvaTest.php	CvaTest::testApply	ported	extra/html-extra/tests/cva_test.rs::testApply
+Tests/CvaTest.php	CvaTest::testApplyDoesNotCacheLongClassLists	ported	extra/html-extra/tests/cva_test.rs::testApplyDoesNotCacheLongClassLists
+Tests/CvaTest.php	CvaTest::testApplySameRecipesAgain	ported	extra/html-extra/tests/cva_test.rs::testApplySameRecipesAgain
+Tests/CvaTest.php	CvaTest::testApplyWithNullRecipeValue	ported	extra/html-extra/tests/cva_test.rs::testApplyWithNullRecipeValue
 Tests/CvaTest.php	CvaTest::testApplyWithNullString	ported	extra/html-extra/tests/cva_test.rs::testApplyWithNullString
+Tests/CvaTest.php	CvaTest::testArrayAccessVariantsDoNotExposeTheirOffsets	ported	extra/html-extra/tests/cva_test.rs::testArrayAccessVariantsDoNotExposeTheirOffsets
+Tests/CvaTest.php	CvaTest::testObjectValuesDoNotExposeTheirProperties	ported	extra/html-extra/tests/cva_test.rs::testObjectValuesDoNotExposeTheirProperties
 Tests/CvaTest.php	CvaTest::testRecipes	ported	extra/html-extra/tests/cva_test.rs::testRecipes
 Tests/HtmlAttrMergeTest.php	HtmlAttrMergeTest::testIncompatibleValuesMergeThrowsException	ported	extra/html-extra/tests/html_attr_merge_test.rs::testIncompatibleValuesMergeThrowsException
 Tests/HtmlAttrMergeTest.php	HtmlAttrMergeTest::testMerge	ported	extra/html-extra/tests/html_attr_merge_test.rs::testMerge

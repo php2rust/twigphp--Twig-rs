@@ -29,7 +29,7 @@
         "symfony/var-exporter": "8.1.10.0",
         "twig/extra-bundle": "3.29.0.0",
         "twig/twig": "3.30.0.0",
-        "twig/cache-extra": "3.30.0.0"
+        "twig/cache-extra": "3.32.1.0"
     },
     "classes": [
         {
@@ -61466,7 +61466,7 @@
                         }
                     ],
                     "return": null,
-                    "doc": null,
+                    "doc": "/**\n     * @param array<string, string|true> $attributes\n     */",
                     "attributes": []
                 },
                 {
@@ -62920,6 +62920,27 @@
                     "attributes": []
                 },
                 {
+                    "name": "isIncompletePhpFileEntry",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": true,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "entry",
+                            "type": "array",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "bool",
+                    "doc": "/**\n     * Tells whether PHP built an entry with only some of the file keys.\n     *\n     * The values found under the other keys then come from the client, like file names\n     * or content types, and must not be read as file information.\n     */",
+                    "attributes": []
+                },
+                {
                     "name": "convertFileInformation",
                     "returns": null,
                     "visibility": "protected",
@@ -63492,6 +63513,27 @@
                     ],
                     "return": "array",
                     "doc": "/**\n     * Parses a Cache-Control HTTP header.\n     */",
+                    "attributes": []
+                },
+                {
+                    "name": "parseHttpDate",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": true,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "value",
+                            "type": "string",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "?DateTimeImmutable",
+                    "doc": "/**\n     * Parses a date in one of the three formats of RFC 9110 Section 5.6.7, in any letter case.\n     *\n     * As with \\DATE_RFC2822, IMF-fixdate also accepts one-digit days and hours, zone abbreviations and numeric offsets.\n     */",
                     "attributes": []
                 }
             ],
@@ -66562,6 +66604,17 @@
                     "attributes": []
                 },
                 {
+                    "name": "getSubRequestTrustedHeaderSet",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": false,
+                    "abstract": false,
+                    "parameters": [],
+                    "return": "?int",
+                    "doc": "/**\n     * Returns the trusted header set of a request built by HttpKernel's SubRequestHandler, which comes from 127.0.0.1.\n     */",
+                    "attributes": []
+                },
+                {
                     "name": "getTrustedValues",
                     "returns": null,
                     "visibility": "private",
@@ -66713,6 +66766,27 @@
                     ],
                     "return": "array",
                     "doc": "/**\n     * Combines host patterns into as few regexps as PCRE can compile.\n     *\n     * @return string[]\n     */",
+                    "attributes": []
+                },
+                {
+                    "name": "lowercaseMediaType",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": true,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "mimeType",
+                            "type": "string",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "string",
+                    "doc": "/**\n     * Lowercases the type and subtype of a MIME type, but not its parameters.\n     *\n     * @see https://www.rfc-editor.org/rfc/rfc9110#section-8.3.1\n     */",
                     "attributes": []
                 }
             ],
@@ -67176,6 +67250,13 @@
                     [
                         "int",
                         62
+                    ]
+                ],
+                [
+                    "SUB_REQUEST_TRUSTED_HEADER_SET",
+                    [
+                        "string",
+                        "U1lNRk9OWV9TVUJfUkVRVUVTVF9UUlVTVEVEX0hFQURFUl9TRVQ="
                     ]
                 ],
                 [
@@ -72194,6 +72275,66 @@
                     "attributes": []
                 },
                 {
+                    "name": "wrapUploadedFiles",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": true,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "files",
+                            "type": "array",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "type",
+                            "type": "string",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "array",
+                    "doc": "/**\n     * Wraps uploaded files so that the serializer gives them only to properties and parameters typed for files.\n     *\n     * A file sent for a property whose native type accepts it stays as is, so that this also works without a type extractor.\n     */",
+                    "attributes": []
+                },
+                {
+                    "name": "acceptsFile",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": true,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "type",
+                            "type": "?ReflectionType",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "file",
+                            "type": "Symfony\\Component\\HttpFoundation\\File\\UploadedFile",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "bool",
+                    "doc": null,
+                    "attributes": []
+                },
+                {
                     "name": "mergeParamsAndFiles",
                     "returns": null,
                     "visibility": "private",
@@ -72337,6 +72478,16 @@
                                     "bool",
                                     true
                                 ]
+                            ],
+                            [
+                                [
+                                    "string",
+                                    "X21heF9jb2xsZWN0ZWRfZGVub3JtYWxpemF0aW9uX2Vycm9ycw=="
+                                ],
+                                [
+                                    "int",
+                                    50
+                                ]
                             ]
                         ]
                     ]
@@ -72354,6 +72505,16 @@
                                 [
                                     "bool",
                                     true
+                                ]
+                            ],
+                            [
+                                [
+                                    "string",
+                                    "X21heF9jb2xsZWN0ZWRfZGVub3JtYWxpemF0aW9uX2Vycm9ycw=="
+                                ],
+                                [
+                                    "int",
+                                    50
                                 ]
                             ]
                         ]
@@ -73088,6 +73249,27 @@
                     "attributes": []
                 },
                 {
+                    "name": "evaluateAttributes",
+                    "returns": null,
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "event",
+                            "type": "Symfony\\Component\\HttpKernel\\Event\\ControllerArgumentsEvent",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "void",
+                    "doc": "/**\n     * @internal\n     */",
+                    "attributes": []
+                },
+                {
                     "name": "onKernelControllerArguments",
                     "returns": null,
                     "visibility": "public",
@@ -73147,6 +73329,37 @@
                             [
                                 [
                                     "string",
+                                    "a2VybmVsLmNvbnRyb2xsZXJfYXJndW1lbnRz"
+                                ],
+                                [
+                                    "array",
+                                    [
+                                        [
+                                            [
+                                                "int",
+                                                0
+                                            ],
+                                            [
+                                                "string",
+                                                "ZXZhbHVhdGVBdHRyaWJ1dGVz"
+                                            ]
+                                        ],
+                                        [
+                                            [
+                                                "int",
+                                                1
+                                            ],
+                                            [
+                                                "int",
+                                                -10001
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            [
+                                [
+                                    "string",
                                     "a2VybmVsLnJlc3BvbnNlLlN5bWZvbnlcQ29tcG9uZW50XEh0dHBLZXJuZWxcQXR0cmlidXRlXENhY2hl"
                                 ],
                                 [
@@ -73199,18 +73412,9 @@
                             "variadic": false,
                             "reference": false,
                             "attributes": []
-                        },
-                        {
-                            "name": "event",
-                            "type": "Symfony\\Component\\HttpKernel\\Event\\ControllerArgumentsEvent",
-                            "default": null,
-                            "optional": false,
-                            "variadic": false,
-                            "reference": false,
-                            "attributes": []
                         }
                     ],
-                    "return": "void",
+                    "return": "?Symfony\\Component\\HttpFoundation\\Response",
                     "doc": null,
                     "attributes": []
                 },
@@ -73231,32 +73435,12 @@
                             "attributes": []
                         },
                         {
-                            "name": "request",
-                            "type": "Symfony\\Component\\HttpFoundation\\Request",
-                            "default": null,
-                            "optional": false,
-                            "variadic": false,
-                            "reference": false,
-                            "attributes": []
-                        },
-                        {
                             "name": "response",
                             "type": "Symfony\\Component\\HttpFoundation\\Response",
                             "default": null,
                             "optional": false,
                             "variadic": false,
                             "reference": false,
-                            "attributes": []
-                        },
-                        {
-                            "name": "hasVary",
-                            "type": "?bool",
-                            "default": [
-                                "null"
-                            ],
-                            "optional": true,
-                            "variadic": false,
-                            "reference": true,
                             "attributes": []
                         },
                         {
@@ -73375,9 +73559,48 @@
                     "return": "int",
                     "doc": null,
                     "attributes": []
+                },
+                {
+                    "name": "toDate",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": false,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "date",
+                            "type": "string",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "DateTimeImmutable",
+                    "doc": null,
+                    "attributes": []
                 }
             ],
             "properties": [
+                {
+                    "name": "hasPublicOrPrivateCacheControlDirective",
+                    "visibility": "private",
+                    "static": false,
+                    "readonly": false,
+                    "type": "WeakMap",
+                    "attributes": [],
+                    "default": null
+                },
+                {
+                    "name": "evaluatedAttributes",
+                    "visibility": "private",
+                    "static": false,
+                    "readonly": false,
+                    "type": "WeakMap",
+                    "attributes": [],
+                    "default": null
+                },
                 {
                     "name": "expressionLanguage",
                     "visibility": "private",
@@ -75452,12 +75675,9 @@
                     "visibility": "private",
                     "static": false,
                     "readonly": false,
-                    "type": "array",
+                    "type": "WeakMap",
                     "attributes": [],
-                    "default": [
-                        "array",
-                        []
-                    ]
+                    "default": null
                 },
                 {
                     "name": "matcher",
@@ -77022,6 +77242,17 @@
                     ]
                 },
                 {
+                    "name": "remoteAddrTrustedProxy",
+                    "visibility": "private",
+                    "static": false,
+                    "readonly": false,
+                    "type": "?string",
+                    "attributes": [],
+                    "default": [
+                        "null"
+                    ]
+                },
+                {
                     "name": "bundleClasses",
                     "visibility": "private",
                     "static": false,
@@ -77039,14 +77270,14 @@
                     "VERSION",
                     [
                         "string",
-                        "OC4xLjEx"
+                        "OC4xLjE1"
                     ]
                 ],
                 [
                     "VERSION_ID",
                     [
                         "int",
-                        80111
+                        80115
                     ]
                 ],
                 [
@@ -77067,7 +77298,7 @@
                     "RELEASE_VERSION",
                     [
                         "int",
-                        11
+                        15
                     ]
                 ],
                 [
@@ -78539,6 +78770,53 @@
             "constants": []
         },
         {
+            "name": "Symfony\\Component\\Routing\\Loader\\Configurator\\Traits\\GlobResourceTrait",
+            "kind": "trait",
+            "internal": false,
+            "file": "ROOT/vendor/symfony/routing/Loader/Configurator/Traits/GlobResourceTrait.php",
+            "abstract": false,
+            "final": false,
+            "parent": null,
+            "interfaces": [],
+            "traits": [],
+            "doc": "/**\n * @internal\n */",
+            "attributes": [],
+            "methods": [
+                {
+                    "name": "trackGlobResource",
+                    "returns": null,
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "resource",
+                            "type": "mixed",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "collection",
+                            "type": "Symfony\\Component\\Routing\\RouteCollection",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "void",
+                    "doc": "/**\n     * @internal\n     */",
+                    "attributes": []
+                }
+            ],
+            "properties": [],
+            "constants": []
+        },
+        {
             "name": "Symfony\\Component\\Routing\\Loader\\Configurator\\Traits\\HostTrait",
             "kind": "trait",
             "internal": false,
@@ -79719,7 +79997,8 @@
             "parent": "Symfony\\Component\\Config\\Loader\\FileLoader",
             "interfaces": [],
             "traits": [
-                "Symfony\\Component\\Routing\\Loader\\ContentLoaderTrait"
+                "Symfony\\Component\\Routing\\Loader\\ContentLoaderTrait",
+                "Symfony\\Component\\Routing\\Loader\\Configurator\\Traits\\GlobResourceTrait"
             ],
             "doc": "/**\n * PhpFileLoader loads routes from a PHP file.\n *\n * The file must return a RouteCollection instance.\n *\n * @author Fabien Potencier <fabien@symfony.com>\n * @author Nicolas grekas <p@tchwork.com>\n * @author Jules Pietri <jules@heahprod.com>\n */",
             "attributes": [],
@@ -80200,6 +80479,36 @@
                     "return": "void",
                     "doc": null,
                     "attributes": []
+                },
+                {
+                    "name": "trackGlobResource",
+                    "returns": null,
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "resource",
+                            "type": "mixed",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "collection",
+                            "type": "Symfony\\Component\\Routing\\RouteCollection",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "void",
+                    "doc": "/**\n     * @internal\n     */",
+                    "attributes": []
                 }
             ],
             "properties": [],
@@ -80602,7 +80911,8 @@
             "parent": "Symfony\\Component\\Config\\Loader\\FileLoader",
             "interfaces": [],
             "traits": [
-                "Symfony\\Component\\Routing\\Loader\\ContentLoaderTrait"
+                "Symfony\\Component\\Routing\\Loader\\ContentLoaderTrait",
+                "Symfony\\Component\\Routing\\Loader\\Configurator\\Traits\\GlobResourceTrait"
             ],
             "doc": "/**\n * YamlFileLoader loads Yaml routing files.\n *\n * @author Fabien Potencier <fabien@symfony.com>\n * @author Tobias Schultze <http://tobion.de>\n */",
             "attributes": [],
@@ -81178,6 +81488,36 @@
                     ],
                     "return": "void",
                     "doc": null,
+                    "attributes": []
+                },
+                {
+                    "name": "trackGlobResource",
+                    "returns": null,
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "resource",
+                            "type": "mixed",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "collection",
+                            "type": "Symfony\\Component\\Routing\\RouteCollection",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "void",
+                    "doc": "/**\n     * @internal\n     */",
                     "attributes": []
                 }
             ],
@@ -87076,6 +87416,108 @@
                             [
                                 [
                                     "string",
+                                    "Y2xvY2s="
+                                ],
+                                [
+                                    "array",
+                                    [
+                                        [
+                                            [
+                                                "string",
+                                                "bmFtZQ=="
+                                            ],
+                                            [
+                                                "string",
+                                                "Y2xvY2s="
+                                            ]
+                                        ],
+                                        [
+                                            [
+                                                "string",
+                                                "Y2xhc3M="
+                                            ],
+                                            [
+                                                "string",
+                                                "VHdpZ1xFeHRyYVxDbG9ja1xDbG9ja0V4dGVuc2lvbg=="
+                                            ]
+                                        ],
+                                        [
+                                            [
+                                                "string",
+                                                "Y2xhc3NfbmFtZQ=="
+                                            ],
+                                            [
+                                                "string",
+                                                "Q2xvY2tFeHRlbnNpb24="
+                                            ]
+                                        ],
+                                        [
+                                            [
+                                                "string",
+                                                "cGFja2FnZQ=="
+                                            ],
+                                            [
+                                                "string",
+                                                "dHdpZy9jbG9jay1leHRyYQ=="
+                                            ]
+                                        ],
+                                        [
+                                            [
+                                                "string",
+                                                "ZmlsdGVycw=="
+                                            ],
+                                            [
+                                                "array",
+                                                []
+                                            ]
+                                        ],
+                                        [
+                                            [
+                                                "string",
+                                                "ZnVuY3Rpb25z"
+                                            ],
+                                            [
+                                                "array",
+                                                [
+                                                    [
+                                                        [
+                                                            "int",
+                                                            0
+                                                        ],
+                                                        [
+                                                            "string",
+                                                            "bm93"
+                                                        ]
+                                                    ],
+                                                    [
+                                                        [
+                                                            "int",
+                                                            1
+                                                        ],
+                                                        [
+                                                            "string",
+                                                            "dG9kYXk="
+                                                        ]
+                                                    ]
+                                                ]
+                                            ]
+                                        ],
+                                        [
+                                            [
+                                                "string",
+                                                "dGFncw=="
+                                            ],
+                                            [
+                                                "array",
+                                                []
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            [
+                                [
+                                    "string",
                                     "aHRtbA=="
                                 ],
                                 [
@@ -87643,6 +88085,16 @@
                                                         [
                                                             "string",
                                                             "dGltZXpvbmVfbmFtZXM="
+                                                        ]
+                                                    ],
+                                                    [
+                                                        [
+                                                            "int",
+                                                            7
+                                                        ],
+                                                        [
+                                                            "string",
+                                                            "Y29sbGF0ZQ=="
                                                         ]
                                                     ]
                                                 ]

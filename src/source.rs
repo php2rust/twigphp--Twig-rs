@@ -1,16 +1,21 @@
 //! Port of Twig\Source.php: a template's code, logical name and path.
 //!
 //! The code is bytes, as a PHP string is. The path is the filesystem
-//! path PHP shows (`Error::getFile()`), kept as PHP's bytes.
+//! path PHP shows (`Error::getFile()`), kept as PHP's bytes. PHP keeps a
+//! closure for a path that is found later (`createWithLazyPath()`); here
+//! the owner of the source gives it to [`Source::resolve_path`], as a
+//! source is shared between threads and a loader is not.
 //!
 //! Upstream: twig/twig src/Source.php
+
+use std::sync::OnceLock;
 
 /// Holds information about a non-compiled Twig template.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {
     code: Vec<u8>,
     name: String,
-    path: Vec<u8>,
+    path: OnceLock<Vec<u8>>,
 }
 
 impl Source {
@@ -28,8 +33,24 @@ impl Source {
         Self {
             code: code.into(),
             name: name.into(),
-            path: path.into(),
+            path: OnceLock::from(path.into()),
         }
+    }
+
+    /// `createWithLazyPath($code, $name, $path)`, whose path is not known
+    /// before [`Self::resolve_path`].
+    pub fn with_lazy_path(code: impl Into<Vec<u8>>, name: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            name: name.into(),
+            path: OnceLock::new(),
+        }
+    }
+
+    /// `getPath()`: a path that is not known yet is what `path` returns,
+    /// for this call and for the next ones.
+    pub fn resolve_path(&self, path: impl FnOnce() -> Vec<u8>) -> &[u8] {
+        self.path.get_or_init(path)
     }
 
     #[must_use]
@@ -42,9 +63,11 @@ impl Source {
         &self.name
     }
 
+    /// The path; empty when there is none, or as long as it is not
+    /// resolved.
     #[must_use]
     pub fn path(&self) -> &[u8] {
-        &self.path
+        self.path.get().map_or(&[], Vec::as_slice)
     }
 
     /// `getColumn()`: the 1-based column of a 0-based byte offset, counting

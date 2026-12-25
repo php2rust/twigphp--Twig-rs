@@ -100,7 +100,9 @@ impl MacroNamespace {
         if let Some(found) = self.get_declared(env, name)? {
             return found.call_legacy(&self.template, env, arguments, source, line);
         }
-        if let Some((template, found)) = self.resolve(env, name, context)? {
+        if let Some(parent) = self.parent(env, context)?
+            && let Some((template, found)) = parent.resolve(env, name, context)?
+        {
             return found.call_legacy(&template, env, arguments, source, line);
         }
         if let Some(bare) = name.strip_prefix(b"macro_")

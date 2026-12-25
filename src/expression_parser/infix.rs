@@ -6,6 +6,7 @@
 use php_value::numeric::Number;
 use symfony_deprecation_contracts::trigger_deprecation;
 
+use super::prefix::parse_spread;
 use super::{ExpressionParser, ParserKind};
 use crate::error::Error;
 use crate::lexer::name_match_len;
@@ -63,9 +64,12 @@ pub fn parse(
             let expr = parser.parse_expression(0)?;
             expression::arrow_function(expr, left, line_of(token))
         }
-        ParserKind::Unary { .. } | ParserKind::Grouping | ParserKind::Literal => Err(Error::logic(
-            format!("\"{ep}\" is not an infix expression parser."),
-        )),
+        ParserKind::Unary { .. }
+        | ParserKind::Grouping
+        | ParserKind::Literal
+        | ParserKind::Spread => Err(Error::logic(format!(
+            "\"{ep}\" is not an infix expression parser."
+        ))),
     }
 }
 
@@ -407,16 +411,20 @@ pub(crate) fn parse_named_arguments(
                 break;
             }
         }
-        let mut value = parser.parse_expression(0)?;
-        if value.is(NodeClass::SpreadUnary) {
+        let mut value = if let Some(spread) = parse_spread(parser)? {
             has_spread = true;
-        } else if has_spread {
-            return Err(Error::syntax(
-                "Normal arguments must be placed before argument unpacking.",
-                line_of(parser.current_token()),
-                Some(parser.stream().source_context().clone()),
-            ));
-        }
+            spread
+        } else {
+            let value = parser.parse_expression(0)?;
+            if has_spread {
+                return Err(Error::syntax(
+                    "Normal arguments must be placed before argument unpacking.",
+                    line_of(parser.current_token()),
+                    Some(parser.stream().source_context().clone()),
+                ));
+            }
+            value
+        };
         let mut name = None;
         if value.is(NodeClass::SetBinary) {
             name = Some(value.get_node("left")?.get_attr("name")?);

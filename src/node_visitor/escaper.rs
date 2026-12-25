@@ -47,7 +47,6 @@ pub struct EscaperNodeVisitor {
     safe_analysis: SafeAnalysisNodeVisitor,
     /// `$defaultStrategy`: a strategy or `false`.
     default_strategy: Option<Vec<u8>>,
-    safe_vars: Vec<Vec<u8>>,
     uses_escaper: bool,
 }
 
@@ -55,6 +54,7 @@ impl NodeVisitor for EscaperNodeVisitor {
     fn enter_node(&mut self, node: Node, env: &Environment) -> Result<Node, Error> {
         if node.is(NodeClass::ModuleNode) {
             let name = node.template_name().unwrap_or_default();
+            self.default_strategy = None;
             if let Some(strategy) = env.default_escaping_strategy(&name).filter(|s| truthy(s)) {
                 self.default_strategy = Some(strategy);
             }
@@ -64,8 +64,12 @@ impl NodeVisitor for EscaperNodeVisitor {
                     .clone()
                     .map_or(Attr::Bool(false), Attr::Str),
             );
-            self.safe_vars.clear();
             self.blocks.clear();
+            self.status_stack = node
+                .attr("autoescape")
+                .map(|value| Strategy::from_attr(&value))
+                .into_iter()
+                .collect();
             self.uses_escaper = false;
         } else if node.is(NodeClass::AutoEscapeNode) {
             self.status_stack
@@ -74,14 +78,13 @@ impl NodeVisitor for EscaperNodeVisitor {
             let name = node.attr_bytes("name").unwrap_or_default();
             // `??`: a stored null counts as unset
             let status = match self.blocks.get(&name) {
-                Some(Strategy::Invalid("null")) | None => self.need_escaping(),
+                Some(Strategy::Invalid("null")) | None => self.declared_escaping(&node),
                 Some(status) => status.clone(),
             };
             self.status_stack.push(status);
-        } else if node.is(NodeClass::ImportNode)
-            && let Attr::Str(name) = node.get_node("var")?.get_node("var")?.get_attr("name")?
-        {
-            self.safe_vars.push(name);
+        } else if node.is(NodeClass::MacroNode) {
+            let status = self.declared_escaping(&node);
+            self.status_stack.push(status);
         }
         Ok(node)
     }
@@ -90,7 +93,6 @@ impl NodeVisitor for EscaperNodeVisitor {
         if node.is(NodeClass::ModuleNode) {
             node.set_attr("escaper", self.uses_escaper);
             self.default_strategy = None;
-            self.safe_vars.clear();
             self.blocks.clear();
         } else if node.is(NodeClass::FilterExpression) {
             if node.is(NodeClass::EscapeFilter) {
@@ -111,7 +113,10 @@ impl NodeVisitor for EscaperNodeVisitor {
             }
         }
 
-        if node.is(NodeClass::AutoEscapeNode) || node.is(NodeClass::BlockNode) {
+        if node.is(NodeClass::AutoEscapeNode)
+            || node.is(NodeClass::BlockNode)
+            || node.is(NodeClass::MacroNode)
+        {
             self.status_stack.pop();
         } else if node.is(NodeClass::BlockReferenceNode) {
             let name = node.attr_bytes("name").unwrap_or_default();
@@ -209,11 +214,17 @@ impl EscaperNodeVisitor {
     ) -> Result<bool, Error> {
         let mut safe = self.safe_analysis.get_safe(expression);
         if safe.is_empty() {
-            self.safe_analysis.set_safe_vars(self.safe_vars.clone());
             traverse_for_visitor(env, &mut self.safe_analysis, expression.clone())?;
             safe = self.safe_analysis.get_safe(expression);
         }
         Ok(safe.iter().any(|s| s == strategy || s == b"all"))
+    }
+
+    /// The strategy of the `autoescape` tag around a block or a macro, else
+    /// `needEscaping()`.
+    fn declared_escaping(&self, node: &Node) -> Strategy {
+        node.attr("autoescape")
+            .map_or_else(|| self.need_escaping(), |value| Strategy::from_attr(&value))
     }
 
     /// `needEscaping()`.

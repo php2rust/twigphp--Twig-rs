@@ -12,7 +12,7 @@
 //! Upstream: twig/markdown-extra MarkdownInterface.php MarkdownRuntime.php DefaultMarkdown.php LeagueMarkdown.php
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::VecDeque;
 use std::str;
 
 use php_value::serialize::serialize;
@@ -38,7 +38,7 @@ pub trait MarkdownInterface {
 
 /// `LeagueMarkdown`: league/commonmark's converter ([`CommonMarkConverter`],
 /// by default with no option and no extension).
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct LeagueMarkdown {
     converter: CommonMarkConverter,
 }
@@ -46,9 +46,9 @@ pub struct LeagueMarkdown {
 impl LeagueMarkdown {
     /// `new LeagueMarkdown()`.
     #[must_use]
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
-            converter: CommonMarkConverter::DEFAULT,
+            converter: CommonMarkConverter::new(PhpArray::new()),
         }
     }
 
@@ -67,7 +67,7 @@ impl MarkdownInterface for LeagueMarkdown {
 
 /// `DefaultMarkdown`: the first Markdown library installed, here always
 /// `CommonMark` ([`LeagueMarkdown`]).
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct DefaultMarkdown {
     converter: LeagueMarkdown,
 }
@@ -75,7 +75,7 @@ pub struct DefaultMarkdown {
 impl DefaultMarkdown {
     /// `new DefaultMarkdown()`.
     #[must_use]
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             converter: LeagueMarkdown::new(),
         }
@@ -188,11 +188,21 @@ pub fn markdown_to_html(call: &Call<'_>, arguments: Vec<Value>) -> R {
     Ok(Value::String(PhpString::from(runtime.convert(&body)?)))
 }
 
+/// `MAX_CACHED_CONVERTERS`.
+const MAX_CACHED_CONVERTERS: usize = 100;
+
 thread_local! {
-    /// `MarkdownExtension::htmlToMarkdown()`'s `static $converters`: a
-    /// converter for each serialized options array, kept for the thread's
-    /// life as PHP keeps it for the request's.
-    static CONVERTERS: RefCell<HashMap<Vec<u8>, HtmlConverter>> = RefCell::new(HashMap::new());
+    /// `MarkdownExtension::$converters`: a converter for each serialized
+    /// options array, the oldest first, kept for the thread's life as PHP
+    /// keeps it for the request's.
+    static CONVERTERS: RefCell<VecDeque<(Vec<u8>, HtmlConverter)>> =
+        const { RefCell::new(VecDeque::new()) };
+}
+
+/// `count(MarkdownExtension::$converters)`.
+#[must_use]
+pub fn cached_converters() -> usize {
+    CONVERTERS.with_borrow(VecDeque::len)
 }
 
 /// `MarkdownExtension::htmlToMarkdown($body, $options)`: the filter's
@@ -212,13 +222,17 @@ pub fn html_to_markdown(body: &[u8], options: &PhpArray) -> Result<Vec<u8>, Erro
     let key = serialize(&Value::Array(options.clone()))
         .as_bytes()
         .to_vec();
-    CONVERTERS.with(|converters| {
-        let mut converters = converters.borrow_mut();
-        converters
-            .entry(key)
-            .or_insert_with(|| HtmlConverter::new(&options))
-            .convert(body)
-            .map_err(Error::from)
+    CONVERTERS.with_borrow_mut(|converters| {
+        if let Some((_, converter)) = converters.iter_mut().find(|(k, _)| *k == key) {
+            return converter.convert(body).map_err(Error::from);
+        }
+        if converters.len() >= MAX_CACHED_CONVERTERS {
+            converters.pop_front();
+        }
+        let mut converter = HtmlConverter::new(&options);
+        let result = converter.convert(body).map_err(Error::from);
+        converters.push_back((key, converter));
+        result
     })
 }
 

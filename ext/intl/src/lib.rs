@@ -25,6 +25,6 @@ mod number_pattern;
 mod week;
 
 pub use calendar::{ACTUAL_LOCALE, IntlCalendar, VALID_LOCALE};
-pub use date_formatter::{Calendar, IntlDateFormatter};
+pub use date_formatter::{Calendar, IntlDateFormatter, zone_offset};
 pub use error::Error;
 pub use number_formatter::{Number, NumberFormatter};

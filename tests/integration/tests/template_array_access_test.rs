@@ -1,4 +1,4 @@
-//! TemplateTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef:
+//! TemplateTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689:
 //! `ArrayAccess` and `\Stringable` keys. The templates are the
 //! `template_keys*` sets of `tests/data/findings_templates.json` (lax or
 //! strict, compiled with or without the sandbox extension); the PHP test

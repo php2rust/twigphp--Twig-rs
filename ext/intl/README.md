@@ -47,6 +47,7 @@ writes `data/date_actual.tsv` from it, `scripts/intl_approximately.py`
 | `format()` with an int, a float (`NAN` is `""`) or a `DateTimeInterface` (its instant, in the formatter's zone) | `inputs` (6) |
 | Every field ICU knows in every width: eras, years (`y`, `Y`, `u`, `r`), quarters, months, weeks, days, weekdays (`E`, `e`, `c`), AM/PM (`a`), noon (`b`), flexible day periods (`B`), hours (`h`, `H`, `k`, `K`), minutes, seconds, fractions, milliseconds in the day (`A`), Julian days (`g`); `j`, `J`, `C` write nothing; quoting | `corpus`: 110 patterns x 30 locales x 7 instants (1653 to 9999), all 22,680 equal; `periods`: 8 patterns x 10 locales x 11 times around noon and midnight, all equal |
 | Time zones: `z`...`zzzz` (with ICU's fallback to the GMT format where a locale has no name, and before 1970), `Z`...`ZZZZZ`, `O`, `OOOO`, `V`, `VV`, `VVV`, `X`...`XXXXX`, `x`...`xxxxx`; IANA zones, their aliases, `GMT+hh:mm` zones | `zones`: 27 fields x 10 locales x 19 zones, winter and summer: all 9,120 of the supported fields equal |
+| ICU's old three-letter zones (`PST`, `BST`, `IST`, ...) and `zone_offset()`, the offset of a zone at an instant | intl-extra's abbreviation tests |
 | `TRADITIONAL` for a locale whose calendar is the Gregorian one | `traditional`: 624 equal |
 
 ## IntlCalendar
@@ -122,6 +123,7 @@ How it works:
 | Contract | Evidence |
 |---|---|
 | `new NumberFormatter($locale, $style)` for `DECIMAL`, `PERCENT`, `CURRENCY`: the ICU locale (`getLocale()`), `ValueError` for a locale ICU has no data for, `IntlException` (`Constructor failed`) for a style ICU does not know; `getPattern()` before `setAttribute()` | `locales`: the 3 patterns of each of ICU's 906 locales, all 2,718 equal; `probes`, `errors` |
+| `new NumberFormatter($locale, NumberFormatter::PATTERN_DECIMAL, $pattern)` (`with_pattern()`), whose `getLocale(Locale::VALID_LOCALE)` is `root` (`valid_locale()`) | intl-extra's prototype tests |
 | `format($num)` with an int or a float: grouping (primary and secondary), the minus sign, `-0`, `INF`, `NAN`, floats up to `1.8e308` and down to `5e-324`, each locale's digits and symbols | `corpus`: 38 numbers x 3 styles x 30 locales |
 | `formatCurrency($amount, $currency)`: each locale's symbols, ICU's currency spacing, the currency's fraction digits and separators, codes taken as ICU takes them (the first three letters, uppercased, `""` is `XXX`; `false` otherwise) | `corpus`: 38 amounts x 9 currencies x 30 locales (with the styles, all 13,680 equal); `locales` (spacing in every locale), `specific`, `codes`: all equal |
 | `format($num, $type)` with `TYPE_DEFAULT`, `TYPE_INT32` (wraps), `TYPE_INT64`, `TYPE_DOUBLE`; `ValueError` for `TYPE_CURRENCY` | `types` |

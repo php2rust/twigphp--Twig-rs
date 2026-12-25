@@ -1,4 +1,4 @@
-//! BlockChainTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! BlockChainTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
 //! Each test's templates are a set of `tests/data/block_chain_templates.json`,
 //! compiled by the build script. Names and assertions are PHPUnit's.
 //!
@@ -696,11 +696,6 @@ fn testSelfMacroImportsUseTheRenderContextLineage() {
 #[test]
 fn testFromSelfImportsResolveThroughTheLineage() {
     let twig = env("from_self");
-    assert_eq!(
-        render_template(&twig, "theme", PhpArray::new()).unwrap(),
-        ""
-    );
-
     let chain = chain(&twig, names(&["theme"]), PhpArray::new());
 
     assert_eq!(rendered(&chain, &twig, "field", PhpArray::new()), "one/one");
@@ -709,37 +704,34 @@ fn testFromSelfImportsResolveThroughTheLineage() {
 #[test]
 fn testImportedMacroNamespacesKeepTheirOwnLineage() {
     let twig = env("imported_lineage");
-    assert_eq!(
-        render_template(&twig, "theme", ctx(&[("parent", "parent2")])).unwrap(),
-        "two"
+    let chain = chain(
+        &twig,
+        names(&["theme"]),
+        ctx(&[("parent", "parent1"), ("macros", "parent2")]),
     );
-
-    let chain = chain(&twig, names(&["theme"]), ctx(&[("parent", "parent1")]));
 
     assert_eq!(rendered(&chain, &twig, "field", PhpArray::new()), "two");
 }
 
 #[test]
-fn testModuleImportsFollowTheDefiningTemplateBodyState() {
+fn testModuleImportsAreNotAvailableOnceTheBodyIsRendered() {
     let twig = env("module_imports");
     let chain = chain(&twig, names(&["theme"]), PhpArray::new());
+
+    assert_eq!(
+        render_template(&twig, "theme", ctx(&[("helper", "macros1")])).unwrap(),
+        "one"
+    );
+    assert_eq!(
+        render_template(&twig, "theme", ctx(&[("helper", "macros2")])).unwrap(),
+        "two"
+    );
 
     assert_error(
         render(&chain, &twig, "field", ctx(&[("helper", "macros1")])),
         ErrorKind::Runtime,
         "Macros imported in the body of template \"theme\" are not available because the body was not rendered",
     );
-
-    assert_eq!(
-        render_template(&twig, "theme", ctx(&[("helper", "macros1")])).unwrap(),
-        "one"
-    );
-    assert_eq!(rendered(&chain, &twig, "field", PhpArray::new()), "one");
-    assert_eq!(
-        render_template(&twig, "theme", ctx(&[("helper", "macros2")])).unwrap(),
-        "two"
-    );
-    assert_eq!(rendered(&chain, &twig, "field", PhpArray::new()), "two");
 }
 
 #[test]
@@ -747,10 +739,6 @@ fn testSelfMacroImportsInMacroBodiesResolveThroughTheLineage() {
     let twig = env("self_import_in_macro");
     let chain = chain(&twig, names(&["theme"]), PhpArray::new());
 
-    assert_eq!(
-        render_template(&twig, "theme", PhpArray::new()).unwrap(),
-        ""
-    );
     assert_eq!(rendered(&chain, &twig, "field", PhpArray::new()), "one");
 }
 
@@ -771,23 +759,19 @@ fn testMacroBodiesCannotResolveADynamicParentJustLikeADirectRender() {
 #[test]
 fn testMacroBodiesObserveImportUpdatesAfterConstruction() {
     let twig = env("macro_import_updates");
-    let chain = chain(&twig, names(&["theme"]), PhpArray::new());
-
     assert_eq!(
         render_template(&twig, "theme", ctx(&[("helper", "macros1")])).unwrap(),
         "one"
     );
-    assert_eq!(rendered(&chain, &twig, "field", PhpArray::new()), "one");
     assert_eq!(
         render_template(&twig, "theme", ctx(&[("helper", "macros2")])).unwrap(),
         "two"
     );
-    assert_eq!(rendered(&chain, &twig, "field", PhpArray::new()), "two");
 }
 
 #[test]
-fn testPreWarmedExternalMacroImportsAreNotReboundByChainOrder() {
-    let twig = env("pre_warmed");
+fn testExternalMacroImportsAreNotReboundByChainOrder() {
+    let twig = env("external_imports");
     assert_eq!(
         render_template(&twig, "theme", ctx(&[("macro_parent", "macros2")])).unwrap(),
         "two"
@@ -818,6 +802,85 @@ fn testChainsWithDifferentDynamicParentsCanBeStreamedInterleaved() {
 
     assert_eq!(output1, "before/one/after");
     assert_eq!(output2, "before/two/after");
+}
+
+/// `assertBlockSource()`.
+fn assert_block_source(
+    expected_name: &str,
+    expected_line: Option<i64>,
+    (chain, env): (&BlockChain, &Environment),
+    name: &str,
+    context: Context,
+) {
+    let (source, line) = chain
+        .block_source(env, name.as_bytes(), context)
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    assert_eq!(expected_name, source.name());
+    assert_eq!(expected_line, line, "{name}");
+}
+
+#[test]
+fn testGetBlockSourceReturnsTheDefiningTemplateAndTheLineOfTheBlockTag() {
+    let twig = env("block_source");
+    let chained = chain(&twig, names(&["chained"]), PhpArray::new());
+    let chain = chain(&twig, vec!["theme".into(), chained.into()], PhpArray::new());
+
+    for (template, line, name) in [
+        ("theme", 4, "first"),
+        ("theme", 5, "nested"),
+        ("theme", 7, "short"),
+        ("parent", 2, "inherited"),
+        ("trait", 3, "aliased"),
+        ("chained", 4, "chained"),
+    ] {
+        assert_block_source(template, Some(line), (&chain, &twig), name, PhpArray::new());
+    }
+}
+
+#[test]
+fn testGetBlockSourceResolvesTheLineageAgainstTheRenderContext() {
+    let twig = env("block_source_lineage");
+    let chain = chain(&twig, names(&["theme"]), ctx(&[("parent", "parent1")]));
+
+    assert_block_source(
+        "parent1",
+        Some(1),
+        (&chain, &twig),
+        "field",
+        PhpArray::new(),
+    );
+    assert_block_source(
+        "parent2",
+        Some(2),
+        (&chain, &twig),
+        "field",
+        ctx(&[("parent", "parent2")]),
+    );
+}
+
+#[test]
+fn testGetBlockSourceHasNoLineForTemplatesWithoutDebugInfo() {
+    let twig = Environment::default();
+    twig.set_loader(Rc::new(CompiledArrayLoader {
+        templates: &ECHOING_TEMPLATES,
+    }));
+    let wrapper = TemplateWrapper::new("echoing", None, twig.id());
+    let chain = chain(&twig, vec![wrapper.into()], PhpArray::new());
+
+    assert_block_source("echoing", None, (&chain, &twig), "field", PhpArray::new());
+}
+
+#[test]
+fn testGetBlockSourceRejectsUnknownBlocks() {
+    let twig = env("empty_theme");
+    let chain = chain(&twig, names(&["theme"]), PhpArray::new());
+
+    assert_error(
+        chain.block_source(&twig, b"missing", PhpArray::new()),
+        ErrorKind::Runtime,
+        r#"Block "missing" on template "theme" does not exist in "theme"."#,
+    );
 }
 
 #[test]

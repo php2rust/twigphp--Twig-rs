@@ -447,8 +447,10 @@ pub fn pairs(env: &Environment, value: &Value) -> R<Vec<(Value, Value)>> {
     foreach(env, value, Keys::With)?.collect()
 }
 
-/// `iterator_to_array(new \LimitIterator($iterator, $offset, $limit))`'s
-/// pairs: `None` for the `\OutOfBoundsException` that `slice` turns into
+/// The pairs of `new \LimitIterator($iterator, $offset, $limit)`.
+///
+/// The `next()` after the last one is left out: it would fetch one more item
+/// from the source. `None` for the `\OutOfBoundsException` that `slice` turns into
 /// an empty array.
 pub fn limit(
     env: &Environment,
@@ -470,7 +472,8 @@ pub fn limit(
         source: Source::Iterator(Box::new(iterator), Step::Start),
         keys,
     };
-    match turns.collect::<R<Vec<_>>>() {
+    let count = limit.map_or(usize::MAX, |limit| usize::try_from(limit).unwrap_or(0));
+    match turns.take(count).collect::<R<Vec<_>>>() {
         Ok(pairs) => Ok(Some(pairs)),
         Err(error)
             if error.kind() == ErrorKind::Exception && error.class() == "OutOfBoundsException" =>
@@ -494,6 +497,16 @@ pub fn iterator_keys(env: &Environment, value: &Value) -> R<Vec<Value>> {
         iterator.next()?;
     }
     Ok(keys)
+}
+
+/// `0 === iterator_apply($value, static fn () => false)`: `rewind()`, then
+/// `valid()`, so that a generator can still be iterated.
+pub fn is_empty(env: &Environment, value: &Value) -> R<bool> {
+    let Some(mut iterator) = php_iterator(env, value)? else {
+        return Ok(true);
+    };
+    iterator.rewind()?;
+    Ok(!iterator.valid()?)
 }
 
 /// `iterator_count($value)`: `rewind()`, then `valid()` and `next()`

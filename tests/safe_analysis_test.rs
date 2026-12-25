@@ -1,4 +1,4 @@
-//! NodeVisitor/SafeAnalysisTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! NodeVisitor/SafeAnalysisTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
 //! Names and assertions are PHPUnit's. `WeakReference` is a weak node
 //! handle; Rust frees a node as soon as its last handle is dropped, so
 //! there is no `gc_collect_cycles()`.

@@ -17,7 +17,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use twig::extension::Extension;
-use twig::node::{Node, expression, statement};
+use twig::node::{Attr, Node, expression, statement};
 use twig::parser::Parser;
 use twig::token::{Token, TokenType};
 use twig::token_parser::{TokenParser, line_of};
@@ -66,9 +66,91 @@ fn upper(name: &str) -> TwigCallable {
 /// - `named_variadic`: `unsafe_fn($fooBar, int ...$rest)`;
 /// - `not_sandboxed_test`: the `sandbox_aware` test is
 ///   `!$isSandboxed && 'foo' === $value`;
-/// - `range`: `range` is always allowed in a sandbox.
+/// - `range`: `range` is always allowed in a sandbox;
+/// - `embed_callables`: the `leak` function and test;
+/// - `traversables`: the `pairs` and `twice` filters and `join_args()`;
+/// - `spreads`: one `mixed_fn_*()` for each signature of `mixed_fn()`;
+/// - `test_inputs`: the tests of the `*TestInput*` tests.
 pub struct LegacySandboxTestExtension {
     pub variant: String,
+}
+
+/// `getSpreadsReachingUnsafeParams()`: an `int` parameter is
+/// coercion-safe, a `string` or untyped one is not. A `string` variadic
+/// and an untyped one are the same here.
+fn spread_functions() -> Vec<TwigCallable> {
+    let safe = |name| P::required(name).coercion_safe();
+    let mut functions = Vec::new();
+    for (name, params) in [
+        ("mixed_fn_variadic", vec![safe("a"), P::variadic("rest")]),
+        (
+            "mixed_fn_optional",
+            vec![safe("a"), P::with_default("b", Attr::Null)],
+        ),
+        (
+            "mixed_fn_named",
+            vec![
+                P::with_default("a", Attr::Int(0)).coercion_safe(),
+                P::with_default("b", Attr::str("")),
+            ],
+        ),
+        (
+            "mixed_fn_two",
+            vec![safe("a"), safe("b"), P::variadic("rest")],
+        ),
+        (
+            "mixed_fn_unsafe_first",
+            vec![P::required("a"), P::variadic("rest").coercion_safe()],
+        ),
+    ] {
+        functions.push(closure(function, name, "last_to_string", params));
+    }
+    functions
+}
+
+/// The tests of the `*TestInput*` tests: `unsafe_test` takes a `string`,
+/// `safe_test` an `int`.
+fn input_tests() -> Vec<TwigCallable> {
+    vec![
+        closure(test, "unsafe_test", "is_foo", vec![P::required("value")]),
+        closure(
+            test,
+            "safe_test",
+            "int_test",
+            vec![P::required("value").coercion_safe()],
+        ),
+        closure(
+            test,
+            "unsafe_test_*",
+            "second_is_foo",
+            vec![P::required("name"), P::required("value")],
+        ),
+        closure(
+            test,
+            "safe_test_*",
+            "second_int_test",
+            vec![P::required("name"), P::required("value").coercion_safe()],
+        ),
+        closure(
+            test,
+            "returns_object",
+            "make_obj",
+            vec![P::required("value")],
+        ),
+        closure(
+            test,
+            "returns_input",
+            "first_argument",
+            vec![P::required("value")],
+        ),
+        closure(
+            test,
+            "always_safe_test",
+            "is_foo",
+            vec![P::required("value")],
+        )
+        .always_allowed_in_sandbox(),
+    ]
 }
 
 impl Extension for LegacySandboxTestExtension {
@@ -77,6 +159,12 @@ impl Extension for LegacySandboxTestExtension {
     }
 
     fn filters(&self) -> Vec<TwigCallable> {
+        if self.variant == "traversables" {
+            return vec![
+                closure(filter, "pairs", "pairs", vec![P::required("items")]),
+                closure(filter, "twice", "twice", vec![P::required("items")]),
+            ];
+        }
         vec![
             closure(filter, "to_obj", "make_obj", Vec::new()),
             upper("safe_upper").always_allowed_in_sandbox(),
@@ -156,13 +244,29 @@ impl Extension for LegacySandboxTestExtension {
             .variadic(),
             _ => closure(function, "unsafe_fn", "to_string", vec![P::required("x")]),
         });
-        if self.variant == "range" {
-            functions.push(function("range", Some("range")).always_allowed_in_sandbox());
+        match self.variant.as_str() {
+            "range" => {
+                functions.push(function("range", Some("range")).always_allowed_in_sandbox());
+            }
+            "embed_callables" => functions.push(closure(function, "leak", "leak", Vec::new())),
+            "traversables" => functions.push(closure(
+                function,
+                "join_args",
+                "join_args",
+                vec![P::variadic("args")],
+            )),
+            "spreads" => functions.extend(spread_functions()),
+            _ => {}
         }
         functions
     }
 
     fn tests(&self) -> Vec<TwigCallable> {
+        match self.variant.as_str() {
+            "embed_callables" => return vec![closure(test, "leak", "leak_test", Vec::new())],
+            "test_inputs" => return input_tests(),
+            _ => {}
+        }
         let sandbox_aware = if self.variant == "not_sandboxed_test" {
             "not_sandboxed_test"
         } else {

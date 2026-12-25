@@ -453,6 +453,20 @@ impl TwigCallable {
         dynamic_name: &[u8],
         arguments: Vec<Vec<u8>>,
     ) -> Self {
+        let expected = dynamic_name.split(|&b| b == b'*').count() - 1;
+        if expected != arguments.len() {
+            trigger_deprecation(
+                b"twig/twig",
+                b"3.32",
+                format!(
+                    "Passing a dynamic argument count that does not match the wildcard count for {} \"{}\" is deprecated: expected {expected}, got {}.",
+                    self.callable_type.as_str(),
+                    String::from_utf8_lossy(dynamic_name),
+                    arguments.len()
+                )
+                .as_bytes(),
+            );
+        }
         let mut new = self.clone();
         new.name = name.to_vec();
         new.dynamic_name = dynamic_name.to_vec();

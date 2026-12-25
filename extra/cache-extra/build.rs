@@ -19,6 +19,8 @@ use std::{env, fs};
 use php_value::base64;
 use serde_json::Value as Json;
 use twig::extension::Extension;
+use twig::extension::sandbox::SandboxExtension;
+use twig::sandbox::SecurityPolicy;
 use twig::{Environment, EnvironmentOptions, compiler};
 
 #[allow(dead_code, reason = "the build script uses the tag only")]
@@ -47,6 +49,35 @@ fn byte_lit(bytes: &[u8]) -> String {
     }
     out.push('"');
     out
+}
+
+/// `provideStringCoercedExpressions()`, compiled in a sandbox.
+const SANDBOXED: [&str; 3] = [
+    "{% cache obj %}{% endcache %}",
+    "{% cache \"key\" tags(obj) %}{% endcache %}",
+    "{% cache \"key\" tags([obj]) %}{% endcache %}",
+];
+
+/// The compiled `SANDBOXED` templates.
+fn compile_sandboxed(modules: &mut String) -> String {
+    let mut code = String::new();
+    for (i, template) in SANDBOXED.iter().enumerate() {
+        let policy = SecurityPolicy::new(&["cache"], &["raw"], &[], &[], &[], &[]);
+        let mut extensions = extensions();
+        extensions.push(Rc::new(SandboxExtension::new(Rc::new(policy), true, None)));
+        let env = Environment::with_options(extensions, EnvironmentOptions::default()).unwrap();
+        let templates = [(b"index".to_vec(), template.as_bytes().to_vec())];
+        let module = compiler::compile_set(&env, &templates).unwrap();
+        let _ = writeln!(
+            modules,
+            "#[allow(warnings, clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
+pub mod s{i} {{
+{module}
+}}"
+        );
+        let _ = writeln!(code, "    s{i}::TEMPLATES,");
+    }
+    code
 }
 
 fn extensions() -> Vec<Rc<dyn Extension>> {
@@ -148,6 +179,14 @@ pub static {name}: &[Result<&[::twig::loader::CompiledEntry], &[u8]>] = &["
         code.push_str(&compile_all(&records[key], strict, prefix, &mut modules));
         code.push_str("];\n\n");
     }
+    let sandboxed = compile_sandboxed(&mut modules);
+    let _ = writeln!(
+        code,
+        "/// The templates compiled in a sandbox.
+pub static SANDBOXED: &[&[::twig::loader::CompiledEntry]] = &[
+{sandboxed}];
+"
+    );
     code.push_str(&modules);
     let out = Path::new(&env::var("OUT_DIR").unwrap()).join("templates.rs");
     fs::write(out, code).unwrap();

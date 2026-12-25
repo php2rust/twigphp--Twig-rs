@@ -8,6 +8,7 @@
 //!
 //! Upstream: none (PHP's ext/intl)
 
+use std::borrow::Cow;
 use std::iter;
 
 use fixed_decimal::{RoundingIncrement, UnsignedDecimal, UnsignedRoundingMode};
@@ -34,7 +35,7 @@ pub struct NumberFormatter {
     data: Locale,
     pattern: Pattern,
     /// The style's pattern, while no attribute changed it.
-    pattern_text: Option<&'static str>,
+    pattern_text: Option<Cow<'static, str>>,
     /// The positive prefix and suffix, the negative prefix and suffix
     /// `setTextAttribute()` set: written as they are.
     affixes: [Option<String>; 4],
@@ -95,6 +96,38 @@ enum Precision {
     Fraction { min: i32, max: i32 },
     Significant { min: i32, max: i32 },
     Increment { increment: f64, min_frac: i32 },
+}
+
+/// The locale a constructor is given, `Locale::getDefault()` for `None`
+/// or `""`.
+fn checked_locale(locale: Option<&str>) -> Result<String, Error> {
+    let locale = match locale {
+        Some(l) if !l.is_empty() => l.to_owned(),
+        _ => php_intl::Locale::get_default(),
+    };
+    if locale.len() > php_intl::MAX_LOCALE_LEN {
+        return Err(Error::IntlException(format!(
+            "Locale string too long, should be no longer than {} characters: U_ILLEGAL_ARGUMENT_ERROR",
+            php_intl::MAX_LOCALE_LEN
+        )));
+    }
+    Ok(locale)
+}
+
+/// The ICU locale and the number data of a locale.
+fn locale_data(locale: &str) -> Result<(&'static str, Locale), Error> {
+    let invalid = || {
+        Error::ValueError(format!(
+            "NumberFormatter::__construct(): Argument #1 ($locale) \"{locale}\" is invalid"
+        ))
+    };
+    let (id, keywords) = date_patterns::locate(locale, invalid)?;
+    if let Some((key, _)) = keywords.first() {
+        return Err(Error::Unsupported(format!(
+            "the locale keyword \"{key}\" (ICU changes the symbols for it)"
+        )));
+    }
+    Ok((id, Locale::of(id).ok_or_else(invalid)?))
 }
 
 impl NumberFormatter {
@@ -182,16 +215,7 @@ impl NumberFormatter {
     /// `Locale::getDefault()`. The `DECIMAL`, `PERCENT` and `CURRENCY`
     /// styles are written; the others ICU knows are refused.
     pub fn new(locale: Option<&str>, style: i32) -> Result<Self, Error> {
-        let locale = match locale {
-            Some(l) if !l.is_empty() => l.to_owned(),
-            _ => php_intl::Locale::get_default(),
-        };
-        if locale.len() > php_intl::MAX_LOCALE_LEN {
-            return Err(Error::IntlException(format!(
-                "Locale string too long, should be no longer than {} characters: U_ILLEGAL_ARGUMENT_ERROR",
-                php_intl::MAX_LOCALE_LEN
-            )));
-        }
+        let locale = checked_locale(locale)?;
         let index = match style {
             Self::DECIMAL => 0,
             Self::CURRENCY => 2,
@@ -207,25 +231,39 @@ impl NumberFormatter {
             0..=17 => return Err(Error::Unsupported(format!("the style {style}"))),
             _ => return Err(Error::IntlException("Constructor failed".to_owned())),
         };
-        let invalid = || {
-            Error::ValueError(format!(
-                "NumberFormatter::__construct(): Argument #1 ($locale) \"{locale}\" is invalid"
-            ))
-        };
-        let (id, keywords) = date_patterns::locate(&locale, invalid)?;
-        if let Some((key, _)) = keywords.first() {
-            return Err(Error::Unsupported(format!(
-                "the locale keyword \"{key}\" (ICU changes the symbols for it)"
-            )));
-        }
-        let data = Locale::of(id).ok_or_else(invalid)?;
-        let pattern_text = data.patterns[index];
-        let pattern = number_pattern::parse(pattern_text)?;
+        let (id, data) = locale_data(&locale)?;
+        let pattern = data.patterns[index];
+        Self::of(id, data, style, Cow::Borrowed(pattern))
+    }
+
+    /// `new NumberFormatter($locale, NumberFormatter::PATTERN_DECIMAL,
+    /// $pattern)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::new`]; `Error::Unsupported` for a pattern this port
+    /// does not read.
+    pub fn with_pattern(locale: Option<&str>, pattern: &str) -> Result<Self, Error> {
+        let (id, data) = locale_data(&checked_locale(locale)?)?;
+        Self::of(
+            id,
+            data,
+            Self::PATTERN_DECIMAL,
+            Cow::Owned(pattern.to_owned()),
+        )
+    }
+
+    fn of(
+        locale: &'static str,
+        data: Locale,
+        style: i32,
+        pattern_text: Cow<'static, str>,
+    ) -> Result<Self, Error> {
         Ok(Self {
-            locale: id,
+            locale,
             style,
             data,
-            pattern,
+            pattern: number_pattern::parse(&pattern_text)?,
             pattern_text: Some(pattern_text),
             affixes: Default::default(),
             currency: None,
@@ -240,6 +278,16 @@ impl NumberFormatter {
         self.locale
     }
 
+    /// `getLocale(Locale::VALID_LOCALE)`: ICU reports `root` for a
+    /// formatter made with a pattern.
+    pub const fn valid_locale(&self) -> &'static str {
+        if self.style == Self::PATTERN_DECIMAL {
+            "root"
+        } else {
+            self.locale
+        }
+    }
+
     /// The style the formatter was made with.
     pub const fn style(&self) -> i32 {
         self.style
@@ -247,8 +295,9 @@ impl NumberFormatter {
 
     /// `getPattern()`: the style's pattern. After `setAttribute()` ICU
     /// writes a new pattern, which this port does not.
-    pub fn pattern(&self) -> Result<&'static str, Error> {
+    pub fn pattern(&self) -> Result<&str, Error> {
         self.pattern_text
+            .as_deref()
             .ok_or_else(|| Error::Unsupported("getPattern() after setAttribute()".to_owned()))
     }
 

@@ -6,6 +6,7 @@
 //!
 //! Upstream: twig/html-extra Tests/CvaTest.php
 
+use php_value::object::{ArrayObject, GenericObject};
 use php_value::{Key, PhpArray, Value};
 use twig_html_extra::{Cva, php};
 
@@ -42,7 +43,7 @@ fn some(classes: &[Option<&str>]) -> Vec<Option<Vec<u8>>> {
 fn testRecipes() {
     let data = data();
     let cases = data["cva"].as_array().unwrap();
-    assert_eq!(25, cases.len());
+    assert_eq!(35, cases.len());
     for case in cases {
         let recipe = array_of(value(&case["recipe"]));
         let recipes = array_of(value(&case["recipes"]));
@@ -129,6 +130,139 @@ fn testApplyWithNullString() {
             )
             .unwrap()
     );
+}
+
+#[test]
+fn testApplyWithNullRecipeValue() {
+    let recipe = Cva::new(
+        &string("font-semibold"),
+        array_of(map(&[
+            ("colors", map(&[("primary", string("text-primary"))])),
+            ("sizes", map(&[("sm", string("text-sm"))])),
+        ])),
+        PhpArray::new(),
+        array_of(map(&[("sizes", string("sm"))])),
+    );
+
+    let recipes = array_of(map(&[("colors", Value::Null), ("sizes", Value::Null)]));
+    assert_eq!(
+        b"font-semibold text-sm".to_vec(),
+        recipe.apply(&recipes, &[]).unwrap()
+    );
+}
+
+#[test]
+fn testApplySameRecipesAgain() {
+    let create_recipe = || {
+        Cva::new(
+            &string("font-semibold  border\nrounded border"),
+            array_of(map(&[(
+                "colors",
+                map(&[
+                    ("primary", string("text-primary")),
+                    ("secondary", string("text-secondary")),
+                ]),
+            )])),
+            PhpArray::new(),
+            PhpArray::new(),
+        )
+    };
+    let recipe = create_recipe();
+    let apply = |recipe: &Cva, color: &str| {
+        let recipes = array_of(map(&[("colors", string(color))]));
+        String::from_utf8(recipe.apply(&recipes, &[]).unwrap()).unwrap()
+    };
+
+    let primary = "font-semibold border rounded text-primary";
+    assert_eq!(primary, apply(&recipe, "primary"));
+    assert_eq!(
+        "font-semibold border rounded text-secondary",
+        apply(&recipe, "secondary")
+    );
+    assert_eq!(primary, apply(&recipe, "primary"));
+    assert_eq!(primary, apply(&create_recipe(), "primary"));
+}
+
+/// `new Cva('base', ...)->apply($recipes)`.
+fn apply_to_base(variants: Value, compounds: &[Value], defaults: &Value, recipes: Value) -> String {
+    let cva = Cva::new(
+        &string("base"),
+        array_of(variants),
+        PhpArray::list(compounds.iter().cloned()),
+        array_of(defaults.clone()),
+    );
+    String::from_utf8(cva.apply(&array_of(recipes), &[]).unwrap()).unwrap()
+}
+
+#[test]
+fn testObjectValuesDoNotExposeTheirProperties() {
+    let Value::Array(properties) = map(&[("public", string("PUBLIC"))]) else {
+        unreachable!()
+    };
+    let object = Value::new_object(GenericObject::new("class@anonymous", properties));
+    let none = map(&[]);
+    let c = |value: Value| map(&[("c", value)]);
+    let p = |value: Value| c(map(&[("p", value)]));
+
+    assert_eq!(
+        "base",
+        apply_to_base(p(object.clone()), &[], &none, c(string("p")))
+    );
+    let compound = map(&[("c", list(&["p"])), ("class", object.clone())]);
+    assert_eq!(
+        "base x",
+        apply_to_base(p(string("x")), &[compound], &none, c(string("p")))
+    );
+    assert_eq!(
+        "base",
+        apply_to_base(p(object.clone()), &[], &c(string("p")), map(&[]))
+    );
+    let compound = map(&[("c", object), ("class", string("matched"))]);
+    assert_eq!(
+        "base",
+        apply_to_base(map(&[]), &[compound], &none, c(string("PUBLIC")))
+    );
+}
+
+/// Upstream renders `html_cva()` in a sandbox; the arguments reach `Cva`
+/// as they are.
+#[test]
+fn testArrayAccessVariantsDoNotExposeTheirOffsets() {
+    let bag = Value::new_object(ArrayObject::new(array_of(map(&[(
+        "secret",
+        string("SECRET"),
+    )]))));
+    let variants = map(&[("c", bag)]);
+    let recipes = map(&[("c", string("secret"))]);
+
+    assert_eq!(
+        "base",
+        apply_to_base(variants.clone(), &[], &map(&[]), recipes.clone())
+    );
+    assert_eq!("base", apply_to_base(variants, &[], &recipes, map(&[])));
+}
+
+/// The list of classes; PHP's cache of them has no visible effect.
+#[test]
+fn testApplyDoesNotCacheLongClassLists() {
+    let apply = |base: &str| {
+        apply_classes(&Cva::new(
+            &string(base),
+            PhpArray::new(),
+            PhpArray::new(),
+            PhpArray::new(),
+        ))
+    };
+
+    assert_eq!("text-primary", apply(&"text-primary ".repeat(500)));
+    assert_eq!(
+        "font-semibold border",
+        apply("font-semibold border font-semibold")
+    );
+}
+
+fn apply_classes(cva: &Cva) -> String {
+    String::from_utf8(cva.apply(&PhpArray::new(), &[]).unwrap()).unwrap()
 }
 
 #[test]

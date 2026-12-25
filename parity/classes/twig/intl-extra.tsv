@@ -1,2 +1,2 @@
-# twig/intl-extra at 211c603b3f7d5a8f6c6543a02fe9f82c09b18025: upstream file	classes	code lines	status	rust files
-IntlExtension.php	IntlExtension	548	ported	extra/intl-extra/src/callables.rs extra/intl-extra/src/extension.rs extra/intl-extra/src/runtime.rs
+# twig/intl-extra at a89c97f89676265df74a1a2ed83acac942a8af24: upstream file	classes	code lines	status	rust files
+IntlExtension.php	IntlExtension	626	ported	extra/intl-extra/src/callables.rs extra/intl-extra/src/extension.rs extra/intl-extra/src/runtime.rs

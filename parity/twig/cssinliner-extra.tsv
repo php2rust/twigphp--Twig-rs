@@ -1,4 +1,4 @@
-# twig/cssinliner-extra (extra/cssinliner-extra of the twig/twig monorepo at 8c737079b726af72ff8ef3c595be9f6a810ea1ef): upstream test	method	status	rust test
+# twig/cssinliner-extra (extra/cssinliner-extra of the twig/twig monorepo at 8e37d923b298a6a82023b741ec49db46bf443689): upstream test	method	status	rust test
 extra/cssinliner-extra/Tests/FunctionalTest.php	FunctionalTest::testInlineCssIsNotSafeInJsContext	ported	extra/cssinliner-extra/tests/functional_test.rs::testInlineCssIsNotSafeInJsContext
 extra/cssinliner-extra/Tests/FunctionalTest.php	FunctionalTest::testInlineCssPreEscapesUnsafeInput	ported	extra/cssinliner-extra/tests/functional_test.rs::testInlineCssPreEscapesUnsafeInput
 extra/cssinliner-extra/Tests/IntegrationTest.php	IntegrationTest::testIntegration	ported	extra/cssinliner-extra/tests/integration_test.rs::testIntegration

@@ -194,6 +194,8 @@ Ledger conventions:
     test to be finished: `random`, `reverse` and `shuffle` now call
     `convertEncoding()` (php2rust-iconv) as upstream does, so these two
     tests are ported. The `mbstring` part (escaper, `length`) stays UTF-8.
+    Since Twig 3.32.1 the escaper converts through UTF-8 as upstream does,
+    with the same charsets.
   - The README lists the difference.
 - **Other options for a future refactor:**
   - **`encoding_rs`:** Fast, maintained, and the WHATWG set of

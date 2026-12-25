@@ -1,4 +1,4 @@
-//! ParserTest.php at twig/twig 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! ParserTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
 //! Names and assertions are PHPUnit's; data-provider rows are written out
 //! as cases of one test. `expectExceptionMessage` checks that the message
 //! contains the text. `expectDeprecation` and `collectDeprecations()` use
@@ -19,7 +19,7 @@ use twig::error::{Error, ErrorKind};
 use twig::extension::Extension;
 use twig::node::{Attr, Key, Node, NodeClass, expression, statement};
 use twig::node_visitor::NodeVisitor;
-use twig::parser::Parser;
+use twig::parser::{EndTest, Parser};
 use twig::token::{Token, TokenType};
 use twig::token_parser::TokenParser;
 use twig::token_stream::TokenStream;
@@ -755,4 +755,100 @@ fn testDocumentationIsRemovedFromUnsupportedOptimizedNodes() {
     assert_eq!(doc(&child(&body, "0")), None);
     assert!(child(&body, "2").is(NodeClass::BlockReferenceExpression));
     assert_eq!(doc(&child(&body, "2")), None);
+}
+
+#[test]
+fn testCleanupBodyForChildTemplatesSuppressesNestedBlankText() {
+    let module = parse(
+        &env(),
+        "{% extends \"base\" %}{% if true %}   {% set foo %}  {{ bar }}{% endset %}{% endif %}",
+    );
+
+    let if_node = child(&body(&module), 1_i64);
+    assert!(if_node.is(NodeClass::IfNode));
+    let branch = child(&child(&if_node, "tests"), 1_i64);
+    assert!(child(&branch, 0_i64).attr_true("is_output_suppressed"));
+    let captured = child(&child(&child(&branch, 1_i64), "values"), "body");
+    assert!(!child(&captured, 0_i64).has_attr("is_output_suppressed"));
+}
+
+/// `ParentSettingInConditionTokenParser`.
+struct ParentSettingInConditionTokenParser;
+
+impl TokenParser for ParentSettingInConditionTokenParser {
+    fn parse(&self, parser: &mut Parser<'_>, token: &Token) -> Result<Node, Error> {
+        let line = i64::try_from(token.line()).unwrap_or(-1);
+        parser.set_parent(expression::constant("base", line), false)?;
+        parser.stream_mut().expect(TokenType::BlockEnd)?;
+
+        let tests = Node::list(
+            vec![
+                expression::constant(true, line),
+                statement::text(b"   ", line),
+            ],
+            line,
+        );
+        statement::if_node(tests, None, line)
+    }
+
+    fn tag(&self) -> &'static str {
+        "set_parent_in_condition"
+    }
+}
+
+#[test]
+fn testCleanupBodyForChildTemplatesSuppressesNestedBlankTextInASingleNodeBody() {
+    let module = parse(
+        &env_with(ParentSettingInConditionTokenParser),
+        "{% set_parent_in_condition %}",
+    );
+
+    let if_node = body(&module);
+    assert!(if_node.is(NodeClass::IfNode));
+    assert!(child(&child(&if_node, "tests"), 1_i64).attr_true("is_output_suppressed"));
+}
+
+/// `TextNodeDataTokenParser`: its node, compiled by `TextNodeDataNode`,
+/// needs the text's own data.
+struct TextNodeDataTokenParser;
+
+impl TokenParser for TextNodeDataTokenParser {
+    fn parse(&self, parser: &mut Parser<'_>, token: &Token) -> Result<Node, Error> {
+        parser.stream_mut().expect(TokenType::BlockEnd)?;
+        let body = parser.subparse(
+            Some(EndTest::new("text_node_data", |token| {
+                token.test_name(b"endtext_node_data")
+            })),
+            true,
+        )?;
+        parser.stream_mut().expect(TokenType::BlockEnd)?;
+        let line = i64::try_from(token.line()).unwrap_or(-1);
+        Ok(statement::extension_node(
+            "TestExtension",
+            "TextNodeDataNode",
+            vec![("body", body)],
+            Vec::new(),
+            line,
+        ))
+    }
+
+    fn tag(&self) -> &'static str {
+        "text_node_data"
+    }
+}
+
+/// PHPUnit renders the template, whose node compiles to the length of the
+/// text. Here the test checks what the node would compile.
+#[test]
+fn testCleanupBodyForChildTemplatesPreservesTextNodeData() {
+    let module = parse(
+        &env_with(TextNodeDataTokenParser),
+        "{% extends \"base\" %}{% text_node_data %}   {% endtext_node_data %}{% block content %}{{ value }}{% endblock %}",
+    );
+
+    let node = child(&body(&module), 1_i64);
+    assert_eq!(
+        Some(b"   ".to_vec()),
+        child(&node, "body").attr_bytes("data")
+    );
 }

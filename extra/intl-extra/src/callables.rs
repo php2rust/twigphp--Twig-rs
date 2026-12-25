@@ -250,5 +250,18 @@ pub fn functions() -> Vec<TwigCallable> {
             "::twig_intl_extra::runtime::timezone_names",
             vec![Parameter::optional_null("locale")],
         ),
+        // localized comparison
+        TwigCallable::function(
+            "collate",
+            Some("[Twig\\Extra\\Intl\\IntlExtension, collate]"),
+        )
+        .rust(
+            "::twig_intl_extra::runtime::collate",
+            vec![
+                Parameter::required("a"),
+                Parameter::required("b"),
+                Parameter::optional_null("locale"),
+            ],
+        ),
     ]
 }

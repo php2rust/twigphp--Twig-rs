@@ -1,7 +1,4 @@
-//! `ExtensionsTest`: the catalog against the extensions it names, for the
-//! extra packages this repository ports (`twig/cache-extra` and
-//! `twig/cssinliner-extra` are not: their cases are skipped, as upstream
-//! skips a package that is not installed).
+//! `ExtensionsTest`: the catalog against the extensions it names.
 //!
 //! Upstream: twig/extra-bundle Tests/ExtensionsTest.php
 
@@ -16,23 +13,22 @@ fn provide_catalog() -> impl Iterator<Item = (&'static str, CatalogEntry)> {
     Extensions::EXTENSIONS.iter().map(|e| (e.name, *e))
 }
 
-/// `loadExtension()`: a new extension of the entry's class, `None` (the
-/// test skipped) when its package is not ported. Its class is the one the
-/// catalog names.
-fn load_extension(entry: &CatalogEntry) -> Option<Rc<dyn Extension>> {
+/// `loadExtension()`: a new extension of the entry's class, which is the
+/// one the catalog names.
+fn load_extension(entry: &CatalogEntry) -> Rc<dyn Extension> {
     let extension: Rc<dyn Extension> = match entry.name {
+        "cache" => Rc::new(twig_cache_extra::CacheExtension::new()),
+        "clock" => Rc::new(twig_clock_extra::ClockExtension::default()),
+        "cssinliner" => Rc::new(twig_cssinliner_extra::CssInlinerExtension::new()),
         "html" => Rc::new(twig_html_extra::HtmlExtension::new(None)),
-        "markdown" => Rc::new(twig_markdown_extra::MarkdownExtension),
-        "intl" => Rc::new(twig_intl_extra::IntlExtension::new()),
         "inky" => Rc::new(twig_inky_extra::InkyExtension::new()),
+        "intl" => Rc::new(twig_intl_extra::IntlExtension::new()),
+        "markdown" => Rc::new(twig_markdown_extra::MarkdownExtension),
         "string" => Rc::new(twig_string_extra::StringExtension::new()),
-        _ => {
-            // markTestSkipped(sprintf('"%s" is not installed.', $package))
-            return None;
-        }
+        name => panic!("\"{name}\" is not a package of this repository"),
     };
     assert_eq!(entry.class, extension.name());
-    Some(extension)
+    extension
 }
 
 fn tags(extension: &dyn Extension) -> Vec<String> {
@@ -93,9 +89,7 @@ fn assert_catalog_covers(listed: &[&str], declared: &[String], kind: &str, packa
 #[test]
 fn testCatalogOnlyListsDeclaredCallables() {
     for (_, entry) in provide_catalog() {
-        let Some(extension) = load_extension(&entry) else {
-            continue;
-        };
+        let extension = load_extension(&entry);
         let twig = Environment::new(vec![Rc::clone(&extension)]).unwrap();
         for name in entry.filters {
             assert!(
@@ -125,9 +119,7 @@ fn testCatalogOnlyListsDeclaredCallables() {
 #[test]
 fn testCatalogListsEveryDeclaredCallable() {
     for (_, entry) in provide_catalog() {
-        let Some(extension) = load_extension(&entry) else {
-            continue;
-        };
+        let extension = load_extension(&entry);
         assert_catalog_covers(
             entry.filters,
             &names(&extension.filters()),

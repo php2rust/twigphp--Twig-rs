@@ -240,7 +240,7 @@ function date_prototype(array $s): \IntlDateFormatter
 
 function number_prototype(array $s): \NumberFormatter
 {
-    $f = new \NumberFormatter($s['locale'], $s['style']);
+    $f = new \NumberFormatter($s['locale'], $s['style'], $s['pattern'] ?? null);
     foreach ($s['attrs'] ?? [] as [$attribute, $value]) {
         $f->setAttribute($attribute, $value);
     }
@@ -359,6 +359,69 @@ $cases = [
     ]],
 ];
 
+// The number prototypes and the time zone abbreviations of 3.32.
+$en = ['locale' => 'en_US', 'style' => $N::DECIMAL];
+$abbreviation = fn (string $date, string $zone = 'false') => "{{ '$date'|format_datetime(pattern='yyyy-MM-dd HH:mm xxx', timezone=$zone, locale='en_US') }}";
+$cases = [
+    ...$cases,
+    ['test' => 'testFormatterWithTimezoneAbbreviation', 'steps' => [
+        ...array_map($abbreviation, ['2020-07-01 12:00:00 EDT', '2020-07-01 12:00:00 CEST', '2020-07-01T12:00:00Z', '2020-07-01 12:00:00 PST', '2020-07-01 12:00:00 BST', '2020-07-01 12:00:00 IST', '2020-07-01 12:00:00 CET', '2020-07-01 12:00:00 EST']),
+        $abbreviation('2020-07-01 16:00:00 UTC', "'EDT'"),
+        $abbreviation('2020-07-01 16:00:00 UTC', "'America/Los_Angeles'"),
+        $abbreviation('2020-01-01 16:00:00 UTC', "'America/Los_Angeles'"),
+        $abbreviation('2020-07-01 16:00:00 UTC', "'+05:45'"),
+    ]],
+    ['test' => 'testFormatterWithTimezoneAbbreviationAsDefaultTimezone', 'core_timezone' => 'EDT', 'steps' => [$abbreviation('2020-07-01 16:00:00 UTC', 'null')]],
+    ['test' => 'testFormatterWithTimezoneAbbreviationKeepsTheIcuNameWhenTheOffsetMatches', 'steps' => array_map(
+        fn ($date) => "{{ '$date'|format_datetime(pattern='HH:mm z', timezone=false, locale='en_US') }}",
+        ['2020-07-01 12:00:00 EST', '2020-01-01 12:00:00 PST', '2020-07-01 12:00:00 PST', '2020-07-01 12:00:00 EDT'],
+    )],
+    ['steps' => array_map(
+        fn ($zone) => "{{ '2020-07-01 12:00:00 $zone'|format_datetime('full', 'full', timezone=false) }}|{{ '2020-01-01 12:00:00 $zone'|format_datetime(pattern='HH:mm VV xxx', timezone=false) }}",
+        ['AST', 'BST', 'CAT', 'CST', 'EAT', 'JST', 'NST', 'SST', 'MST', 'HST', 'WET', 'MET', 'GMT', 'UTC', 'MSK'],
+    )],
+    ...array_map(fn ($style) => ['test' => 'testNumberFormatterProtoStyleAndLocaleAreNotInherited', 'number' => ['locale' => 'en_US', 'style' => $style], 'steps' => [
+        '{{ 1234.567|format_number }}', "{{ 0.256|format_number({}, 'percent') }}", "{{ 1234.5|format_currency('EUR') }}",
+        "{{ 5|format_currency('JPY') }}", "{{ 5|format_currency('EUR', {}, 'de_DE') }}", "{{ 1234.567|format_number({}, 'decimal', 'default', 'de') }}",
+    ]], [$N::DECIMAL, $N::CURRENCY]),
+    ['test' => 'testNumberFormatterProtoSettingsAreUsedForAllStylesAndLocales', 'number' => $en + ['attrs' => [[$N::FRACTION_DIGITS, 1], [$N::ROUNDING_MODE, $N::ROUND_DOWN]], 'symbols' => [[$N::GROUPING_SEPARATOR_SYMBOL, "'"]]], 'steps' => [
+        '{{ 1234.56|format_number }}', "{{ 0.2569|format_number({}, 'percent') }}", "{{ 1234.56|format_currency('EUR') }}", "{{ 1234.56|format_number({}, 'decimal', 'default', 'de') }}",
+    ]],
+    ['test' => 'testNumberFormatterProtoMinimumDigitsKeepTheMaximum', 'number' => $en + ['attrs' => [[$N::MIN_INTEGER_DIGITS, 2], [$N::MIN_FRACTION_DIGITS, 2]]], 'steps' => ['{{ 7.5|format_number }}', '{{ 123.456|format_number }}']],
+    ['test' => 'testNumberFormatterProtoCurrencyCodeIsNotUsedForOtherCurrencies', 'number' => ['locale' => 'en_US', 'style' => $N::CURRENCY, 'text' => [[$N::CURRENCY_CODE, 'EUR']]], 'steps' => [
+        '{{ 1234.567|format_number }}', "{{ 0.256|format_number({}, 'percent') }}", "{{ (-1234.5)|format_currency('USD') }}", "{{ 1234.5|format_currency('EUR', {}, 'en_GB') }}",
+    ]],
+    ...array_map(fn ($code) => ['test' => 'testNumberFormatterProtoCurrencyWithoutSymbol', 'number' => ['locale' => 'en_US', 'style' => $N::CURRENCY, 'text' => [[$N::CURRENCY_CODE, $code], [$N::POSITIVE_PREFIX, ''], [$N::NEGATIVE_PREFIX, '-']]], 'steps' => [
+        "{{ 1.5|format_currency('EUR') }}", "{{ (-1.5)|format_currency('EUR') }}", '{{ 1234.567|format_number }}', "{{ 0.256|format_number({}, 'percent') }}",
+    ]], ['USD', 'EUR']),
+    ['test' => 'testNumberFormatterProtoAffixesOnlyApplyToItsStyle', 'number' => ['locale' => 'de_DE', 'style' => $N::CURRENCY, 'text' => [[$N::POSITIVE_SUFFIX, ''], [$N::NEGATIVE_SUFFIX, '']]], 'steps' => ["{{ 1234.5|format_currency('EUR') }}", "{{ 0.256|format_number({}, 'percent') }}"]],
+    ['test' => 'testNumberFormatterProtoWithRuleBasedStyle', 'number' => ['locale' => 'en_US', 'style' => $N::SPELLOUT], 'steps' => ['{{ 1234.567|format_number }}', "{{ 42|format_number({}, 'spellout') }}"]],
+    ['test' => 'testNumberFormatterProtoDecimalWithMultiplier', 'number' => $en + ['attrs' => [[$N::MULTIPLIER, 100]]], 'steps' => ['{{ 0.256|format_number }}']],
+    ['test' => 'testNumberFormatterProtoLocaleIsUsedWhenNoLocaleIsGiven', 'number' => $en, 'steps' => [
+        ['set_locale' => 'fr_FR', 'template' => '{{ 1234.5|format_number }}'], "{{ 42|format_number({}, 'spellout') }}", "{{ 1234.5|format_number({}, 'decimal', 'default', 'fr_FR') }}",
+    ]],
+    ['test' => 'testNumberFormatterProtoWithPattern', 'number' => ['locale' => 'en_US', 'style' => $N::PATTERN_DECIMAL, 'pattern' => '0.00 kg'], 'steps' => ['{{ 1234.5|format_number }}']],
+    ['test' => 'testNumberFormatterProtoWithPatternDoesNotDependOnTheDefaultLocaleOfThePreviousCalls', 'number' => ['locale' => 'en_US', 'style' => $N::PATTERN_DECIMAL, 'pattern' => '#,##0.00 kg'], 'steps' => [
+        ['set_locale' => 'fr_FR', 'template' => '{{ 1234.5|format_number }}'], ['set_locale' => 'en_US', 'template' => "{{ 1234.5|format_number({}, 'decimal', 'default', 'de') }}"],
+    ]],
+    ['test' => 'testNumberFormatterProtoWithPercentPattern', 'number' => ['locale' => 'en_US', 'style' => $N::PATTERN_DECIMAL, 'pattern' => '0.00%'], 'steps' => [
+        '{{ 0.256|format_number }}', "{{ 0.256|format_number({}, 'percent') }}", "{{ 0.256|format_number({}, 'decimal', 'default', 'de') }}",
+    ]],
+    ['test' => 'testNumberAttributesOverrideTheFormatterProto', 'number' => $en, 'steps' => ['{{ 1.5|format_number({fraction_digit: 2}) }}']],
+    ['test' => 'testNumberAttributesOverrideTheFormatterProto', 'number' => $en + ['attrs' => [[$N::FRACTION_DIGITS, 3]]], 'steps' => ['{{ 1.5|format_number({fraction_digit: 2}) }}']],
+    ['test' => 'testNumberFormatterCacheSkipsLongSymbols', 'number' => $en + ['symbols' => [[$N::MINUS_SIGN_SYMBOL, str_repeat('-', 5000)]]], 'steps' => ["{{ (-1)|format_number({}, 'decimal', 'default', 'en_US') }}"]],
+    ['test' => 'testDateFormatterCacheSkipsLongPatterns', 'steps' => [
+        "{{ $d20|format_datetime('medium', 'medium', '\\'".str_repeat('a', 5000)."\\'', 'UTC', 'gregorian', 'en_US') }}",
+        "{{ $d20|format_datetime('medium', 'medium', 'yyyy-MM-dd', 'UTC', 'gregorian', 'en_US') }}",
+    ]],
+    ['test' => 'testCollateDependsOnTheLocale', 'steps' => ["{{ collate('chata', 'hrad', 'cs') }}", "{{ collate('chata', 'hrad', 'en') }}", "{{ collate('Öl', 'Zoo', 'de') }}", "{{ collate('Öl', 'Zoo', 'sv') }}"]],
+    ['test' => 'testCollateUsesTheDefaultLocale', 'steps' => [['set_locale' => 'cs', 'template' => "{{ collate('chata', 'hrad') }}"]]],
+    ['test' => 'testCollateComparesNullAsAnEmptyString', 'steps' => ["{{ collate(null, 'a', 'en') }}", "{{ collate(null, '', 'en') }}"]],
+    ['test' => 'testCollateThrowsOnInvalidUtf8', 'steps' => ["{{ collate('a', \"\\xff\", 'fr') }}", "{{ collate(\"\\xff\", 'a', 'fr') }}"]],
+    ['test' => 'testCollatorCacheIsBounded', 'steps' => ["{% for i in 0..249 %}{{ collate('a', 'b', 'en_US@x=' ~ i) }}{% endfor %}"]],
+    ['steps' => ["{{ collate([], 'a') }}", "{{ collate(1, 2) }}|{{ collate(true, 1.5) }}|{{ collate('a', 'A', '') }}|{{ collate('a', 'b', 'nope') }}", "{{ collate('a', 'b', 'abcdefghijklmnop') }}"]],
+];
+
 foreach ($cases as $case) {
     $date = isset($case['date']) ? date_prototype($case['date']) : null;
     $number = isset($case['number']) ? number_prototype($case['number']) : null;
@@ -378,6 +441,10 @@ foreach ($cases as $case) {
             $set = \is_array($step['set_calendar']) ? calendar($step['set_calendar']) : $step['set_calendar'];
             $row['set_calendar_result'] = $date->setCalendar($set);
         }
+        if (isset($step['set_locale'])) {
+            $row['set_locale'] = $step['set_locale'];
+            \Locale::setDefault($step['set_locale']);
+        }
         $twig->setLoader(new ArrayLoader(['index.twig' => $step['template']]));
         try {
             $row['output'] = base64_encode($twig->load('index.twig')->render([]));
@@ -386,6 +453,7 @@ foreach ($cases as $case) {
         }
         $record['steps'][] = $row;
     }
+    \Locale::setDefault($out['locale']);
     $out['prototypes'][] = $record;
 }
 
@@ -417,6 +485,9 @@ function render_case(string $relative, int $i, array $sources, string $data, str
         'case' => $i,
         'templates' => array_map(fn ($name) => [base64_encode($name), base64_encode($templates[$name])], array_keys($templates)),
     ];
+    if ($data) {
+        $record['data'] = $data;
+    }
     try {
         $output = trim($twig->load('index.twig')->render($data), "\n ");
         $record['output'] = base64_encode($output);

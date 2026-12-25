@@ -823,6 +823,22 @@ pub fn binary(class: NodeClass, left: Node, right: Node, lineno: i64) -> Result<
     }
 }
 
+/// `new CoalescedValueExpression($variable, $lineno, $value)`: with a
+/// value, it stores the value in the variable; without one, it reads and
+/// releases it.
+#[must_use]
+pub fn coalesced_value(variable: Node, lineno: i64, value: Option<Node>) -> Node {
+    let nodes = value.map_or_default(|value| named(vec![("value", value)]));
+    let node = Node::new(
+        NodeClass::CoalescedValueExpression,
+        nodes,
+        Vec::new(),
+        lineno,
+    );
+    node.set_variable(variable);
+    node
+}
+
 /// `NullCoalesceBinary::__construct()`.
 fn null_coalesce_binary(left: &Node, right: Node, lineno: i64) -> Result<Node, Error> {
     let node = abstract_binary(NodeClass::NullCoalesceBinary, left.clone(), right, lineno);
@@ -833,10 +849,18 @@ fn null_coalesce_binary(left: &Node, right: Node, lineno: i64) -> Result<Node, E
         Some(Node::empty(0)),
         line,
     )?;
+    left.set_attr("always_defined", true);
+    let value = if left.class() == NodeClass::GetAttrExpression {
+        let variable = local_variable(Attr::Null, line)?;
+        node.set_node("left", coalesced_value(variable.clone(), line, None))?;
+        coalesced_value(variable, line, Some(left.clone()))
+    } else {
+        left.clone()
+    };
     if !left.is(NodeClass::BlockReferenceExpression) {
         let null = test_expression(
             NodeClass::NullTest,
-            left.clone(),
+            value,
             Rc::new(builtin_test("null")),
             Some(Node::empty(0)),
             line,
@@ -848,7 +872,6 @@ fn null_coalesce_binary(left: &Node, right: Node, lineno: i64) -> Result<Node, E
             line,
         )?;
     }
-    left.set_attr("always_defined", true);
     node.set_node("test", test)?;
     Ok(node)
 }

@@ -6,7 +6,7 @@
 //!
 //! Upstream: none
 
-use php_value::{PhpArray, php_array};
+use php_value::php_array;
 use serde_json::Value as Json;
 use twig_markdown_extra::league::STRIKETHROUGH_EXTENSION;
 use twig_markdown_extra::{CommonMarkConverter, LeagueMarkdown, MarkdownInterface};
@@ -16,7 +16,7 @@ use crate::bytes;
 #[test]
 fn the_converters_give_leagues_html() {
     let data: Json = serde_json::from_str(include_str!("data/league_commonmark.json")).unwrap();
-    let mut strikethrough = CommonMarkConverter::new(&PhpArray::new()).unwrap();
+    let mut strikethrough = CommonMarkConverter::default();
     strikethrough
         .add_extension(STRIKETHROUGH_EXTENSION)
         .unwrap();
@@ -41,20 +41,36 @@ fn the_converters_give_leagues_html() {
 }
 
 #[test]
-fn an_option_or_another_extension_is_refused() {
-    let error = CommonMarkConverter::new(&php_array!["html_input" => "escape"]).unwrap_err();
-    assert!(error.to_string().contains("\"html_input\""), "{error}");
+fn an_option_and_an_extension() {
+    let mut converter = CommonMarkConverter::new(php_array!["html_input" => "escape"]);
+    converter
+        .add_extension("League\\CommonMark\\Extension\\Autolink\\AutolinkExtension")
+        .unwrap();
 
-    let mut converter = CommonMarkConverter::new(&PhpArray::new()).unwrap();
-    let error = converter
-        .add_extension("League\\CommonMark\\Extension\\Table\\TableExtension")
+    assert_eq!(
+        "<p>&lt;b&gt; <a href=\"https://example.com\">https://example.com</a></p>\n",
+        String::from_utf8(converter.convert(b"<b> https://example.com").unwrap()).unwrap()
+    );
+}
+
+#[test]
+fn a_wrong_option_and_an_unknown_extension() {
+    let converter = CommonMarkConverter::new(php_array!["html_input" => "bogus"]);
+    let error = converter.convert(b"<b>").unwrap_err();
+    assert_eq!(
+        "League\\Config\\Exception\\ValidationException",
+        error.class()
+    );
+
+    let error = CommonMarkConverter::default()
+        .add_extension("App\\Extension")
         .unwrap_err();
-    assert!(error.to_string().contains("TableExtension"), "{error}");
+    assert!(error.to_string().contains("App\\Extension"), "{error}");
 }
 
 #[test]
 fn input_that_is_not_utf8_is_leagues_exception() {
-    let error = CommonMarkConverter::DEFAULT.convert(b"\xff").unwrap_err();
+    let error = CommonMarkConverter::default().convert(b"\xff").unwrap_err();
     assert!(
         error
             .to_string()

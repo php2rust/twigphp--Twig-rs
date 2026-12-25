@@ -1,7 +1,7 @@
 # php2rust-twig-inky-extra
 
-A port of `twig/inky-extra` (`extra/inky-extra` of the twig/twig v3.30.0
-monorepo, `8c737079`) for the [php2rust-twig](../..) compiler
+A port of `twig/inky-extra` (`extra/inky-extra` of the twig/twig v3.32.1
+monorepo, `8e37d923`) for the [php2rust-twig](../..) compiler
 and runtime (library name `twig_inky_extra`). twig/inky-extra is copyright
 (c) Fabien Potencier, MIT ([LICENSE](LICENSE)). Unofficial, not
 affiliated with or endorsed by Twig, Inky or libxml2.

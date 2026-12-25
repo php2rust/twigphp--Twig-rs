@@ -20,8 +20,8 @@ services:
   # tests boot (twig_extra_bundle_kernel.php): symfony/demo checked out
   # next to this repository (../symfony-demo) with its dependencies
   # installed, and symfony-rs's upstream/ packages that repository pins
-  # past the demo's composer.lock mounted over the demo's copies, as
-  # symfony-rs's own oracle does.
+  # past the demo's composer.lock and this repository's twig packages
+  # mounted over the demo's copies, as symfony-rs's own oracle does.
   php-demo:
     extends: php
     volumes:
@@ -29,3 +29,8 @@ services:
       - ../../symfony--symfony-rs/upstream/symfony/http-foundation:/demo/vendor/symfony/http-foundation:ro
       - ../../symfony--symfony-rs/upstream/symfony/http-kernel:/demo/vendor/symfony/http-kernel:ro
       - ../../symfony--symfony-rs/upstream/symfony/routing:/demo/vendor/symfony/routing:ro
+      - ../upstream/twig/twig:/demo/vendor/twig/twig:ro
+      - ../upstream/twig/extra-bundle:/demo/vendor/twig/extra-bundle:ro
+      - ../upstream/twig/html-extra:/demo/vendor/twig/html-extra:ro
+      - ../upstream/twig/intl-extra:/demo/vendor/twig/intl-extra:ro
+      - ../upstream/twig/markdown-extra:/demo/vendor/twig/markdown-extra:ro

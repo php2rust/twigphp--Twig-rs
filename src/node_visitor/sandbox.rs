@@ -103,7 +103,11 @@ pub fn string_coerced_child_names(node: &Node) -> Vec<Key> {
         | C::NullTest
         | C::SameasTest
         | C::DivisiblebyTest
+        | C::SameAsFalseTest
+        | C::SameAsTrueTest
         | C::TrueTest => Vec::new(),
+        C::ConstantTest => vec![s("arguments")],
+        C::NonStringCoercingInputTest => if_has("arguments"),
         C::ArrayExpression | C::VariadicExpression => {
             // dynamic mapping keys are coerced to strings; constant keys
             // and sequence indexes are literals
@@ -130,10 +134,7 @@ pub fn string_coerced_child_names(node: &Node) -> Vec<Key> {
         _ if class.is_a(C::FilterExpression) => vec![s("node"), s("arguments")],
         _ if class.is_a(C::FunctionExpression) => vec![s("arguments")],
         _ if class.is_a(C::TestExpression) => {
-            let mut names = Vec::new();
-            if name_of(node) == b"empty" {
-                names.push(s("node"));
-            }
+            let mut names = vec![s("node")];
             names.extend(if_has("arguments"));
             names
         }
@@ -165,7 +166,10 @@ fn wrap_node(node: &Node, name: &Key) -> Result<(), Error> {
     if class.is_a(C::ContextVariable) && name_of(&expr) == b"_self" {
         return Ok(());
     }
-    if (class.is_a(C::ContextVariable) || class.is_a(C::GetAttrExpression)) && !is_generator(&expr)
+    if (class.is_a(C::ContextVariable)
+        || class.is_a(C::GetAttrExpression)
+        || class == C::CoalescedValueExpression)
+        && !is_generator(&expr)
     {
         node.set_node(name.clone(), statement::check_to_string(expr, false))?;
     } else if class.is_a(C::SpreadUnary) {
@@ -180,7 +184,19 @@ fn wrap_node(node: &Node, name: &Key) -> Result<(), Error> {
         for &operand in super::safe_analysis::operand_names_to_escape(&expr) {
             wrap_node(&expr, &Key::from_bytes(operand.as_bytes()))?;
         }
-    } else if class.is_a(C::FilterExpression) || class.is_a(C::FunctionExpression) {
+    } else if class.is_a(C::FilterExpression)
+        || class.is_a(C::FunctionExpression)
+        || class.is_a(C::TestExpression)
+        || matches!(
+            class,
+            C::SetBinary | C::SequenceDestructuringSetBinary | C::ObjectDestructuringSetBinary
+        )
+        // the result of an operator can hold its operands, like the arrays
+        // of an array union
+        || ((class.is_a(C::AbstractBinary) || class.is_a(C::AbstractUnary))
+            && !class.implements(NodeInterface::ReturnBool)
+            && !class.implements(NodeInterface::ReturnString))
+    {
         node.set_node(name.clone(), statement::check_to_string(expr, false))?;
     }
     Ok(())
@@ -213,7 +229,17 @@ fn wrap_arguments(node: &Node, params: &[Parameter]) -> Result<(), Error> {
         }
     }
     let mut positional_index = 0;
-    for (key, _) in arguments.children() {
+    for (key, argument) in arguments.children() {
+        if matches!(key, Key::Int(_)) && argument.is(NodeClass::SpreadUnary) {
+            // a spread can fill any parameter from its position on, so the
+            // check is skipped only when all of them have a safe type
+            let remaining = positional.get(positional_index..).unwrap_or_default();
+            if remaining.is_empty() || !remaining.iter().all(|p| p.coercion_safe) {
+                wrap_node(&arguments, &key)?;
+            }
+            positional_index = positional.len();
+            continue;
+        }
         let param = match &key {
             Key::Int(_) => {
                 let param = positional.get(positional_index).or(variadic);
@@ -312,6 +338,16 @@ impl NodeVisitor for SandboxNodeVisitor {
                 add(&mut self.functions, b"range", line);
             }
         }
+        if self.in_a_module && class == C::ExtensionExpression {
+            let name = node
+                .attr("extension")
+                .and_then(|a| a.to_php_string())
+                .unwrap_or_default();
+            let extension = env.extension(&String::from_utf8_lossy(&name))?;
+            for child in extension.string_coerced_child_names(&node) {
+                wrap_node(&node, &Key::from_bytes(child.as_bytes()))?;
+            }
+        }
         if self.in_a_module && class.implements(NodeInterface::CoercesChildrenToString) {
             let params = callable_parameters::from_node(&node, env);
             for child in string_coerced_child_names(&node) {
@@ -320,9 +356,9 @@ impl NodeVisitor for SandboxNodeVisitor {
                         wrap_arguments(&node, params)?;
                         continue;
                     }
-                    // a filter's input is its first PHP parameter
+                    // a filter's or a test's input is its first PHP parameter
                     if child == Key::from_bytes(b"node")
-                        && class.is_a(C::FilterExpression)
+                        && (class.is_a(C::FilterExpression) || class.is_a(C::TestExpression))
                         && params.first().is_some_and(|p| p.coercion_safe)
                     {
                         continue;

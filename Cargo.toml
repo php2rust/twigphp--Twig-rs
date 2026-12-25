@@ -46,6 +46,7 @@ members = [
     ".",
     "tests/integration",
     "extra/cache-extra",
+    "extra/clock-extra",
     "extra/cssinliner-extra",
     "extra/html-extra",
     "extra/inky-extra",
@@ -61,6 +62,7 @@ default-members = [
     ".",
     "tests/integration",
     "extra/cache-extra",
+    "extra/clock-extra",
     "extra/cssinliner-extra",
     "extra/html-extra",
     "extra/inky-extra",
@@ -97,6 +99,10 @@ php-ext-intl = { package = "php2rust-ext-intl", path = "ext/intl" }
 # symfony/deprecation-contracts (`trigger_deprecation()`). One git source
 # for every port, so that one deprecation handler sees all of them.
 symfony-deprecation-contracts = { package = "php2rust-symfony-deprecation-contracts", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+# league/commonmark (`CommonMarkConverter`), for markdown-extra.
+commonmark = { package = "php2rust-league-commonmark", git = "https://github.com/php2rust/league--commonmark-rs", branch = "main" }
+# symfony/clock (the PSR-20 `ClockInterface`), for clock-extra.
+symfony-clock = { package = "php2rs-rustfony-clock", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # symfony/mime (`MimeTypes`), for html-extra's `data_uri` filter.
 symfony-mime = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # symfony/string (`UnicodeString`, the inflectors), for string-extra.

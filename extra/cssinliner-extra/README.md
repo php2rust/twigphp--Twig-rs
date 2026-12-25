@@ -1,7 +1,7 @@
 # php2rust-twig-cssinliner-extra
 
 A port of `twig/cssinliner-extra` (`extra/cssinliner-extra` of the
-twig/twig v3.30.0 monorepo, `8c737079`) for the [php2rust-twig](../..)
+twig/twig v3.32.1 monorepo, `8e37d923`) for the [php2rust-twig](../..)
 compiler and runtime (library name `twig_cssinliner_extra`).
 twig/cssinliner-extra is copyright (c) Fabien Potencier, MIT
 ([LICENSE](LICENSE)). Unofficial, not affiliated with or endorsed by Twig.

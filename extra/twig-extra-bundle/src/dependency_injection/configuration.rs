@@ -41,9 +41,7 @@ impl Configuration {
     /// `addCommonMarkConfiguration($rootNode)`: the full configuration
     /// from <https://commonmark.thephpleague.com/2.7/configuration>.
     fn add_common_mark_configuration(tree_builder: &TreeBuilder) -> Result<(), Error> {
-        let markers = Value::Array(PhpArray::list([Value::Array(PhpArray::list(
-            ["-", "*", "+"].map(Value::from),
-        ))]));
+        let markers = Value::Array(PhpArray::list(["-", "*", "+"].map(Value::from)));
         tree_builder
             .get_root_node()
             .children()

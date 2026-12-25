@@ -689,6 +689,7 @@
    "OrTest/0": "{{ (1 or 2) ? 'true' : 'false' }}",
    "OrTest/short_circuit": "{{ (1 or calls()) ? 'true' : 'false' }}{{ calls() }}",
    "NullCoalesceTest/0": "{{ foo ?? 2 }}|{% set foo = null %}{{ foo ?? 2 }}|{% set foo = 1 %}{{ foo ?? 2 }}",
+   "NullCoalesceReleaseTest": "{% set item = releasing_item() %}{% do item.value ?? false %}{{ is_released() ? 'released' : 'kept' }}",
    "NullCoalesceTest/no_side_effect": "{{ calls() ?? 2 }}{{ calls() }}",
    "ObjectDestructuringSetTest/0": "{% set user = {name: 'N', email: 'E'} %}{% do {name: name, email: address} = user %}{{ name }} {{ address }}",
    "SequenceDestructuringSetTest/0": "{% set values = [1, 2] %}{% do [first, , third] = values %}{{ first }}|{{ second is defined ? 'defined' : 'undefined' }}|{{ third is null ? 'null' : third }}",
@@ -2004,6 +2005,85 @@
   "name": "date_of_a_database",
   "templates": {
    "t": "{{ d is defined ? d|date('Y-m-d H:i:s e') ~ '|' ~ d|date('H:i', 'Asia/Tokyo') ~ '|' ~ d|date_modify('+1 day')|date('Y-m-d') : 'none' }}"
+  }
+ },
+ {
+  "name": "macro_conditional_import_block",
+  "autoescape": "html",
+  "templates": {
+   "index": "{% if import %}{% import \"macros\" as helpers %}{% endif %}{% block field %}{{ helpers.label() }}{% endblock %}",
+   "macros": "{% macro label() %}label{% endmacro %}"
+  }
+ },
+ {
+  "name": "macro_conditional_from_body",
+  "autoescape": "html",
+  "templates": {
+   "index": "{% if import %}{% from \"macros\" import label %}{% endif %}{{ label() }}",
+   "macros": "{% macro label() %}label{% endmacro %}"
+  }
+ },
+ {
+  "name": "macro_from_body_row",
+  "autoescape": "html",
+  "templates": {
+   "index": "{% from \"macros\" import label %}{% macro row() %}{{ label() }}{% endmacro %}{{ _self.row() }}",
+   "macros": "{% macro label() %}label{% endmacro %}"
+  }
+ },
+ {
+  "name": "macro_nested_render",
+  "autoescape": "html",
+  "templates": {
+   "index": "{% import \"macros\" as helpers %}{% macro row(depth) %}{{ helpers.label() }}{{ depth }}{% endmacro %}{% block before %}{% if depth %}{{ include(\"index\", {depth: depth - 1}) }}{% endif %}{% endblock %}{% block after %}{{ _self.row(depth) }}{% endblock %}",
+   "macros": "{% macro label() %}label{% endmacro %}"
+  }
+ },
+ {
+  "name": "environment_integer_globals",
+  "autoescape": "html",
+  "templates": {
+   "globals": "{{ _context[0] }} {{ _context[\"042\"] }}",
+   "extension_globals": "{{ _context[0] }}"
+  }
+ },
+ {
+  "name": "environment_strict_variable",
+  "autoescape": "html",
+  "strict_variables": true,
+  "templates": {
+   "failing_loader.twig": "{{ foo }}"
+  }
+ },
+ {
+  "name": "escaper_fetch_7",
+  "autoescape": false,
+  "templates": {
+   "index": "{% autoescape \"html\" %}{% embed \"embedded\" %}{% block content %}{{ foo }}{% endblock %}{% endembed %}{% endautoescape %}",
+   "embedded": "{% block content %}{% endblock %}"
+  }
+ },
+ {
+  "name": "escaper_coalescing_html",
+  "autoescape": "html",
+  "strict_variables": true,
+  "templates": {
+   "index": "{{ item.name ?? fallback }}"
+  }
+ },
+ {
+  "name": "escaper_coalescing_custom",
+  "autoescape": "custom",
+  "strict_variables": true,
+  "templates": {
+   "index": "{{ item.name ?? fallback }}"
+  }
+ },
+ {
+  "name": "deprecated_message",
+  "autoescape": "html",
+  "templates": {
+   "100%.twig": "{% deprecated 0 %}\n{% deprecated 4 %}\n{% deprecated 'The %s template' ~ name package='foo/bar' version='1.1' %}"
   }
  }
 ]

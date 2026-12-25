@@ -1,7 +1,7 @@
 # php2rust-twig-html-extra
 
-A port of `twig/html-extra` v3.29.0 (`71476119`, as installed by
-symfony/demo) for the [php2rust-twig](../..) compiler and
+A port of `twig/html-extra` v3.32.0 (`1831727b`)
+for the [php2rust-twig](../..) compiler and
 runtime (library name `twig_html_extra`). twig/html-extra is copyright
 (c) Fabien Potencier, MIT ([LICENSE](LICENSE)). Unofficial, not
 affiliated with or endorsed by Twig or Symfony.
@@ -22,7 +22,7 @@ the package's own code or php2rust-twig's escaper.
 | `HtmlExtension`: the `data_uri`, `html_attr_merge` and `html_attr_type` filters, the `html_classes`, `html_cva` and `html_attr` functions; only `html_attr` is HTML-safe, so its output is escaped again in other contexts (`js`) | `HtmlExtension.php` | IntegrationTest (8 fixture cases); 113 edge-case templates recorded from PHP (argument types, errors, escaping, autoescape contexts) |
 | `dataUri()`: parameters, `rawurlencode()`/base64, the MIME type guessed from the data (`new MimeTypes()` unless the extension is given one) | `HtmlExtension.php` | `data_uri.test`; edge-case templates (empty, one byte, PHP, JSON, HTML, GIF, PDF data) |
 | `htmlClasses()`: strings, `Twig\Markup`, arrays of conditions, the `RuntimeError`s | `HtmlExtension.php` | `html_classes*.test`; edge-case templates |
-| `Cva` and `htmlCva()`: base, variants, compound and default variants, additional classes, coercive parameter types; `apply()` callable from templates | `Cva.php`, `HtmlExtension.php` | CvaTest (4 tests, 25 + 5 provider cases); `html_cva*.test` |
+| `Cva` and `htmlCva()`: base, variants, compound and default variants, additional classes, coercive parameter types; `apply()` callable from templates | `Cva.php`, `HtmlExtension.php` | CvaTest (9 tests); `html_cva*.test` |
 | `htmlAttrMerge()`: merge rules (`MergeableInterface`, iterables, scalars and objects), the empty-string rule, the `RuntimeError`s | `HtmlExtension.php` | HtmlAttrMergeTest (2 tests, 17 cases) |
 | `htmlAttr()` and `htmlAttrValue()`: `aria-*` and `data-*` rules, JSON for `data-*`, token lists and inline styles, backed enums, `AttributeValueInterface`, names escaped with `html_attr_relaxed` and values with `html` | `HtmlExtension.php` | HtmlAttrTest (5 tests, 38 + 20 cases) |
 | `SeparatedTokenList`, `InlineStyle`, `AttributeValueInterface`, `MergeableInterface` | `HtmlAttr/*.php` | HtmlAttrTest, HtmlAttrMergeTest, edge-case templates |

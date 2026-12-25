@@ -1,10 +1,10 @@
 # php2rust-twig-string-extra
 
 A port of `twig/string-extra` (`extra/string-extra` of the twig/twig
-v3.30.0 monorepo, `8c737079`) for the [php2rust-twig](../..)
+v3.32.1 monorepo, `8e37d923`) for the [php2rust-twig](../..)
 compiler and runtime (library name `twig_string_extra`). twig/string-extra
 is copyright (c) Fabien Potencier, MIT ([LICENSE](LICENSE)); the method
-tables follow symfony/string v8.1.10, copyright (c) Fabien Potencier, MIT
+tables follow symfony/string v8.1.15, copyright (c) Fabien Potencier, MIT
 ([LICENSE-symfony-string](LICENSE-symfony-string)). Unofficial, not
 affiliated with or endorsed by Twig or Symfony.
 

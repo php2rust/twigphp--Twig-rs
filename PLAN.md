@@ -1,6 +1,8 @@
 # Twig port plan
 
-Plan for the pinned Twig 3.30.0 port after the audit of 2-3 December 2026.
+Plan for the Twig port after the audit of 2-3 December 2026, which read
+Twig 3.30.0. The port moved to 3.32.1 on 26 December 2026, with the
+upstream tests of every changelog entry; the figures below are the audit's.
 `AUDIT.md` holds the evidence; this file decides the order of the work.
 Neither file claims behavioral parity. A finding is closed only by a test
 that fails before the fix and passes after it, with PHP (the oracle or the
@@ -164,7 +166,8 @@ output stay unsafe in JavaScript context, HTML attribute escaping and
 merge rules, bounded Intl formatter caches).
 
 Progress: `php2rust-twig-markdown-extra` ports markdown-extra (5 tests, 1 n/a)
-with `CommonMark` from pulldown-cmark, and league/html-to-markdown 5.1.1
+with `CommonMark` from pulldown-cmark (since 26 December 2026 from
+league--commonmark-rs), and league/html-to-markdown 5.1.1
 for `html_to_markdown` (all 91 filter vectors), ported here first and
 moved with its history to php2rust/thephpleague--html-to-markdown-rs
 (HtmlConverterTest 33 of 34 with all 199 recorded calls equal, CoerceTest

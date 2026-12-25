@@ -231,7 +231,7 @@ const CONSTRUCTORS: [(&str, Constructor); 6] = [
         let markdown =
             Service::of::<LeagueMarkdown>(&argument(arguments, 0)).expect("twig.markdown.default");
         Ok(RuntimeObject::value(MARKDOWN_RUNTIME, move || {
-            let runtime: Runtime = Rc::new(MarkdownRuntime::new(Box::new(markdown)));
+            let runtime: Runtime = Rc::new(MarkdownRuntime::new(Box::new(markdown.clone())));
             Ok(runtime)
         }))
     }),

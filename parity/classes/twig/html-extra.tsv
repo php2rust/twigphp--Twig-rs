@@ -1,8 +1,8 @@
-# twig/html-extra at 7147611979df81edb78baf7d003860b72e335c3f: upstream file	classes	code lines	status	rust files
-Cva.php	Cva	50	ported	extra/html-extra/src/cva.rs
+# twig/html-extra at 1831727b582e0e12f4bf57dd81a80735c8d887df: upstream file	classes	code lines	status	rust files
+Cva.php	Cva	85	ported	extra/html-extra/src/cva.rs
 HtmlAttr/AttributeValueInterface.php	AttributeValueInterface	5	ported	extra/html-extra/src/html_attr.rs
 HtmlAttr/InlineStyle.php	InlineStyle	45	ported	extra/html-extra/src/html_attr.rs
 HtmlAttr/MergeableInterface.php	MergeableInterface	6	ported	extra/html-extra/src/html_attr.rs
 HtmlAttr/SeparatedTokenList.php	SeparatedTokenList	41	ported	extra/html-extra/src/html_attr.rs
-HtmlExtension.php	HtmlExtension	193	ported	extra/html-extra/src/callables.rs extra/html-extra/src/extension.rs extra/html-extra/src/runtime.rs
+HtmlExtension.php	HtmlExtension	196	ported	extra/html-extra/src/callables.rs extra/html-extra/src/extension.rs extra/html-extra/src/runtime.rs
 Resources/functions.php	-	6	ported	extra/html-extra/src/functions.rs

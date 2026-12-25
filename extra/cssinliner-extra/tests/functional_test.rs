@@ -1,4 +1,4 @@
-//! Tests/FunctionalTest.php at twig/cssinliner-extra 8c737079b726af72ff8ef3c595be9f6a810ea1ef.
+//! Tests/FunctionalTest.php at twig/cssinliner-extra 8e37d923b298a6a82023b741ec49db46bf443689.
 //! Names and assertions are PHPUnit's; the templates are the first two of
 //! the recording's edge-case templates, compiled by build.rs.
 //!

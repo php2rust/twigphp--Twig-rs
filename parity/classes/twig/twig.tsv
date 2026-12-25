@@ -1,21 +1,21 @@
-# twig/twig at 8c737079b726af72ff8ef3c595be9f6a810ea1ef: upstream file	classes	code lines	status	rust files
-src/AbstractTwigCallable.php	AbstractTwigCallable	134	ported	src/callable.rs
+# twig/twig at 8e37d923b298a6a82023b741ec49db46bf443689: upstream file	classes	code lines	status	rust files
+src/AbstractTwigCallable.php	AbstractTwigCallable	138	ported	src/callable.rs
 src/Attribute/AsTwigFilter.php	AsTwigFilter	21	ported	src/extension/attribute.rs
 src/Attribute/AsTwigFunction.php	AsTwigFunction	19	ported	src/extension/attribute.rs
 src/Attribute/AsTwigTest.php	AsTwigTest	17	ported	src/extension/attribute.rs
 src/Attribute/FirstClassTwigCallableReady.php	FirstClassTwigCallableReady	5	n/a: marker for PHP code generation of third-party nodes and callables	
 src/Attribute/YieldReady.php	YieldReady	5	n/a: marker for PHP code generation of third-party nodes and callables	
-src/BlockChain.php	BlockChain	135	ported	src/block_chain.rs
+src/BlockChain.php	BlockChain	145	ported	src/block_chain.rs
 src/Cache/CacheInterface.php	CacheInterface	8	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
 src/Cache/ChainCache.php	ChainCache	51	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
-src/Cache/FilesystemCache.php	FilesystemCache	64	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
+src/Cache/FilesystemCache.php	FilesystemCache	69	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
 src/Cache/NullCache.php	NullCache	21	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
 src/Cache/ReadOnlyFilesystemCache.php	ReadOnlyFilesystemCache	7	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
 src/Cache/RemovableCacheInterface.php	RemovableCacheInterface	5	n/a: cache of compiled PHP templates; the port compiles templates to Rust at build time	
-src/Compiler.php	Compiler	160	ported	src/compiler.rs
+src/Compiler.php	Compiler	158	ported	src/compiler.rs
 src/DeprecatedCallableInfo.php	DeprecatedCallableInfo	44	ported	src/callable.rs
-src/Environment.php	Environment	489	ported	src/environment.rs src/loader/compiled_loader.rs src/object/environment.rs src/runtime/string_loader.rs
-src/Error/Error.php	Error	131	ported	src/error.rs
+src/Environment.php	Environment	520	ported	src/environment.rs src/loader/compiled_loader.rs src/object/environment.rs src/runtime/string_loader.rs
+src/Error/Error.php	Error	129	ported	src/error.rs
 src/Error/LoaderError.php	LoaderError	4	ported	src/error.rs
 src/Error/RuntimeError.php	RuntimeError	4	ported	src/error.rs
 src/Error/SyntaxError.php	SyntaxError	19	ported	src/error.rs
@@ -25,7 +25,7 @@ src/ExpressionParser/ExpressionParserDescriptionInterface.php	ExpressionParserDe
 src/ExpressionParser/ExpressionParserInterface.php	ExpressionParserInterface	9	ported	src/expression_parser/mod.rs
 src/ExpressionParser/ExpressionParserType.php	ExpressionParserType	16	ported	src/expression_parser/mod.rs
 src/ExpressionParser/ExpressionParsers.php	ExpressionParsers	83	ported	src/expression_parser/mod.rs
-src/ExpressionParser/Infix/ArgumentsTrait.php	ArgumentsTrait	63	ported	src/expression_parser/infix.rs
+src/ExpressionParser/Infix/ArgumentsTrait.php	ArgumentsTrait	66	ported	src/expression_parser/infix.rs
 src/ExpressionParser/Infix/ArrowExpressionParser.php	ArrowExpressionParser	32	ported	src/expression_parser/infix.rs
 src/ExpressionParser/Infix/AssignmentExpressionParser.php	AssignmentExpressionParser	54	ported	src/expression_parser/infix.rs
 src/ExpressionParser/Infix/BinaryOperatorExpressionParser.php	BinaryOperatorExpressionParser	52	ported	src/expression_parser/infix.rs
@@ -40,14 +40,15 @@ src/ExpressionParser/InfixAssociativity.php	InfixAssociativity	6	ported	src/expr
 src/ExpressionParser/InfixExpressionParserInterface.php	InfixExpressionParserInterface	10	ported	src/expression_parser/mod.rs
 src/ExpressionParser/PrecedenceChange.php	PrecedenceChange	22	ported	src/expression_parser/mod.rs
 src/ExpressionParser/Prefix/GroupingExpressionParser.php	GroupingExpressionParser	60	ported	src/expression_parser/prefix.rs
-src/ExpressionParser/Prefix/LiteralExpressionParser.php	LiteralExpressionParser	165	ported	src/expression_parser/prefix.rs
+src/ExpressionParser/Prefix/LiteralExpressionParser.php	LiteralExpressionParser	168	ported	src/expression_parser/prefix.rs
+src/ExpressionParser/Prefix/SpreadExpressionParser.php	SpreadExpressionParser	27	ported	src/expression_parser/prefix.rs
 src/ExpressionParser/Prefix/UnaryOperatorExpressionParser.php	UnaryOperatorExpressionParser	46	ported	src/expression_parser/prefix.rs
 src/ExpressionParser/PrefixExpressionParserInterface.php	PrefixExpressionParserInterface	9	ported	src/expression_parser/mod.rs
 src/Extension/AbstractExtension.php	AbstractExtension	44	ported	src/extension/mod.rs
-src/Extension/AttributeExtension.php	AttributeExtension	122	ported	src/extension/attribute.rs
-src/Extension/CoreExtension.php	CoreExtension	1352	ported	src/extension/core.rs src/runtime/core.rs
+src/Extension/AttributeExtension.php	AttributeExtension	148	ported	src/extension/attribute.rs
+src/Extension/CoreExtension.php	CoreExtension	1403	ported	src/extension/core.rs src/runtime/core.rs
 src/Extension/DebugExtension.php	DebugExtension	38	ported	src/extension/debug.rs src/runtime/debug.rs
-src/Extension/EscaperExtension.php	EscaperExtension	118	ported	src/extension/escaper.rs
+src/Extension/EscaperExtension.php	EscaperExtension	127	ported	src/extension/escaper.rs
 src/Extension/ExtensionInterface.php	ExtensionInterface	20	ported	src/extension/mod.rs
 src/Extension/GlobalsInterface.php	GlobalsInterface	5	ported	src/extension/mod.rs
 src/Extension/LastModifiedExtensionInterface.php	LastModifiedExtensionInterface	5	n/a: used only for template cache freshness; no runtime cache	
@@ -59,15 +60,15 @@ src/Extension/SandboxExtension.php	SandboxExtension	84	ported	src/extension/sand
 src/Extension/StagingExtension.php	StagingExtension	66	ported	src/extension/staging.rs
 src/Extension/StringLoaderExtension.php	StringLoaderExtension	17	ported	src/extension/string_loader.rs src/runtime/string_loader.rs
 src/Extension/YieldNotReadyExtension.php	YieldNotReadyExtension	13	n/a: only registers YieldNotReadyNodeVisitor (n/a)	
-src/ExtensionSet.php	ExtensionSet	400	ported	src/extension/mod.rs
+src/ExtensionSet.php	ExtensionSet	520	ported	src/extension/mod.rs
 src/FileExtensionEscapingStrategy.php	FileExtensionEscapingStrategy	25	ported	src/file_extension_escaping_strategy.rs
-src/Lexer.php	Lexer	528	ported	src/lexer.rs
+src/Lexer.php	Lexer	529	ported	src/lexer.rs
 src/Loader/ArrayLoader.php	ArrayLoader	39	ported	src/loader/array_loader.rs src/loader/mod.rs
 src/Loader/ChainLoader.php	ChainLoader	84	ported	src/loader/chain_loader.rs
-src/Loader/FilesystemLoader.php	FilesystemLoader	185	ported	src/loader/filesystem_loader.rs
+src/Loader/FilesystemLoader.php	FilesystemLoader	219	ported	src/loader/filesystem_loader.rs
 src/Loader/LoaderInterface.php	LoaderInterface	10	ported	src/loader/mod.rs
 src/MacroNamespace.php	MacroNamespace	90	ported	src/macro_namespace.rs
-src/Markup.php	Markup	29	ported	src/markup.rs
+src/Markup.php	Markup	48	ported	src/markup.rs
 src/Node/AutoEscapeNode.php	AutoEscapeNode	15	ported	src/node/statement.rs
 src/Node/BlockNode.php	BlockNode	29	ported	src/compiler.rs src/node/statement.rs
 src/Node/BlockReferenceNode.php	BlockReferenceNode	18	ported	src/node/statement.rs
@@ -78,7 +79,7 @@ src/Node/CheckSecurityNode.php	CheckSecurityNode	107	ported	src/runtime/sandbox.
 src/Node/CheckToStringNode.php	CheckToStringNode	24	ported	src/node/statement.rs src/runtime/sandbox.rs
 src/Node/CoercesChildrenToStringInterface.php	CoercesChildrenToStringInterface	6	ported	src/node_visitor/sandbox.rs
 src/Node/ConfigNode.php	ConfigNode	10	ported	src/node/statement.rs
-src/Node/DeprecatedNode.php	DeprecatedNode	60	ported	src/node/statement.rs
+src/Node/DeprecatedNode.php	DeprecatedNode	48	ported	src/node/statement.rs
 src/Node/DoNode.php	DoNode	21	ported	src/node/statement.rs
 src/Node/EmbedNode.php	EmbedNode	33	ported	src/compiler.rs src/node/statement.rs
 src/Node/EmptyNode.php	EmptyNode	14	ported	src/node/mod.rs
@@ -112,7 +113,7 @@ src/Node/Expression/Binary/MulBinary.php	MulBinary	10	ported	src/compiler.rs
 src/Node/Expression/Binary/NotEqualBinary.php	NotEqualBinary	29	ported	src/compiler.rs
 src/Node/Expression/Binary/NotInBinary.php	NotInBinary	25	ported	src/compiler.rs
 src/Node/Expression/Binary/NotSameAsBinary.php	NotSameAsBinary	10	ported	src/compiler.rs
-src/Node/Expression/Binary/NullCoalesceBinary.php	NullCoalesceBinary	48	ported	src/node/expression.rs
+src/Node/Expression/Binary/NullCoalesceBinary.php	NullCoalesceBinary	58	ported	src/node/expression.rs
 src/Node/Expression/Binary/ObjectDestructuringSetBinary.php	ObjectDestructuringSetBinary	58	ported	src/node/expression.rs
 src/Node/Expression/Binary/OrBinary.php	OrBinary	16	ported	src/compiler.rs
 src/Node/Expression/Binary/PowerBinary.php	PowerBinary	10	ported	src/compiler.rs
@@ -126,6 +127,7 @@ src/Node/Expression/Binary/SubBinary.php	SubBinary	10	ported	src/compiler.rs
 src/Node/Expression/Binary/XorBinary.php	XorBinary	16	ported	src/compiler.rs
 src/Node/Expression/BlockReferenceExpression.php	BlockReferenceExpression	67	ported	src/node/expression.rs
 src/Node/Expression/CallExpression.php	CallExpression	293	ported	src/compiler.rs
+src/Node/Expression/CoalescedValueExpression.php	CoalescedValueExpression	29	ported	src/compiler.rs
 src/Node/Expression/ConditionalExpression.php	ConditionalExpression	35	ported	src/compiler.rs
 src/Node/Expression/ConstantExpression.php	ConstantExpression	14	ported	src/node/expression.rs
 src/Node/Expression/EmptyExpression.php	EmptyExpression	12	ported	src/node/expression.rs
@@ -156,15 +158,18 @@ src/Node/Expression/SupportDefinedTestInterface.php	SupportDefinedTestInterface	
 src/Node/Expression/SupportDefinedTestTrait.php	SupportDefinedTestTrait	13	ported	src/node/expression.rs
 src/Node/Expression/TempNameExpression.php	TempNameExpression	30	ported	src/node/expression.rs
 src/Node/Expression/Ternary/ConditionalTernary.php	ConditionalTernary	28	ported	src/node/expression.rs
-src/Node/Expression/Test/ConstantTest.php	ConstantTest	25	ported	src/compiler.rs
+src/Node/Expression/Test/ConstantTest.php	ConstantTest	29	ported	src/compiler.rs
 src/Node/Expression/Test/DefinedTest.php	DefinedTest	35	ported	src/node/expression.rs
 src/Node/Expression/Test/DivisiblebyTest.php	DivisiblebyTest	20	ported	src/compiler.rs
 src/Node/Expression/Test/EvenTest.php	EvenTest	19	ported	src/compiler.rs
+src/Node/Expression/Test/NonStringCoercingInputTest.php	NonStringCoercingInputTest	9	ported	src/compiler.rs
 src/Node/Expression/Test/NullTest.php	NullTest	18	ported	src/compiler.rs
 src/Node/Expression/Test/OddTest.php	OddTest	19	ported	src/compiler.rs
+src/Node/Expression/Test/SameAsFalseTest.php	SameAsFalseTest	18	ported	src/compiler.rs
+src/Node/Expression/Test/SameAsTrueTest.php	SameAsTrueTest	18	ported	src/compiler.rs
 src/Node/Expression/Test/SameasTest.php	SameasTest	20	ported	src/compiler.rs
 src/Node/Expression/Test/TrueTest.php	TrueTest	28	ported	src/node/expression.rs
-src/Node/Expression/TestExpression.php	TestExpression	61	ported	src/node/expression.rs
+src/Node/Expression/TestExpression.php	TestExpression	58	ported	src/node/expression.rs
 src/Node/Expression/Unary/AbstractUnary.php	AbstractUnary	28	ported	src/node/expression.rs
 src/Node/Expression/Unary/NegUnary.php	NegUnary	9	ported	src/compiler.rs
 src/Node/Expression/Unary/NotUnary.php	NotUnary	16	ported	src/compiler.rs
@@ -190,31 +195,31 @@ src/Node/IncludeNode.php	IncludeNode	84	ported	src/compiler.rs src/node/statemen
 src/Node/MacroDeclarationNode.php	MacroDeclarationNode	11	ported	src/node/statement.rs
 src/Node/MacroNode.php	MacroNode	114	ported	src/compiler.rs src/node/statement.rs
 src/Node/MacrosNode.php	MacrosNode	50	ported	src/node/statement.rs
-src/Node/ModuleNode.php	ModuleNode	422	ported	src/compiler.rs src/node/statement.rs
+src/Node/ModuleNode.php	ModuleNode	473	ported	src/compiler.rs src/node/statement.rs
 src/Node/NameDeprecation.php	NameDeprecation	25	ported	src/node/mod.rs
-src/Node/Node.php	Node	213	ported	src/node/mod.rs
+src/Node/Node.php	Node	217	ported	src/node/mod.rs
 src/Node/NodeCaptureInterface.php	NodeCaptureInterface	4	ported	src/node/class.rs
 src/Node/NodeDocumentation.php	NodeDocumentation	34	ported	src/node/mod.rs
 src/Node/NodeOutputInterface.php	NodeOutputInterface	4	ported	src/node/class.rs
 src/Node/Nodes.php	Nodes	10	ported	src/node/mod.rs
 src/Node/PrintNode.php	PrintNode	42	ported	src/compiler.rs src/node/statement.rs
-src/Node/SandboxNode.php	SandboxNode	35	ported	src/node/statement.rs
+src/Node/SandboxNode.php	SandboxNode	27	ported	src/node/statement.rs
 src/Node/SetNode.php	SetNode	83	ported	src/compiler.rs src/node/statement.rs
-src/Node/TextNode.php	TextNode	33	ported	src/compiler.rs src/node/statement.rs
+src/Node/TextNode.php	TextNode	36	ported	src/compiler.rs src/node/statement.rs
 src/Node/TypeNode.php	TypeNode	10	ported	src/node/statement.rs
 src/Node/TypesNode.php	TypesNode	18	ported	src/node/statement.rs
-src/Node/WithNode.php	WithNode	46	ported	src/compiler.rs src/node/statement.rs
+src/Node/WithNode.php	WithNode	49	ported	src/compiler.rs src/node/statement.rs
 src/NodeTraverser.php	NodeTraverser	43	ported	src/node_visitor/mod.rs
 src/NodeVisitor/AbstractNodeVisitor.php	AbstractNodeVisitor	16	n/a: deprecated since Twig 3.9 for NodeVisitorInterface; a Rust visitor implements the NodeVisitor trait	
 src/NodeVisitor/CorrectnessNodeVisitor.php	CorrectnessNodeVisitor	177	ported	src/node_visitor/correctness.rs
-src/NodeVisitor/EscaperNodeVisitor.php	EscaperNodeVisitor	152	ported	src/node_visitor/escaper.rs
+src/NodeVisitor/EscaperNodeVisitor.php	EscaperNodeVisitor	150	ported	src/node_visitor/escaper.rs
 src/NodeVisitor/NodeVisitorInterface.php	NodeVisitorInterface	9	ported	src/node_visitor/mod.rs
-src/NodeVisitor/OptimizerNodeVisitor.php	OptimizerNodeVisitor	136	ported	src/node_visitor/optimizer.rs
-src/NodeVisitor/SafeAnalysisNodeVisitor.php	SafeAnalysisNodeVisitor	120	ported	src/node_visitor/safe_analysis.rs
-src/NodeVisitor/SandboxNodeVisitor.php	SandboxNodeVisitor	208	ported	src/node_visitor/sandbox.rs
+src/NodeVisitor/OptimizerNodeVisitor.php	OptimizerNodeVisitor	173	ported	src/node_visitor/optimizer.rs
+src/NodeVisitor/SafeAnalysisNodeVisitor.php	SafeAnalysisNodeVisitor	108	ported	src/node_visitor/safe_analysis.rs
+src/NodeVisitor/SandboxNodeVisitor.php	SandboxNodeVisitor	233	ported	src/node_visitor/sandbox.rs
 src/NodeVisitor/YieldNotReadyNodeVisitor.php	YieldNotReadyNodeVisitor	35	n/a: reports node classes without #[YieldReady]; every node class of the port is ready and there are no user node classes	
 src/OperatorPrecedenceChange.php	OperatorPrecedenceChange	13	n/a: deprecated class (Twig 3.21)	
-src/Parser.php	Parser	490	ported	src/parser.rs
+src/Parser.php	Parser	549	ported	src/parser.rs
 src/Profiler/Dumper/BaseDumper.php	BaseDumper	42	ported	src/profiler/dumper.rs
 src/Profiler/Dumper/BlackfireDumper.php	BlackfireDumper	51	ported	src/profiler/dumper.rs
 src/Profiler/Dumper/HtmlDumper.php	HtmlDumper	35	ported	src/profiler/dumper.rs
@@ -227,14 +232,14 @@ src/Resources/core.php	-	241	n/a: deprecated (Twig 3.9) global function aliases
 src/Resources/debug.php	-	7	n/a: deprecated (Twig 3.9) global function aliases	
 src/Resources/escaper.php	-	19	n/a: deprecated (Twig 3.9) global function aliases	
 src/Resources/string_loader.php	-	8	n/a: deprecated (Twig 3.9) global function aliases	
-src/Runtime/EscaperRuntime.php	EscaperRuntime	205	ported	src/runtime/escaper.rs
+src/Runtime/EscaperRuntime.php	EscaperRuntime	222	ported	src/runtime/escaper.rs
 src/Runtime/SandboxBridgeRuntime.php	SandboxBridgeRuntime	14	ported	src/extension/sandbox_bridge.rs src/runtime/sandbox_bridge.rs
 src/RuntimeLoader/ContainerRuntimeLoader.php	ContainerRuntimeLoader	13	ported	src/runtime_loader.rs
 src/RuntimeLoader/FactoryRuntimeLoader.php	FactoryRuntimeLoader	16	ported	src/runtime_loader.rs
 src/RuntimeLoader/RuntimeLoaderInterface.php	RuntimeLoaderInterface	5	ported	src/runtime_loader.rs
 src/Sandbox/Sandbox.php	Sandbox	48	ported	src/sandbox/sandbox.rs
 src/Sandbox/SandboxInterface.php	SandboxInterface	12	ported	src/sandbox/sandbox.rs
-src/Sandbox/SecurityChecker.php	SecurityChecker	150	ported	src/sandbox/security_checker.rs
+src/Sandbox/SecurityChecker.php	SecurityChecker	204	ported	src/sandbox/security_checker.rs
 src/Sandbox/SecurityError.php	SecurityError	5	ported	src/error.rs
 src/Sandbox/SecurityNotAllowedFilterError.php	SecurityNotAllowedFilterError	14	ported	src/error.rs
 src/Sandbox/SecurityNotAllowedFunctionError.php	SecurityNotAllowedFunctionError	14	ported	src/error.rs
@@ -245,24 +250,24 @@ src/Sandbox/SecurityNotAllowedTestError.php	SecurityNotAllowedTestError	14	porte
 src/Sandbox/SecurityPolicy.php	SecurityPolicy	133	ported	src/sandbox/security_policy.rs
 src/Sandbox/SecurityPolicyInterface.php	SecurityPolicyInterface	7	ported	src/sandbox/mod.rs
 src/Sandbox/SourcePolicyInterface.php	SourcePolicyInterface	6	ported	src/sandbox/mod.rs
-src/Source.php	Source	31	ported	src/source.rs
-src/Template.php	Template	332	ported	src/template.rs
+src/Source.php	Source	48	ported	src/source.rs
+src/Template.php	Template	353	ported	src/template.rs
 src/TemplateWrapper.php	TemplateWrapper	70	ported	src/template.rs
 src/Test/IntegrationTestCase.php	IntegrationTestCase	255	ported	tests/integration/tests/integration.rs
 src/Test/NodeTestCase.php	NodeTestCase	75	n/a: PHPUnit base test case; tests/integration/tests/node_compile/ has the tests	
 src/Token.php	Token	195	ported	src/token.rs
 src/TokenParser/AbstractTokenParser.php	AbstractTokenParser	39	ported	src/token_parser/mod.rs
 src/TokenParser/ApplyTokenParser.php	ApplyTokenParser	40	ported	src/token_parser/apply.rs
-src/TokenParser/AutoEscapeTokenParser.php	AutoEscapeTokenParser	35	ported	src/token_parser/auto_escape.rs
+src/TokenParser/AutoEscapeTokenParser.php	AutoEscapeTokenParser	40	ported	src/token_parser/auto_escape.rs
 src/TokenParser/BlockTokenParser.php	BlockTokenParser	48	ported	src/token_parser/block.rs
 src/TokenParser/DeprecatedTokenParser.php	DeprecatedTokenParser	35	ported	src/token_parser/deprecated.rs
 src/TokenParser/DoTokenParser.php	DoTokenParser	17	ported	src/token_parser/do_tag.rs
-src/TokenParser/EmbedTokenParser.php	EmbedTokenParser	42	ported	src/token_parser/embed.rs
+src/TokenParser/EmbedTokenParser.php	EmbedTokenParser	31	ported	src/token_parser/embed.rs
 src/TokenParser/ExtendsTokenParser.php	ExtendsTokenParser	18	ported	src/token_parser/extends.rs
 src/TokenParser/FlushTokenParser.php	FlushTokenParser	16	ported	src/token_parser/flush.rs
 src/TokenParser/ForTokenParser.php	ForTokenParser	47	ported	src/token_parser/for_tag.rs
 src/TokenParser/FromTokenParser.php	FromTokenParser	40	ported	src/token_parser/from.rs
-src/TokenParser/GuardTokenParser.php	GuardTokenParser	55	ported	src/token_parser/guard.rs
+src/TokenParser/GuardTokenParser.php	GuardTokenParser	59	ported	src/token_parser/guard.rs
 src/TokenParser/IfTokenParser.php	IfTokenParser	54	ported	src/token_parser/if_tag.rs
 src/TokenParser/ImportTokenParser.php	ImportTokenParser	23	ported	src/token_parser/import.rs
 src/TokenParser/IncludeTokenParser.php	IncludeTokenParser	37	ported	src/token_parser/include.rs

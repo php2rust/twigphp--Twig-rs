@@ -20,7 +20,7 @@ fn testHtmlToMarkdown() {
     );
     assert_eq!(
         vec![
-            b"Since twig/intl-extra 3.9.0: Using the internal \"Twig\\Extra\\Markdown\\html_to_markdown\" function is deprecated."
+            b"Since twig/markdown-extra 3.9.0: Using the internal \"Twig\\Extra\\Markdown\\html_to_markdown\" function is deprecated."
                 .to_vec()
         ],
         deprecations.into_iter().map(|d| d.message).collect::<Vec<_>>()

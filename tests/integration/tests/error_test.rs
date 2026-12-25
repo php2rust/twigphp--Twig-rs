@@ -338,3 +338,29 @@ fn testErrorFromFilesystemLoader() {
         Some(include.as_slice())
     );
 }
+
+#[test]
+fn testTwigExceptionGuessWithFilesystemLoaderOutsideDebugMode() {
+    let loader = FilesystemLoader::new([format!("{TESTS}/Fixtures/errors")], None).unwrap();
+    let twig = filesystem::environment(
+        Rc::new(loader),
+        &["errors_without_debug"],
+        EnvironmentOptions {
+            strict_variables: true,
+            ..EnvironmentOptions::default()
+        },
+    );
+
+    let e = render_error(&twig, "index.html", with_foo());
+    assert_eq!(e.kind(), ErrorKind::Runtime);
+    assert_eq!(
+        message(&e),
+        r#"An exception has been thrown during the rendering of a template ("Runtime error...") in "index.html" at line 3."#
+    );
+    assert_eq!(e.line(), Some(3));
+    assert_eq!(e.file(), Some(errors_index_file().as_slice()));
+    assert_eq!(
+        e.source_context().map(|s| s.path().to_vec()),
+        Some(errors_index_file())
+    );
+}

@@ -1,0 +1,34 @@
+[package]
+name = "php2rust-twig-clock-extra"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Port of twig/clock-extra: the now() and today() functions, on a PSR-20 clock"
+# The tests build as one binary (tests/main.rs) instead of one per file:
+# one link and one set of build artifacts.
+autotests = false
+
+[[test]]
+name = "integration"
+path = "tests/main.rs"
+
+[lib]
+# Compiled templates name the functions `::twig_clock_extra::`.
+name = "twig_clock_extra"
+
+[dependencies]
+php-date = { workspace = true }
+php-value = { workspace = true }
+# The PSR-20 `ClockInterface` (`PsrClockInterface`) and its clocks.
+symfony-clock = { workspace = true }
+twig = { package = "php2rust-twig", path = "../.." }
+
+[build-dependencies]
+twig = { package = "php2rust-twig", path = "../.." }
+
+[dev-dependencies]
+rstest = "0.26.1"
+
+[lints]
+workspace = true
