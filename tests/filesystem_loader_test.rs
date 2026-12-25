@@ -412,7 +412,7 @@ impl FileSystem for EveryFile {
     }
 
     fn current_dir(&self) -> String {
-        String::new()
+        "/cwd".to_owned()
     }
 }
 
