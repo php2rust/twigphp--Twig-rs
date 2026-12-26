@@ -94,10 +94,11 @@ Crate: `php2rs-twigphp-string-extra`.
 | No. | Area | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|---|
 | 42 | `toByteString()` to an encoding mbstring and iconv do not know | `''`, with iconv's warning | throws a `LogicException` | symfony-string converts to UTF-8, Windows-1252 and windows-1250 only (its README); one recorded template differs | `integration_test.rs` (`KNOWN_DIFFERENCES`) |
-| 43 | `replaceMatches()` with a callable that is not a `\Closure` (a function name, `[object, method]`) | Calls it for each match | Throws a `LogicException`; an arrow function and every other `\Closure` work | There is no table of PHP functions | None |
-| 44 | `TypeError` and `ArgumentCountError` texts | name the PHP file and line of the call (`, called in <file> on line <n>`) | without them | compiled templates have no PHP call site; the tests compare the texts without it | `integration_test.rs` (texts without the call) |
-| 45 | Deprecations and warnings PHP prints (a float with a fraction for an `int` parameter, `Array to string conversion`) | printed | not printed | the engine's notices have no counterpart in php2rs-twigphp-twig | None |
-| 46 | The string objects as arrays | `(array)` and `get_object_vars()` see their protected properties | no properties | they are Rust objects; `==` and `<` between two of them compare their strings, as PHP's property comparison does | None |
+| 43 | A pattern with a named group (`(?<name>...)`) in `match()`, `replaceMatches()` and the other methods that take a pattern | The groups are in the result by name and by number | Throws a `LogicException` | symfony-string refuses named groups | `integration_test.rs` (`KNOWN_DIFFERENCES`) |
+| 44 | `replaceMatches()` with a callable that is not a `\Closure` (a function name, `[object, method]`) | Calls it for each match | Throws a `LogicException`; an arrow function and every other `\Closure` work | There is no table of PHP functions | None |
+| 45 | `TypeError` and `ArgumentCountError` texts | name the PHP file and line of the call (`, called in <file> on line <n>`) | without them | compiled templates have no PHP call site; the tests compare the texts without it | `integration_test.rs` (texts without the call) |
+| 46 | Deprecations and warnings PHP prints (a float with a fraction for an `int` parameter, `Array to string conversion`) | printed | not printed | the engine's notices have no counterpart in php2rs-twigphp-twig | None |
+| 47 | The string objects as arrays | `(array)` and `get_object_vars()` see their protected properties | no properties | they are Rust objects; `==` and `<` between two of them compare their strings, as PHP's property comparison does | None |
 
 ## twig/extra-bundle 3.32.0
 
@@ -105,8 +106,8 @@ Crate: `php2rs-twigphp-twig-extra-bundle`.
 
 | No. | Area | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|---|
-| 47 | `Resources/config/*.php` | PHP files that the loader includes; the container tracks the files | Rust functions registered under the same paths; the container tracks the absence of the files (`FileExistenceResource`) | This repository has no PHP source files | `recorded.rs` |
-| 48 | `class_exists()`: is an extra package or league/commonmark installed? | Asks the autoloader | Asks the class registry of the container: the application registers the extension classes that it uses, and `CommonMarkConverter` | Rust has no autoloader | `recorded.rs` |
+| 48 | `Resources/config/*.php` | PHP files that the loader includes; the container tracks the files | Rust functions registered under the same paths; the container tracks the absence of the files (`FileExistenceResource`) | This repository has no PHP source files | `recorded.rs` |
+| 49 | `class_exists()`: is an extra package or league/commonmark installed? | Asks the autoloader | Asks the class registry of the container: the application registers the extension classes that it uses, and `CommonMarkConverter` | Rust has no autoloader | `recorded.rs` |
 
 ## PHP extensions: iconv and intl
 
@@ -114,9 +115,9 @@ Crate: `php2rs-ext-iconv` and `php2rs-ext-intl`.
 
 | No. | Area | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|---|
-| 49 | Charsets of `iconv()` | Every charset of glibc, `//TRANSLIT` and `//IGNORE` | UTF-8, UTF-16, UTF-32, UCS-2, ASCII, Latin-1, Latin-9, Windows-1252 and ISO-2022-JP. The others are refused | Only these are compared with the answers of glibc | `ext/iconv/tests/iconv.rs` |
-| 50 | Locales of `IntlDateFormatter` | All 906 locales of ICU | 113 locales (such as `ff`, `haw`, `mt`, `yi`) and the locales under them are refused | ICU4X 2.3 does not have the same names, day periods or digits as ICU 78.3 for them | `ext/intl/tests/date.rs` |
-| 51 | Pattern fields `v`, `vvvv`, `VVVV` | Generic names of time zones | Refused with an error, never formatted differently | ICU4X uses other names (`UK Time` for `United Kingdom Time`) | `ext/intl/tests/date.rs` |
-| 52 | Calendars that are not Gregorian, and dates before 1582-10-15 or after the year 9999 | Formatted | Refused with an error, never formatted differently | Only the Gregorian patterns are recorded; ICU uses the Julian calendar before 1582 | `ext/intl/tests/date.rs` |
-| 53 | `setPattern()`, `setTimeZone()`, `parse()`, `parseCurrency()`, calendar arithmetic | Work | Not written | The filters of `twig/intl-extra` do not call them | Types |
-| 54 | `NumberFormatter` styles other than decimal, percent, currency and a pattern; locale keywords; unusual rounding increments and padding positions | Formatted | Refused with an error, never formatted differently | They need data or rules that are not recorded | `ext/intl/tests/number.rs` |
+| 50 | Charsets of `iconv()` | Every charset of glibc, `//TRANSLIT` and `//IGNORE` | UTF-8, UTF-16, UTF-32, UCS-2, ASCII, Latin-1, Latin-9, Windows-1252 and ISO-2022-JP. The others are refused | Only these are compared with the answers of glibc | `ext/iconv/tests/iconv.rs` |
+| 51 | Locales of `IntlDateFormatter` | All 906 locales of ICU | 113 locales (such as `ff`, `haw`, `mt`, `yi`) and the locales under them are refused | ICU4X 2.3 does not have the same names, day periods or digits as ICU 78.3 for them | `ext/intl/tests/date.rs` |
+| 52 | Pattern fields `v`, `vvvv`, `VVVV` | Generic names of time zones | Refused with an error, never formatted differently | ICU4X uses other names (`UK Time` for `United Kingdom Time`) | `ext/intl/tests/date.rs` |
+| 53 | Calendars that are not Gregorian, and dates before 1582-10-15 or after the year 9999 | Formatted | Refused with an error, never formatted differently | Only the Gregorian patterns are recorded; ICU uses the Julian calendar before 1582 | `ext/intl/tests/date.rs` |
+| 54 | `setPattern()`, `setTimeZone()`, `parse()`, `parseCurrency()`, calendar arithmetic | Work | Not written | The filters of `twig/intl-extra` do not call them | Types |
+| 55 | `NumberFormatter` styles other than decimal, percent, currency and a pattern; locale keywords; unusual rounding increments and padding positions | Formatted | Refused with an error, never formatted differently | They need data or rules that are not recorded | `ext/intl/tests/number.rs` |
