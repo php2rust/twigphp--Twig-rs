@@ -8,8 +8,8 @@ test covers the difference. A decision number (`T031`) refers to
 
 `twig/cache-extra`, `twig/clock-extra` and `twig/cssinliner-extra` have no known differences.
 
-Review: the list was made from the crate READMEs and `AUDIT.md` on 2026-12-26. Not yet approved by
-the owner.
+Review: the list was made from the crate READMEs and `AUDIT.md` on 2026-12-26. Approved by
+the owner on 2026-12-26.
 
 ## twig/twig 3.32.1
 
