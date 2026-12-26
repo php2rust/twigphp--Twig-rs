@@ -15,10 +15,12 @@
 use std::cmp::Ordering;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 
-use php_pcre::Pcre;
-use php_value::args::Parameter;
-use php_value::object::EnumCase;
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, compare, ops};
+use php2rs_compatibility_tools::regex::Pcre;
+use php2rs_compatibility_tools::value::args::Parameter;
+use php2rs_compatibility_tools::value::object::EnumCase;
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpObject, PhpString, Thrown, Value, compare, ops,
+};
 use symfony_string::{
     AbstractString, ByteString, CodePointString, Needle, Replacement, TruncateMode, UnicodeString,
     Wrapped,
@@ -121,7 +123,7 @@ pub fn thrown(error: symfony_string::Error) -> Thrown {
         ),
         // a native function's \ValueError or \TypeError, uncaught upstream
         Error::Php(m) => ("ValueError", m),
-        // what the port does not reproduce (README, "Known differences")
+        // what the port does not reproduce (docs/differences.md)
         Error::Unsupported(m) | Error::Logic(m) => ("LogicException", m),
     };
     Thrown::new(class, message.into_bytes(), 0)

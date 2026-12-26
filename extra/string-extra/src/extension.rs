@@ -11,7 +11,7 @@ use std::any::Any;
 use std::fmt;
 use std::rc::Rc;
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use symfony_string::slugger::{AsciiSlugger, SluggerInterface};
 use twig::extension::Extension;
 use twig::runtime::call_arrow;

@@ -10,9 +10,9 @@
 //! functions the core extension maps to (`abs`, `json_encode`, `max`,
 //! `min`, `range`, `is_iterable`) are here too.
 //!
-//! Dates (`date`, `date_modify`, the `date` function) use php2rust-date.
+//! Dates (`date`, `date_modify`, the `date` function) use compatibility-tools' `date`.
 //!
-//! `convert_encoding` uses php2rust-iconv. The sandbox checks of
+//! `convert_encoding` uses php2rs-ext-iconv. The sandbox checks of
 //! `getAttribute()` and the string-coercion checks call
 //! [`crate::runtime::sandbox`].
 //!
@@ -34,16 +34,21 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 use std::{iter, str};
 
-use php_date::object as date_object;
-use php_date::object::DateTime;
-use php_value::constants::{PHP_EOL, Registry};
-use php_value::date_interval::DateInterval;
-use php_value::iteration::Keys;
-use php_value::json::EncodeFailure;
-use php_value::object::{self, ArrayObject};
-use php_value::url::QueryEncoding;
-use php_value::{
-    Key, PhpArray, PhpObject, PhpString, Thrown, Value, args, compare, json, numeric, ops, url,
+use php2rs_compatibility_tools::date;
+use php2rs_compatibility_tools::date::object::DateTime;
+use php2rs_compatibility_tools::date::{
+    DateError, DateTimeImmutable, DateTimeZone, object as date_object,
+};
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
+use php2rs_compatibility_tools::value::constants::{PHP_EOL, Registry};
+use php2rs_compatibility_tools::value::date_interval::DateInterval;
+use php2rs_compatibility_tools::value::iteration::Keys;
+use php2rs_compatibility_tools::value::json::EncodeFailure;
+use php2rs_compatibility_tools::value::object::{self, ArrayObject};
+use php2rs_compatibility_tools::value::url::QueryEncoding;
+use php2rs_compatibility_tools::value::{
+    Key, Number, PhpArray, PhpObject, PhpString, Thrown, Value, args, compare, json, numeric, ops,
+    url,
 };
 
 use super::{Call, R, iteration, string as mb};
@@ -395,8 +400,8 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
 pub fn matches(regexp: &Value, subject: &Value) -> R {
     let pattern = string_of(regexp)?;
     let subject = string_or_empty(subject)?;
-    let regex = php_pcre::Pcre::new(&pattern).map_err(|e| {
-        let (php_pcre::PcreError::Compile(message) | php_pcre::PcreError::Unsupported(message)) = e;
+    let regex = Pcre::new(&pattern).map_err(|e| {
+        let (PcreError::Compile(message) | PcreError::Unsupported(message)) = e;
         runtime(format!(
             "Regexp \"{}\" passed to \"matches\" is not valid: {message}",
             text(&pattern)
@@ -657,7 +662,7 @@ pub fn format_number(call: &Call<'_>, args: Vec<Value>) -> R {
 
 /// A date error as the exception PHP throws.
 #[must_use]
-pub fn date_error(e: &php_date::DateError) -> Error {
+pub fn date_error(e: &DateError) -> Error {
     Error::exception(e.class(), e.message().as_bytes().to_vec())
 }
 
@@ -668,12 +673,12 @@ pub fn date_error(e: &php_date::DateError) -> Error {
 /// # Errors
 ///
 /// The exception of an invalid zone name.
-pub fn get_timezone(env: &Environment) -> R<php_date::DateTimeZone> {
+pub fn get_timezone(env: &Environment) -> R<DateTimeZone> {
     let name = env.core_options().timezone.clone();
     if let Some(name) = name {
-        return php_date::DateTimeZone::new(&name).map_err(|e| date_error(&e));
+        return DateTimeZone::new(&name).map_err(|e| date_error(&e));
     }
-    let zone = php_date::date_default_timezone_get();
+    let zone = date::date_default_timezone_get();
     env.core_options_mut().timezone = Some(zone.get_name());
     Ok(zone)
 }
@@ -681,13 +686,13 @@ pub fn get_timezone(env: &Environment) -> R<php_date::DateTimeZone> {
 /// The `$timezone` argument of `convertDate()`: `None` for `false` (leave
 /// the zone as it is), the extension's zone for null, a `DateTimeZone`
 /// object, or `new \DateTimeZone($timezone)`.
-fn timezone_argument(call: &Call<'_>, timezone: &Value) -> R<Option<php_date::DateTimeZone>> {
+fn timezone_argument(call: &Call<'_>, timezone: &Value) -> R<Option<DateTimeZone>> {
     match timezone {
         Value::Bool(false) => Ok(None),
         Value::Null => get_timezone(call.env).map(Some),
         other => match date_object::zone_of(other) {
             Some(zone) => Ok(Some(zone)),
-            None => php_date::DateTimeZone::new(&text(&string_of(other)?))
+            None => DateTimeZone::new(&text(&string_of(other)?))
                 .map(Some)
                 .map_err(|e| date_error(&e)),
         },
@@ -695,11 +700,8 @@ fn timezone_argument(call: &Call<'_>, timezone: &Value) -> R<Option<php_date::Da
 }
 
 /// `new \DateTime($text, $zone)`.
-fn new_datetime(
-    text: &str,
-    zone: Option<&php_date::DateTimeZone>,
-) -> R<php_date::DateTimeImmutable> {
-    php_date::DateTimeImmutable::new(text, zone).map_err(|e| date_error(&e))
+fn new_datetime(text: &str, zone: Option<&DateTimeZone>) -> R<DateTimeImmutable> {
+    DateTimeImmutable::new(text, zone).map_err(|e| date_error(&e))
 }
 
 /// `convertDate()`, as a date and whether PHP gives a `DateTime` (a new
@@ -710,10 +712,10 @@ fn new_datetime(
     reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
 )]
 fn converted(call: &Call<'_>, date: &Value, timezone: &Value) -> R<Value> {
-    use php_date::object::DateTime;
+    use php2rs_compatibility_tools::date::object::DateTime;
     let zone = timezone_argument(call, timezone)?;
     if let Value::Object(o) = date {
-        if let Some(immutable) = o.downcast_ref::<php_date::DateTimeImmutable>() {
+        if let Some(immutable) = o.downcast_ref::<DateTimeImmutable>() {
             return Ok(match &zone {
                 Some(zone) => Value::Object(Arc::new(immutable.set_timezone(zone))),
                 None => date.clone(),
@@ -970,8 +972,8 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 
 /// `convert_encoding`: `iconv($from, $to, $string ?? '')`.
 ///
-/// php2rust-iconv converts as glibc does; PHP's `false` from `iconv()` is
-/// the `TypeError` of the `string` return type. A charset php2rust-iconv
+/// php2rs-ext-iconv converts as glibc does; PHP's `false` from `iconv()` is
+/// the `TypeError` of the `string` return type. A charset php2rs-ext-iconv
 /// does not convert is refused (a logic error).
 pub fn convert_encoding(_: &Call<'_>, args: Vec<Value>) -> R {
     let string = string_or_empty(&arg(&args, 0))?;
@@ -2295,8 +2297,8 @@ pub fn range_values(start: &Value, end: &Value, step: &Value) -> R {
     let number = |v: &Value| -> Value {
         match v {
             Value::String(s) => match numeric::numeric_value(s.as_bytes()) {
-                Some(php_value::Number::Int(i)) => Value::Int(i),
-                Some(php_value::Number::Float(f)) => Value::Float(f),
+                Some(Number::Int(i)) => Value::Int(i),
+                Some(Number::Float(f)) => Value::Float(f),
                 None => Value::Int(0),
             },
             Value::Float(f) => Value::Float(*f),

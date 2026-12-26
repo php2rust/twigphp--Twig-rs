@@ -11,7 +11,7 @@
 //!
 //! Upstream: none
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 
 use crate::findings_test::{environment, recorded, sets};
 

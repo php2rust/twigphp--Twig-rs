@@ -2,13 +2,13 @@
 //! returns: base classes, variants by recipe, compound variants and
 //! default variants.
 //!
-//! A `Cva` is a PHP object (`php_value::PhpObject`): templates call its
+//! A `Cva` is a PHP object (`php2rs_compatibility_tools::value::PhpObject`): templates call its
 //! one public method, `apply()`, with PHP's coercive typing of its
 //! parameters.
 //!
 //! Upstream: twig/html-extra Cva.php
 
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 use twig::Error;
 
 use crate::html_attr::to_thrown;

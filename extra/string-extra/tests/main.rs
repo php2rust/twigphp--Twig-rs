@@ -15,7 +15,7 @@ mod methods_test;
 
 use std::rc::Rc;
 
-use php_value::{Value, base64};
+use php2rs_compatibility_tools::value::{Value, base64};
 use serde_json::Value as Json;
 use twig::loader::{CompiledArrayLoader, CompiledEntry};
 use twig::{Environment, EnvironmentOptions};

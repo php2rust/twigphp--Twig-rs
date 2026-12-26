@@ -8,7 +8,8 @@
 use std::collections::BTreeMap;
 use std::env;
 
-use php2rust_ext_intl::{Error, IntlDateFormatter};
+use php2rs_compatibility_tools::date::{DateTimeImmutable, DateTimeZone};
+use php2rs_ext_intl::{Error, IntlDateFormatter};
 use serde_json::Value as Json;
 
 const TYPES: [i32; 5] = [
@@ -252,15 +253,15 @@ fn inputs() {
         f.format_timestamp(-1.5),
     );
     t.check("NAN", &find("NAN"), f.format_timestamp(f64::NAN));
-    let utc = php_date::DateTimeImmutable::new("@1700000000", None).unwrap();
+    let utc = DateTimeImmutable::new("@1700000000", None).unwrap();
     t.check(
         "DateTime UTC",
         &find("DateTime UTC"),
         f.format_datetime(&utc),
     );
-    let tokyo = php_date::DateTimeImmutable::new(
+    let tokyo = DateTimeImmutable::new(
         "2024-07-03 09:46:40.123456",
-        Some(&php_date::DateTimeZone::new("Asia/Tokyo").unwrap()),
+        Some(&DateTimeZone::new("Asia/Tokyo").unwrap()),
     )
     .unwrap();
     t.check(

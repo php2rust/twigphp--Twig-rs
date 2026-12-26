@@ -11,7 +11,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use twig::extension::sandbox_bridge::{RUNTIME_CLASS, SandboxBridgeExtension};
 use twig::runtime_loader::FactoryRuntimeLoader;
 use twig::{Environment, Error, ErrorKind, Source};

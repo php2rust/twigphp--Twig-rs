@@ -1,4 +1,4 @@
-# php2rust-twig
+# php2rs-twigphp-twig
 
 <a href="https://www.php2rust.io/"><img src="php2rust.svg" alt="php2rust — PHP to Rust" width="360" height="88"></a>
 
@@ -40,22 +40,22 @@ their own Composer packages.
 
 | Path | Crate | What it is |
 |---|---|---|
-| `src/`, `tests/` | php2rust-twig | twig/twig: lexer, parser, node visitors, the Rust compiler, the runtime, the sandbox (library name `twig`); [contract below](#core-twigtwig) |
-| [`tests/integration/`](tests/integration) | php2rust-twig-integration | Test crate: upstream's integration fixtures and sandbox tests (`tests/IntegrationTest.php`, `tests/Fixtures/`), compiled by its build script |
-| [`extra/cache-extra/`](extra/cache-extra) | php2rust-twig-cache-extra | twig/cache-extra: the `cache` tag, over symfony-rs's symfony-cache |
-| [`extra/clock-extra/`](extra/clock-extra) | php2rust-twig-clock-extra | twig/clock-extra: the `now` and `today` functions, over a PSR-20 clock |
-| [`extra/cssinliner-extra/`](extra/cssinliner-extra) | php2rust-twig-cssinliner-extra | twig/cssinliner-extra: the `inline_css` filter, over php2rust/tijsverkoyen--CssToInlineStyles-rs |
-| [`extra/html-extra/`](extra/html-extra) | php2rust-twig-html-extra | twig/html-extra |
-| [`extra/inky-extra/`](extra/inky-extra) | php2rust-twig-inky-extra | twig/inky-extra, with lorenzo/pinky ([php2rust-pinky](https://github.com/php2rust/lorenzo--pinky-rs), by git) |
-| [`extra/intl-extra/`](extra/intl-extra) | php2rust-twig-intl-extra | twig/intl-extra (the date, number and name filters; README) |
-| [`extra/markdown-extra/`](extra/markdown-extra) | php2rust-twig-markdown-extra | twig/markdown-extra, with league/commonmark ([php2rust-league-commonmark](https://github.com/php2rust/league--commonmark-rs), by git) and league/html-to-markdown ([php2rust-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs), by git) |
-| [`extra/string-extra/`](extra/string-extra) | php2rust-twig-string-extra | twig/string-extra |
-| [`extra/twig-extra-bundle/`](extra/twig-extra-bundle) | php2rust-twig-extra-bundle | twig/extra-bundle: the Symfony bundle (its extension, configuration and compiler passes), the extra packages' catalog and the missing-extension suggestor |
-| [`ext/iconv/`](ext/iconv) | php2rust-iconv | PHP's `iconv()` as glibc converts, for a set of charsets; used by the core's `convert_encoding` |
-| [`ext/intl/`](ext/intl) | php2rust-ext-intl | PHP's `IntlDateFormatter` on ICU4X (CLDR 48, ICU 78.3's), for intl-extra |
+| `src/`, `tests/` | php2rs-twigphp-twig | twig/twig: lexer, parser, node visitors, the Rust compiler, the runtime, the sandbox (library name `twig`); [contract below](#core-twigtwig) |
+| [`tests/integration/`](tests/integration) | php2rs-twigphp-twig-integration | Test crate: upstream's integration fixtures and sandbox tests (`tests/IntegrationTest.php`, `tests/Fixtures/`), compiled by its build script |
+| [`extra/cache-extra/`](extra/cache-extra) | php2rs-twigphp-cache-extra | twig/cache-extra: the `cache` tag, over symfony-rs's symfony-cache |
+| [`extra/clock-extra/`](extra/clock-extra) | php2rs-twigphp-clock-extra | twig/clock-extra: the `now` and `today` functions, over a PSR-20 clock |
+| [`extra/cssinliner-extra/`](extra/cssinliner-extra) | php2rs-twigphp-cssinliner-extra | twig/cssinliner-extra: the `inline_css` filter, over php2rust/tijsverkoyen--CssToInlineStyles-rs |
+| [`extra/html-extra/`](extra/html-extra) | php2rs-twigphp-html-extra | twig/html-extra |
+| [`extra/inky-extra/`](extra/inky-extra) | php2rs-twigphp-inky-extra | twig/inky-extra, with lorenzo/pinky ([php2rust-pinky](https://github.com/php2rust/lorenzo--pinky-rs), by git) |
+| [`extra/intl-extra/`](extra/intl-extra) | php2rs-twigphp-intl-extra | twig/intl-extra (the date, number and name filters; README) |
+| [`extra/markdown-extra/`](extra/markdown-extra) | php2rs-twigphp-markdown-extra | twig/markdown-extra, with league/commonmark ([php2rs-league-commonmark](https://github.com/php2rust/league--commonmark-rs), by git) and league/html-to-markdown ([php2rs-thephpleague-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs), by git) |
+| [`extra/string-extra/`](extra/string-extra) | php2rs-twigphp-string-extra | twig/string-extra |
+| [`extra/twig-extra-bundle/`](extra/twig-extra-bundle) | php2rs-twigphp-twig-extra-bundle | twig/extra-bundle: the Symfony bundle (its extension, configuration and compiler passes), the extra packages' catalog and the missing-extension suggestor |
+| [`ext/iconv/`](ext/iconv) | php2rs-ext-iconv | PHP's `iconv()` as glibc converts, for a set of charsets; used by the core's `convert_encoding` |
+| [`ext/intl/`](ext/intl) | php2rs-ext-intl | PHP's `IntlDateFormatter` on ICU4X (CLDR 48, ICU 78.3's), for intl-extra |
 
 **Status.** Work in progress: see the [contract table](#core-twigtwig), the
-list of known differences from PHP, and the test manifest `parity/twig/twig.tsv`
+list of [differences from PHP](docs/differences.md), and the test manifest `parity/twig/twig.tsv`
 (`ported`, `n/a` or `pending` for every upstream test). Not published to
 crates.io (`publish = false`); use a git dependency on the `main`
 branch, as all php2rust repositories do; your `Cargo.lock` records the
@@ -63,7 +63,7 @@ commit:
 
 ```toml
 [dependencies]
-php2rust-twig = { git = "https://github.com/php2rust/twigphp--Twig-rs", branch = "main" }
+php2rs-twigphp-twig = { git = "https://github.com/php2rust/twigphp--Twig-rs", branch = "main" }
 ```
 
 The library is named `twig`, as the compiled templates call it
@@ -78,22 +78,22 @@ add an uncommitted `.cargo/config.toml`:
 
 ```toml
 [patch."https://github.com/php2rust/compatibility-tools"]
-php2rust-value = { path = "../compatibility-tools/crates/php2rust-value" }
+php2rs-compatibility-tools = { path = "../compatibility-tools/crates/php2rs-compatibility-tools" }
 ```
 
-When the change is merged there, run `cargo update php2rust-value` here.
+When the change is merged there, run `cargo update php2rs-compatibility-tools` here.
 
 ## Twig extras
 
 The small Twig extra packages (`twig/intl-extra`, `twig/string-extra`,
 `twig/markdown-extra`, `twig/html-extra`, `twig/clock-extra`,
 `twig/cssinliner-extra` and the others) live under Twig's upstream `extra/` directory and go into this
-repository's `extra/` as crates named from the PHP package: `php2rust-twig-markdown-extra`,
-`php2rust-twig-html-extra`, `php2rust-twig-string-extra`,
-`php2rust-twig-inky-extra`, `php2rust-twig-cache-extra`,
-`php2rust-twig-clock-extra` and
-`php2rust-twig-cssinliner-extra` are ported, `php2rust-twig-intl-extra` and
-`php2rust-twig-extra-bundle` (`extra/twig-extra-bundle`, as upstream lays
+repository's `extra/` as crates named from the PHP package: `php2rs-twigphp-markdown-extra`,
+`php2rs-twigphp-html-extra`, `php2rs-twigphp-string-extra`,
+`php2rs-twigphp-inky-extra`, `php2rs-twigphp-cache-extra`,
+`php2rs-twigphp-clock-extra` and
+`php2rs-twigphp-cssinliner-extra` are ported, `php2rs-twigphp-intl-extra` and
+`php2rs-twigphp-twig-extra-bundle` (`extra/twig-extra-bundle`, as upstream lays
 it out) in part
 (each crate's README lists its contract and known differences);
 `parity/packages.tsv` lists the others.
@@ -143,7 +143,7 @@ same vectors.
 
 ## Core: twig/twig
 
-The root crate, php2rust-twig, is a port of `twig/twig` v3.32.1
+The root crate, php2rs-twigphp-twig, is a port of `twig/twig` v3.32.1
 (`8e37d923`): a build-time Twig compiler and
 its runtime (library name `twig`). The contract below describes intended
 coverage; consult `AUDIT.md` for observed gaps and unverified behavior.
@@ -170,11 +170,11 @@ Templates are bytes, as in PHP.
 | Token parsers: every core tag (`apply`, `autoescape`, `block`, `deprecated`, `do`, `embed`, `extends`, `flush`, `for`, `from`, `guard`, `if`, `import`, `include`, `macro`, `sandbox`, `set`, `types`, `use`, `with`) | `TokenParser/*.php` | BlockTokenParserTest (7 of 7), TypesTokenParserTest (2); parser vectors |
 | `Environment`: options `autoescape` and `optimizations`, extension registry, lexer from the registered operators, node visitors, `tokenize()`, `parse()`; the undefined filter, function, test and tag callbacks, which may return an error as the PHP callback throws (`guard` takes a `SyntaxError` as not defined) | `Environment.php` (parse side), `ExtensionSet.php`, `TokenParser/GuardTokenParser.php` | all of the above; EnvironmentTest callbacks; GuardTokenParserTest (1) |
 | `Compiler`: Rust code generation, one module per template (and per embedded template) with a `CompiledTemplate` impl; dispatch paths for the mapped node classes, including sandbox nodes; PHP's line guess (`__line`) and unary-before-`**` precedence kept; `compile_set()` for a build script | `Compiler.php`, `Node/**/*.php` (`compile()`) | integration fixtures |
-| Dates: the `date` and `date_modify` filters and the `date` function (`formatDate()`, `modifyDate()`, `convertDate()`): `DateTime`, `DateTimeImmutable`, timestamps and date texts, the zone argument (a name, a `DateTimeZone`, `false`), `DateInterval`, the extension's date formats and zone; on php2rust-date | `Extension/CoreExtension.php` | integration fixtures `filters/date*.test`, `functions/date*.test` |
-| Enums: the `enum` and `enum_cases` functions (`EnumFunction`, `EnumCasesFunction`): a constant name checked at compile time, a dynamic one at run time, with upstream's messages; the application's enums are registered in `CoreOptions::enums` (php2rust-value's `Registry`) | `Node/Expression/FunctionNode/Enum*.php`, `Extension/CoreExtension.php` | integration fixtures `functions/enum*/*.test` |
+| Dates: the `date` and `date_modify` filters and the `date` function (`formatDate()`, `modifyDate()`, `convertDate()`): `DateTime`, `DateTimeImmutable`, timestamps and date texts, the zone argument (a name, a `DateTimeZone`, `false`), `DateInterval`, the extension's date formats and zone; on `php2rs_compatibility_tools::date` | `Extension/CoreExtension.php` | integration fixtures `filters/date*.test`, `functions/date*.test` |
+| Enums: the `enum` and `enum_cases` functions (`EnumFunction`, `EnumCasesFunction`): a constant name checked at compile time, a dynamic one at run time, with upstream's messages; the application's enums are registered in `CoreOptions::enums` (`php2rs_compatibility_tools::value`'s `Registry`) | `Node/Expression/FunctionNode/Enum*.php`, `Extension/CoreExtension.php` | integration fixtures `functions/enum*/*.test` |
 | Sandbox: `SecurityPolicy` (strict mode and its deprecations), `SecurityPolicyInterface`, `SecurityChecker` (source policies, to-string and spread checks), `SandboxExtension`, the `Sandbox` class (a strict policy and a dedicated environment); the sandbox node visitor (used tags, filters, functions and tests; `CheckToStringNode` from the callables' parameter specs) and nodes; the runtime checks (tags, filters, functions and tests before a template displays, traits, methods, properties, `__toString()`, arrow callables, `column`, `include(sandboxed)`, the `sandbox` tag) with PHP's line guesses; `TemplateWrapper` refused by another environment | `Sandbox/*.php`, `Extension/SandboxExtension.php`, `NodeVisitor/SandboxNodeVisitor.php`, `Node/{CheckSecurity,CheckSecurityCall,CheckToString,Sandbox}Node.php`, `TemplateWrapper.php` | SandboxTest (30; 3 n/a); legacy `Extension/SandboxTest` (130; 6 n/a); sandbox parser vectors; integration fixtures `tags/sandbox/*.test`, legacy fixtures |
 | `SandboxBridgeExtension` (`render_sandboxed`: the `output_strategy` literal checked at compile time, not passed to the runtime, and the output safe for it) and `SandboxBridgeRuntime`; runtime loaders (`RuntimeLoaderInterface`, `FactoryRuntimeLoader`, `ContainerRuntimeLoader` over a PSR-11 `ContainerInterface` (php-fig--container-rs; the runtime is the container's `Value`), `addRuntimeLoader()`, `getRuntime()`: a runtime is made on first use and kept) | `Extension/SandboxBridgeExtension.php`, `Runtime/SandboxBridgeRuntime.php`, `Node/Expression/FunctionNode/RenderSandboxedFunction.php`, `RuntimeLoader/*.php`, `Environment.php` | SandboxBridgeExtensionTest; FactoryRuntimeLoaderTest; ContainerRuntimeLoaderTest; EnvironmentTest `testAddRuntimeLoader`; the `sandbox_bridge` and `environment_runtime_loader` sets recorded from PHP |
-| `DebugExtension` (`dump`, on php2rust-value's `var_dump()`), `StringLoaderExtension` (`template_from_string`: the strings known at build time are compiled by `compile_set()` under `createTemplate()`'s names, `xxh128`; a string template that does not parse gives its error when loaded), `convert_encoding` (php2rust-iconv) | `Extension/DebugExtension.php`, `Extension/StringLoaderExtension.php`, `Environment.php` (`createTemplate()`), `Extension/CoreExtension.php` | integration fixtures `functions/dump*.test`, `functions/*template_from_string*.test`, `tags/macro/import_from_string_template.test`, `filters/convert_encoding.test` |
+| `DebugExtension` (`dump`, on `php2rs_compatibility_tools::value`'s `var_dump()`), `StringLoaderExtension` (`template_from_string`: the strings known at build time are compiled by `compile_set()` under `createTemplate()`'s names, `xxh128`; a string template that does not parse gives its error when loaded), `convert_encoding` (php2rs-ext-iconv) | `Extension/DebugExtension.php`, `Extension/StringLoaderExtension.php`, `Environment.php` (`createTemplate()`), `Extension/CoreExtension.php` | integration fixtures `functions/dump*.test`, `functions/*template_from_string*.test`, `tags/macro/import_from_string_template.test`, `filters/convert_encoding.test` |
 | Loaders: `LoaderInterface` (`Loader`), `ArrayLoader`, `ChainLoader`, `FilesystemLoader` (namespaces, path order, `..` confinement, caches and messages, over a `FileSystem` trait; `template_names()` lists the files for a build step); `CompiledLoader` finds a name's compiled template by the loader's cache key and source, so the environment loads another template when the loader resolves the name to another file; `Error::file()`/`line()` (`getFile()`/`getLine()` from the source path) | `Loader/*.php`, `Environment.php` (`getTemplateClass()`, `load()`), `Error/Error.php` | Loader/ArrayTest, ChainTest, FilesystemTest; EnvironmentTest `testLoadFollowsALoaderThatResolvesANameDifferently`; ErrorTest FilesystemLoader tests |
 | Third-party tags (ux-twig-component's `ComponentTokenParser`, `PropsTokenParser`, `ComponentLexer`): an extension's token parsers build statement nodes of its own classes (`statement::extension_node()`, and `extension_output_node()` for `NodeOutputInterface`, refused outside blocks in a child template), which it compiles with `Extension::compile_statement()` (`Compiler::write_line()`, `indent()`, `outdent()`, `add_debug_info()`, `expr()`, `capture()`, `subcompile()`); embedded templates with an index the parser sets; `Blocks::iter()` and `Template::index()` for the outer blocks; a `Lexer` subclass that overrides `tokenize()` (`LexerOverride`, `Lexer::with_override()`, `tokenize_base()` for `parent::tokenize()`), set with `Environment::new_lexer()` and `set_lexer()` | `Environment.php` (`setLexer()`), `Lexer.php`, `Node/NodeOutputInterface.php`, `Extension/ExtensionInterface.php` | `extension_api` sets: a test extension (`shout`, `defaults`, `frame` tags and `FrameLexer`) recorded from PHP 8.4 Twig (`oracle/recorders/twig_extension_api.php`) |
 | `AttributeExtension` over `ClassMetadata` (each public method, its parameters with their named type, its `AsTwigFilter`/`AsTwigFunction`/`AsTwigTest` attributes and Rust function), written by the converter; upstream's options, `needs_environment` from a first `Twig\Environment` parameter, `is_variadic`, the minimal-argument `LogicException` and replacement by name; registered under the class it reads (`getExtension($class)`); `ExtensionSet::get_extension()`/`extensions()` | `Extension/AttributeExtension.php`, `Attribute/AsTwig*.php`, `ExtensionSet.php` | AttributeExtensionTest |
@@ -217,37 +217,10 @@ with `compile_set_with()`.
 Not yet ported: the `path()`/`app.request` hooks (after the HTTP path
 merges). The PHP template cache does not apply (T031).
 
-### Known differences from PHP
+### Differences from PHP
 
-To revisit later; each is a choice made for the ahead-of-time compiler or
-a gap in the PHP behaviour crates.
-
-| Area | PHP | This port | Why |
-|---|---|---|---|
-| `template_from_string()` (StringLoaderExtension) | Compiles any string at run time | A string literal passed to it, or set to a variable with `{% set %}` in the same template and then passed, is compiled at build time (`compile_set()`); any other string gives a runtime error | Decision T035 (`DECISIONS.md`): templates are compiled to Rust ahead of time; a second engine (an interpreter) would duplicate the compiler |
-| `Twig\Environment` built by a container (`twig::object`) | The extensions are initialized at the first filter, function, tag or template lookup; until then `addExtension()` works | The environment is built at the first call that needs it (`render()`, `getExtension()`, `getGlobals()`...), with the extensions added so far; a later `addExtension()` is the `LogicException` PHP throws once they are initialized. The `cache` and `auto_reload` options are ignored, a callable `autoescape` option, a `DateTimeZone` given to `setTimezone()` and an undefined-callable callback that returns a Twig callable (rather than `false` or throwing) are refused | `Environment` takes its extensions when it is made; templates are compiled ahead of time (T031); the refused values are PHP objects the port cannot turn into Rust ones |
-| `dump()` (DebugExtension) | `var_dump()` of any value | Objects are refused (a logic error) | php2rust-value's `var_dump()` has no object handles (`#3`) or property visibility |
-| `convert_encoding` | glibc's `iconv()`, any charset | UTF-8, UTF-16/32, UCS-2, ASCII, Latin-1, Latin-9, Windows-1252, ISO-2022-JP (php2rust-iconv); other charsets are a logic error | Only these charsets are checked against glibc's answers; decision T036 |
-| `createTemplate()` | Compiles any string at run time | Loads a string compiled at build time (`compile_set_with()`); any other string gives a runtime error | As `template_from_string()` (T035) |
-| Callable strings (`sort("strnatcasecmp")` and the other arrow filters, deprecated since Twig 3.15) | Any PHP function | `strnatcmp`, `strnatcasecmp`, `strtoupper`, `strtolower`, `trim`, `intval`, `is_string`, `is_int`; others are not callable | There is no PHP function table; php2rust-value could hold one later |
-| `constant` and PHP's own constants | Every constant of the running PHP is known; reading `E_STRICT` triggers PHP's deprecation | Those in `tests/data/constants.json` are known, with PHP 8.4.27's values (`PHP_EOL` is the platform's); another one, `E_STRICT` included, is undefined unless the application adds it to `CoreOptions::constants` |
-| Sandbox string coercion of custom callables | `CallableParameters::isStringCoercionSafe()` reflects each parameter's type | A custom callable's parameter is unsafe (its `__toString()` is checked) unless declared `Parameter::coercion_safe()`; the core, debug and string loader callables match PHP (`tests/callable_parameters.rs`) | No PHP reflection; the conservative default can refuse a `__toString()` PHP would skip, never the reverse |
-| Charset | Any charset `mbstring`/`iconv` handle (escaper, `length`, `slice`, `random`, `reverse`, `shuffle`) | The escaper, `random`, `reverse` and `shuffle` convert a string through UTF-8 as upstream does, with php2rust-iconv's charsets (as `convert_encoding`); the `html` strategy keeps an invalid sequence of a multibyte charset (Big5, EUC-JP...), which PHP substitutes; `length` and `slice` read UTF-8 | Decision T036: an encoding crate is added when an application needs another charset for `mbstring` |
-| File-extension escaping (`FileExtensionEscapingStrategy::guess()`) | `pathinfo()` follows the host: on Windows `\` also separates directories | Linux basename rules on every platform: only `/` separates directories, so on Windows `foo\bar.js` is read as one name | Decision T018: template names are logical names, and a template must compile to the same strategy wherever it is built |
-| `AttributeExtension` | Reflects the class's methods and attributes at run time; a `LogicException` comes at the first lookup of a callable | Reads the metadata the converter wrote from the PHP attributes; the `LogicException` comes when the `Environment` is made; no `getLastModified()` | Decision T032: Rust has no reflection over methods, and the metadata is static in the PHP source |
-| Loaders and cache | A loader's template is compiled when first loaded, into a cache of PHP classes | The loaders resolve names with PHP's rules at run time, but the templates they find must have been compiled by a build step (`CompiledLoader`); a source that was not compiled is a `LoaderError` (`Template "X" was not compiled: its source is not the one the build read.`). A `TemplateWrapper` reloads its template by name, so after the loader resolves the name to another file an old wrapper renders the new template. No runtime cache. `phar://` paths are not directories | Decision T031: templates are compiled to Rust ahead of time; the PHP class cache does not apply |
-| Output | `display()`, `stream()`, `flush` and yield-based streaming | Render collects the output into one buffer; `flush` emits nothing | Decision T019: a streaming API is added if the HTTP layer needs one |
-| Extensibility | PHP subclasses of nodes and parsers, reflection helpers, `#[AsTwig*]` discovery, `twig_*` legacy functions | Typed Rust registrations; closed node and parser types | Decisions T037 and T032: discovery metadata is generated at conversion time |
-| Interleaved renders | Two streams (generators, fibers) can alternate | A render runs to its end | Decision T019; the four upstream tests of this are `n/a` |
-| Profile memory (`Profile::getMemoryUsage()`, `getPeakMemoryUsage()`) | `memory_get_usage()` and `memory_get_peak_usage()` at enter and leave | Always 0 (the dumpers print `0` for Blackfire's `mu` and `pmu`) | Rust's allocator keeps no such counters |
-| `Profile::unserialize()` of a child that is not a profile | The child (a `__PHP_Incomplete_Class`) stays in `getProfiles()` | The child is left out | A profile's children are `Profile`s in Rust |
-| PHP references in arrays | An array can hold a reference to itself (`$a[] = &$a`); the sandbox's string checks skip a reference they have seen | Arrays are values with no references, so no array contains itself; the checks track object cycles (`\Traversable`s) as PHP does | php2rust-value has no reference type (T004) |
-| A `whitespace_line_chars` class that does not compile | Each `preg_match()` with a closing-tag pattern raises the warning `preg_match(): Compilation failed: ... at offset N` and matches nothing | The closing-tag patterns match nothing, with no warning | The PCRE2 message and its offset in upstream's whole pattern are not available; the class is compiled on its own (T041) |
-| A `whitespace_line_chars` text with a `]` after its first character | The `]` ends the class and the rest becomes part of upstream's pattern | The whole text is one class (`[<text>]` compiled on its own, which fails or differs) | The class is a set of bytes kept per lexer (T041) |
-| `addFilter()`, `addFunction()`, `addTest()`, `addTokenParser()`, `addNodeVisitor()` (StagingExtension) | The callable or object is added to the environment until its extensions are initialized | `Environment::add_filter()` and the other `add_*` methods take `&mut self`, so they come before the environment is shared; a callable must name the Rust function compiled templates call (`TwigCallable::rust()`), and a node visitor is given as a function that makes one for each parse. The errors are PHP's (`tests/staging_extension_test.rs`, 19 recorded cases) | Templates are compiled to Rust ahead of time; a node visitor keeps its state per parse (see `Extension::node_visitors()`) |
-| An invalid `optimizations` mode | Any first use of the extensions (`tokenize()`, `getFilter()`, a parse) throws `InvalidArgumentException` | The first parse fails with it; `tokenize()` and the callable getters do not check the mode | `Extension::node_visitors()` cannot fail, so the optimizer's visitor carries the error (T016) |
-| The `filter` filter's iterator | `CallbackFilterIterator` can be traversed anywhere, and its callback also gets the inner iterator | Traversed only by the environment that renders it (elsewhere `traverse()` gives a `LogicException`); the arrow gets the value and the key | a Twig arrow function is called through its environment |
-| Objects without `PhpObject::iterator()` | An `Iterator` is read one call at a time | An object that only implements `PhpObject::traverse()` gives all its items at once | such objects have no lazy iterator to call |
+[docs/differences.md](docs/differences.md) lists the known differences of every crate, with
+their reasons and tests.
 
 Vectors: `scripts/record.sh twig-lexer` runs
 `oracle/recorders/twig_lexer.php` and writes `tests/data/lexer.json`;
@@ -261,10 +234,9 @@ callables, for the sandbox's to-string checks);
 `scripts/record.sh twig-constants` writes `tests/data/constants.json`
 (the PHP constants the `constant` function knows by itself).
 
-Dependencies: `php-pcre` (php2rust-regex) checks the `matches` regex as PHP's
-`preg_match()` does; `php-value` and `php-date` (workspace, from
-php2rust-compatibility-tools) for PHP's values and dates; `php-iconv`
-(php2rust-iconv, `ext/iconv`) for `iconv()`;
+Dependencies: `php2rs-compatibility-tools`: `regex` checks the `matches` regex as PHP's
+`preg_match()` does, `value` and `date` have PHP's values and dates; `php-iconv`
+(php2rs-ext-iconv, `ext/iconv`) for `iconv()`;
 `twox-hash` for `createTemplate()`'s `xxh128` names (as symfony-config and
 symfony-http-foundation use it); `symfony-deprecation-contracts`
 (from symfony-rs) for `trigger_deprecation()`.

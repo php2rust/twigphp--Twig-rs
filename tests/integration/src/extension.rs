@@ -287,7 +287,7 @@ impl Extension for FixtureExtension {
 ///
 /// Upstream: twig/twig tests/DummyBackedEnum.php tests/DummyUnitEnum.php
 pub fn register_enums(env: &twig::Environment) {
-    use php_value::object::EnumCase;
+    use php2rs_compatibility_tools::value::object::EnumCase;
     let backed = "Twig\\Tests\\DummyBackedEnum";
     let unit = "Twig\\Tests\\DummyUnitEnum";
     let mut options = env.core_options_mut();

@@ -8,7 +8,9 @@ use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 
 use php_ext_intl::{Calendar, IntlCalendar, IntlDateFormatter, Number, NumberFormatter};
-use php_value::PhpArray;
+use php2rs_compatibility_tools::date;
+use php2rs_compatibility_tools::intl::Locale;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use serde_json::Value as Json;
 use twig::loader::CompiledArrayLoader;
 use twig::{Environment, EnvironmentOptions};
@@ -206,16 +208,15 @@ fn run(case: &Json, first: usize) -> Result<Vec<(Outcome, Outcome)>, String> {
         spec => Some(number_prototype(spec)?),
     };
     // As the recording: UTC, and LANG=en_US.UTF-8's locale.
-    php_date::date_default_timezone_set("UTC");
-    php_intl::Locale::set_default("en_US");
+    date::date_default_timezone_set("UTC");
+    Locale::set_default("en_US");
     let options = EnvironmentOptions {
         strict_variables: true,
         ..EnvironmentOptions::default()
     };
     let extension = IntlExtension::with_prototypes(prototype, number);
     let env = Environment::with_options(vec![Rc::new(extension)], options).unwrap();
-    env.add_global("global", php_value::Value::from("global"))
-        .unwrap();
+    env.add_global("global", Value::from("global")).unwrap();
     if let Some(zone) = case["core_timezone"].as_str() {
         env.core_options_mut().timezone = Some(zone.to_owned());
     }
@@ -238,7 +239,7 @@ fn run(case: &Json, first: usize) -> Result<Vec<(Outcome, Outcome)>, String> {
             assert_eq!(step["set_calendar_result"].as_bool().unwrap(), result);
         }
         if let Some(locale) = step["set_locale"].as_str() {
-            php_intl::Locale::set_default(locale);
+            Locale::set_default(locale);
         }
         let templates = PROTOTYPES[first + i].unwrap();
         env.set_loader(Rc::new(CompiledArrayLoader { templates }));
@@ -282,16 +283,16 @@ fn cases() -> Vec<(usize, Json)> {
     out
 }
 
-/// Whether an outcome is this port's refusal (README, "Known
-/// differences"; php-date's for a time zone abbreviation).
+/// Whether an outcome is this port's refusal (docs/differences.md;
+/// php-date's for a time zone abbreviation).
 fn refused(outcome: &Outcome) -> bool {
-    matches!(outcome, Err(e) if e.contains("Known differences") || e.contains("not supported by this port"))
+    matches!(outcome, Err(e) if e.contains("docs/differences.md") || e.contains("not supported by this port"))
 }
 
 /// Runs the cases of a test (`None`: the edge cases) and checks each
 /// step gives what PHP gave; `refusals` is the number of steps (or
 /// prototypes) this port refuses, which must be refused with the README's
-/// "Known differences".
+/// docs/differences.md.
 fn check(test: Option<&str>, refusals: usize) {
     let mut seen = 0;
     let mut refused_here = 0;

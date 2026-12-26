@@ -1,7 +1,7 @@
-# php2rust-twig-html-extra
+# php2rs-twigphp-html-extra
 
 A port of `twig/html-extra` v3.32.0 (`1831727b`)
-for the [php2rust-twig](../..) compiler and
+for the [php2rs-twigphp-twig](../..) compiler and
 runtime (library name `twig_html_extra`). twig/html-extra is copyright
 (c) Fabien Potencier, MIT ([LICENSE](LICENSE)). Unofficial, not
 affiliated with or endorsed by Twig or Symfony.
@@ -13,7 +13,7 @@ affiliated with or endorsed by Twig or Symfony.
 | symfony/mime `MimeTypes` (what `data_uri` guesses the MIME type with) | [symfony-mime](https://github.com/php2rust/symfony--symfony-rs) from php2rust/symfony-rs, the port of the same class | the port of the upstream dependency; its `finfo` guesser runs libmagic's rules in safe Rust (pure-magic and magic-db). The Rust crates that guess from bytes (infer, tree_magic_mini, file-format) each have their own type list and names, not libmagic's |
 
 Everything else (`Cva`, the attribute value classes, the escaping) is
-the package's own code or php2rust-twig's escaper.
+the package's own code or php2rs-twigphp-twig's escaper.
 
 ## Contract
 
@@ -32,11 +32,6 @@ PHP objects of other classes take part through the interfaces when they
 report them (`PhpObject::instance_of()`) and answer their methods
 (`getValue()`, `mergeInto()`, `appendFrom()`).
 
-## Known differences from PHP
+## Differences from PHP
 
-| Area | PHP | This port | Why |
-|---|---|---|---|
-| MIME types guessed by `data_uri` | libmagic in PHP's `fileinfo` extension | symfony-mime's `finfo` guesser (pure-magic with magic-db's rules) | the owner's choice for symfony-mime (its PLAN.md decision 18); its README lists the types that differ. One recorded template differs: the bytes `\x00\x01\x02\x03\xff\xfe` are `image/g3fax` here, `application/octet-stream` in PHP |
-| `TypeError` and `ArgumentCountError` texts | name the PHP file and line of the call (`, called in <file> on line <n>`) | without them | compiled templates have no PHP call site; the tests compare the texts without it |
-| `null` as a `data_uri` parameter value | `''`, with PHP's `rawurlencode(): Passing null ...` deprecation notice | `''`, no notice | the engine's notice has no counterpart in php2rust-twig |
-| `Cva` and the attribute value objects as arrays | `(array)` and `get_object_vars()` see their private properties | no properties | they are Rust objects; `json_encode()` (`data-*`) gives `{}` for them in both |
+[docs/differences.md](../../docs/differences.md#twightml-extra-3320) lists them, with their reasons and tests.

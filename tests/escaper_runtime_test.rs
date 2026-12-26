@@ -6,8 +6,8 @@
 //!
 //! Upstream: twig/twig tests/Runtime/EscaperRuntimeTest.php
 
-use php_value::compare::loose_equals;
-use php_value::{Key, PhpArray, PhpObject, PhpString, Value};
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Value};
 use twig::markup::Markup;
 use twig::runtime::escaper::{EscaperRuntime, html};
 use twig::{Error, ErrorKind};

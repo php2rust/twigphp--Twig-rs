@@ -24,9 +24,9 @@ use std::cell::RefCell;
 use std::mem;
 use std::rc::Rc;
 
-use php_value::object::Closure;
-use php_value::ops::to_int;
-use php_value::{Key, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::object::Closure;
+use php2rs_compatibility_tools::value::ops::to_int;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
 
 use super::{
     Bound, ExtensionObject, ThreadBound, argument, bound_argument, list, string_argument,
@@ -36,6 +36,7 @@ use crate::environment::{Autoescape, Environment, EnvironmentOptions};
 use crate::error::Error;
 use crate::extension::Extension;
 use crate::loader::{CompiledEntry, CompiledLoader, TemplateLoader};
+use crate::runtime::ClosureResult;
 use crate::token_parser::TokenParser;
 
 thread_local! {
@@ -553,7 +554,7 @@ fn callable_result<T>(callable: &Value, name: &[u8]) -> Result<Option<T>, Error>
             })?
         }
         Value::Object(object) => match object.downcast_ref::<Closure>() {
-            Some(closure) => closure.call(&arguments),
+            Some(closure) => closure.call(&arguments).returned()?,
             None => return Err(Error::logic("The callback is not callable.")),
         },
         _ => return Err(Error::logic("The callback is not callable.")),

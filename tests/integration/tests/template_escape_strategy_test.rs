@@ -14,7 +14,7 @@
 
 use std::rc::Rc;
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use twig::loader::{CompiledArrayLoader, CompiledEntry};
 use twig::template::{Blocks, CompiledTemplate, Context, Template};
 use twig::{Autoescape, Environment, EnvironmentOptions, Error, Source};

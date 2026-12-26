@@ -13,9 +13,9 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::compare::loose_equals;
-use php_value::object::{ArrayObject, Closure, StdClass};
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::object::{ArrayObject, Closure, StdClass};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Thrown, Value};
 use twig::extension::sandbox::SandboxExtension;
 use twig::runtime::core::get_attribute;
 use twig::sandbox::security_policy::SecurityPolicy;

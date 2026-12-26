@@ -15,7 +15,9 @@ mod intl_extension_test;
 
 use std::rc::Rc;
 
-use php_value::{Value, base64};
+use php2rs_compatibility_tools::date;
+use php2rs_compatibility_tools::intl::Locale;
+use php2rs_compatibility_tools::value::{Value, base64};
 use serde_json::Value as Json;
 use twig::loader::{CompiledArrayLoader, CompiledEntry};
 use twig::{Environment, EnvironmentOptions};
@@ -82,8 +84,8 @@ fn environment(templates: &'static [CompiledEntry]) -> Environment {
         ..EnvironmentOptions::default()
     };
     // As the recording: UTC, and LANG=en_US.UTF-8's locale.
-    php_date::date_default_timezone_set("UTC");
-    php_intl::Locale::set_default("en_US");
+    date::date_default_timezone_set("UTC");
+    Locale::set_default("en_US");
     let env = Environment::with_options(vec![Rc::new(IntlExtension::new())], options).unwrap();
     env.set_loader(Rc::new(CompiledArrayLoader { templates }));
     env.add_global("global", Value::from("global")).unwrap();

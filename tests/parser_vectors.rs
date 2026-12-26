@@ -14,8 +14,8 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use php_value::base64::decode;
-use php_value::numeric;
+use php2rs_compatibility_tools::value::base64::decode;
+use php2rs_compatibility_tools::value::numeric;
 use serde_json::Value as Json;
 use twig::callable::DeprecatedCallableInfo;
 use twig::error::Error;

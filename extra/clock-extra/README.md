@@ -1,7 +1,7 @@
-# php2rust-twig-clock-extra
+# php2rs-twigphp-clock-extra
 
 A port of `twig/clock-extra` v3.32.0 (`bb46d0ab`) for the
-[php2rust-twig](../..) compiler and runtime (library name
+[php2rs-twigphp-twig](../..) compiler and runtime (library name
 `twig_clock_extra`). twig/clock-extra is copyright (c) Fabien Potencier, MIT
 ([LICENSE](LICENSE)). Unofficial, not affiliated with or endorsed by Twig
 or Symfony.

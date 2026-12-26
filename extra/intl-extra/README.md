@@ -1,7 +1,7 @@
-# php2rust-twig-intl-extra
+# php2rs-twigphp-intl-extra
 
 A port of `twig/intl-extra` v3.32.0 (`a89c97f8`) for the
-[php2rust-twig](../..) compiler and runtime (library name
+[php2rs-twigphp-twig](../..) compiler and runtime (library name
 `twig_intl_extra`). twig/intl-extra is copyright (c) Fabien Potencier, MIT
 ([LICENSE](LICENSE)). Unofficial, not affiliated with or endorsed by Twig
 or Symfony.
@@ -27,9 +27,9 @@ a type implementing `DateFormatterPrototype` does.
 
 | PHP library | Rust | Why |
 |---|---|---|
-| ext/intl `IntlDateFormatter` and `NumberFormatter` (ICU) | `php2rust-ext-intl` ([`ext/intl`](../../ext/intl)), on ICU4X 2.3 | ICU4X ships CLDR 48, the CLDR of ICU 78.3; ICU's own patterns and the names ICU4X lacks are recorded from PHP on ICU 78.3 (its README) |
-| `Locale::getDefault()` | php2rust-intl (php2rust/compatibility-tools) | shared with symfony-rs |
-| `CoreExtension::convertDate()` | php2rust-twig's core runtime (php2rust-date) | the same conversion the `date` filter uses |
+| ext/intl `IntlDateFormatter` and `NumberFormatter` (ICU) | `php2rs-ext-intl` ([`ext/intl`](../../ext/intl)), on ICU4X 2.3 | ICU4X ships CLDR 48, the CLDR of ICU 78.3; ICU's own patterns and the names ICU4X lacks are recorded from PHP on ICU 78.3 (its README) |
+| `Locale::getDefault()` | `php2rs_compatibility_tools::intl` (php2rust/compatibility-tools) | shared with symfony-rs |
+| `CoreExtension::convertDate()` | php2rs-twigphp-twig's core runtime (`php2rs_compatibility_tools::date`) | the same conversion the `date` filter uses |
 | symfony/intl `Countries`, `Currencies`, `Languages`, `Locales`, `Scripts`, `Timezones` | `symfony-intl` ([php2rust/symfony--symfony-rs](https://github.com/php2rust/symfony--symfony-rs)) | symfony/intl's own data, as upstream uses it |
 
 ## Contract
@@ -47,14 +47,6 @@ a type implementing `DateFormatterPrototype` does.
 | A number prototype's own settings (those that differ from a formatter of its locale and style) for every style and locale, its affixes for its style only, its locale when none is given; a prototype with a pattern | `prototypeNumberSettings()`, `createNumberFormatter()` | the `testNumberFormatterProto*` tests |
 | `country_name`, `currency_name`, `currency_symbol`, `language_name`, `locale_name`, `timezone_name`: `''` for `null`, the name in `$locale` (`Locale::getDefault()` by default), the code itself when symfony/intl has no name; `country_timezones`, `language_names`, `script_names`, `country_names`, `locale_names`, `currency_names`, `timezone_names`: symfony/intl's lists, `[]` when it has none; the `?string`/`string` parameter types | `getCountryName()` ... `getTimezoneNames()` | the 12 name fixtures (`country_name.test` ...); 12 edge-case templates (the same recording): 11 equal, 1 refused (below) |
 
-## Known differences from PHP
+## Differences from PHP
 
-| Area | PHP | This port | Why |
-|---|---|---|---|
-| The `*_names` functions with `en_US_POSIX` | the names in ICU's POSIX order | a `RuntimeError` saying so | php-intl's `Collator` does not provide the POSIX collation ([symfony-intl's README](https://github.com/php2rust/symfony--symfony-rs/blob/main/src/Symfony/Component/Intl/README.md)); 1 template is refused |
-| The `scientific`, `spellout`, `ordinal` and `duration` styles (`format_scientific_number`, `format_spellout_number`, ...) | ICU's scientific notation and rule-based formats | a `RuntimeError` saying so | ext/intl's `NumberFormatter` writes the decimal, percent and currency styles only ([its README](../../ext/intl/README.md)); `format_number.test` (a spellout line), 2 templates, the spellout call of `testFormatterOverridenProto` and 1 edge-case prototype render are refused |
-| The `relative_*` date formats | ICU's "today", "yesterday" | refused (`RuntimeError`) | ext/intl does not have ICU's relative day names yet; `format_date_php8_ICU72.test` is refused |
-| What ext/intl refuses (some low-data locales, generic zone names `v`, non-Gregorian `traditional` calendars, dates before 1582) | formatted | a `RuntimeError` saying so | [ext/intl's README](../../ext/intl/README.md) |
-| Non-Gregorian calendars from a prototype: a `TRADITIONAL` prototype of a locale whose calendar is not the Gregorian one (`th_TH`, `ja_JP@calendar=japanese`), an `IntlCalendar` of another calendar (`en_US@calendar=hebrew`), the `@calendar=gregorian` pattern `derivedPrototypePattern()` asks for such a locale | formatted | the prototype is refused (`Error::Unsupported` from ext/intl), or a `RuntimeError` saying so | as the row above; in `testFormatterCalendarPrecedence` 3 prototypes and the `traditional` call on `th_TH`, in `testFormatterProtoPatternDoesNotOverrideAnExplicitLocale` the `ja_JP` prototype, and 2 edge-case renders are refused |
-| `GMT+03:00` as `$timezone` | a `DateTimeZone` | php2rust-date's "Unknown or bad timezone" | php2rust-date does not parse `GMT+hh:mm` names; one recorded template differs |
-| `TypeError` texts | name the PHP file and line of the call | without them | compiled templates have no PHP call site |
+[docs/differences.md](../../docs/differences.md#twigintl-extra-3320) lists them, with their reasons and tests.

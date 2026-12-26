@@ -1,10 +1,17 @@
 [package]
-name = "php2rust-twig-extra-bundle"
-version = "0.1.0"
+name = "php2rs-twigphp-twig-extra-bundle"
+# This crate's own version, then the version of twig/extra-bundle it ports.
+version = "0.1.0+3.32.0"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
-description = "Port of twig/extra-bundle: the bundle, the extra packages' catalog, the missing-extension suggestor and the DI extension"
+description = "Unofficial Rust port of twig/extra-bundle: the bundle, the extra packages' catalog, the missing-extension suggestor and the DI extension"
+repository = "https://github.com/php2rust/twigphp--Twig-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "twig", "template", "symfony"]
+include = ["/src", "/README.md", "/LICENSE*"]
 # The tests build as one binary (tests/main.rs) instead of one per file:
 # one link and one set of build artifacts.
 autotests = false
@@ -17,10 +24,10 @@ path = "tests/main.rs"
 name = "twig_extra_bundle"
 
 [dependencies]
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 # league/commonmark's CommonMarkConverter, for LeagueCommonMarkConverterFactory.
-twig-markdown-extra = { package = "php2rust-twig-markdown-extra", path = "../markdown-extra" }
-php-value = { workspace = true }
+twig-markdown-extra = { package = "php2rs-twigphp-markdown-extra", version = "0.1.0", path = "../markdown-extra" }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 symfony-config = { workspace = true }
 symfony-dependency-injection = { workspace = true }
 symfony-http-kernel = { workspace = true }
@@ -29,7 +36,7 @@ symfony-http-kernel = { workspace = true }
 # TwigCachePoolPassTest boots a kernel with FrameworkBundle and TwigBundle
 # on the classes recorded from PHP (tests/data/cache_kernel.json).
 symfony-dependency-injection = { workspace = true, features = ["vectors"] }
-php-value = { workspace = true, features = ["vectors"] }
+php2rs-compatibility-tools = { workspace = true, features = ["value", "vectors"] }
 symfony-framework-bundle = { workspace = true }
 symfony-twig-bundle = { workspace = true }
 symfony-dotenv = { workspace = true }
@@ -41,20 +48,20 @@ serde_json = "1.0.154"
 # markdown-extra extensions the bundle loads.
 symfony-twig-bridge = { workspace = true }
 symfony-cache = { workspace = true }
-twig-cache-extra = { package = "php2rust-twig-cache-extra", path = "../cache-extra" }
+twig-cache-extra = { package = "php2rs-twigphp-cache-extra", version = "0.1.0", path = "../cache-extra" }
 # ExtensionsTest loads every extra package the catalog lists.
-twig-clock-extra = { package = "php2rust-twig-clock-extra", path = "../clock-extra" }
-twig-cssinliner-extra = { package = "php2rust-twig-cssinliner-extra", path = "../cssinliner-extra" }
-twig-html-extra = { package = "php2rust-twig-html-extra", path = "../html-extra" }
-twig-inky-extra = { package = "php2rust-twig-inky-extra", path = "../inky-extra" }
-twig-intl-extra = { package = "php2rust-twig-intl-extra", path = "../intl-extra" }
-twig-markdown-extra = { package = "php2rust-twig-markdown-extra", path = "../markdown-extra" }
-twig-string-extra = { package = "php2rust-twig-string-extra", path = "../string-extra" }
+twig-clock-extra = { package = "php2rs-twigphp-clock-extra", version = "0.1.0", path = "../clock-extra" }
+twig-cssinliner-extra = { package = "php2rs-twigphp-cssinliner-extra", version = "0.1.0", path = "../cssinliner-extra" }
+twig-html-extra = { package = "php2rs-twigphp-html-extra", version = "0.1.0", path = "../html-extra" }
+twig-inky-extra = { package = "php2rs-twigphp-inky-extra", version = "0.1.0", path = "../inky-extra" }
+twig-intl-extra = { package = "php2rs-twigphp-intl-extra", version = "0.1.0", path = "../intl-extra" }
+twig-markdown-extra = { package = "php2rs-twigphp-markdown-extra", version = "0.1.0", path = "../markdown-extra" }
+twig-string-extra = { package = "php2rs-twigphp-string-extra", version = "0.1.0", path = "../string-extra" }
 
 [build-dependencies]
 # build.rs compiles the fixture's templates (Tests/Fixture/views) with
 # markdown-extra's filters.
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [lints]
 workspace = true

@@ -29,11 +29,11 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::PhpArray;
-use php_value::bcmath::BcNumber;
-use php_value::iteration::Generator;
-use php_value::object::{ArrayIterator, ArrayObject};
-use php_value::value::{PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_compatibility_tools::value::bcmath::BcNumber;
+use php2rs_compatibility_tools::value::iteration::Generator;
+use php2rs_compatibility_tools::value::object::{ArrayIterator, ArrayObject};
+use php2rs_compatibility_tools::value::value::{PhpObject, Thrown, Value};
 use symfony_deprecation_contracts::collect;
 use twig::error::{Error, ErrorKind};
 use twig::extension::Extension;

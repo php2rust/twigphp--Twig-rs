@@ -1,4 +1,4 @@
-# php2rust-iconv
+# php2rs-ext-iconv
 
 PHP's `iconv($from, $to, $string)` as PHP 8.4.27 on glibc converts, for a
 set of charsets. Written from answers recorded from PHP; no PHP or glibc

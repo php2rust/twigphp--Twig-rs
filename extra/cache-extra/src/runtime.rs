@@ -7,7 +7,7 @@
 use std::error::Error as StdError;
 use std::rc::Rc;
 
-use php_value::{PhpArray, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use psr_cache::Throwable;
 use symfony_cache::CacheItem;
 use symfony_cache::exception::Exception;

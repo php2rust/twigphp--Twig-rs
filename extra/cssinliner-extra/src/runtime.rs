@@ -3,7 +3,7 @@
 //!
 //! Upstream: twig/cssinliner-extra extra/cssinliner-extra/CssInlinerExtension.php
 
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
 use php2rust_css_to_inline_styles::CssToInlineStyles;
 use twig::Error;
 use twig::runtime::{Call, R, to_php_string};
@@ -20,7 +20,7 @@ thread_local! {
 ///
 /// `DOMDocument::loadHTML()`'s `ValueError` for an empty body, the
 /// `RuntimeException` of a body without an element; a `RuntimeException`
-/// for HTML php2rust-dom-html would refuse (none: css-to-inline-styles
+/// for HTML compatibility-tools' `dom_html` would refuse (none: css-to-inline-styles
 /// makes the body ASCII first).
 pub fn inline_css(body: &[u8], css: &[&[u8]]) -> Result<Vec<u8>, Error> {
     let css = css.join(&b'\n');

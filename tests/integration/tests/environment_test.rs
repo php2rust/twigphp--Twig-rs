@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::{env, fs, process};
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use symfony_deprecation_contracts::collect;
 use twig::environment::{
     EXTRA_VERSION, MAJOR_VERSION, MINOR_VERSION, RELEASE_VERSION, VERSION, VERSION_ID,

@@ -1,7 +1,7 @@
-# php2rust-twig-cssinliner-extra
+# php2rs-twigphp-cssinliner-extra
 
 A port of `twig/cssinliner-extra` (`extra/cssinliner-extra` of the
-twig/twig v3.32.1 monorepo, `8e37d923`) for the [php2rust-twig](../..)
+twig/twig v3.32.1 monorepo, `8e37d923`) for the [php2rs-twigphp-twig](../..)
 compiler and runtime (library name `twig_cssinliner_extra`).
 twig/cssinliner-extra is copyright (c) Fabien Potencier, MIT
 ([LICENSE](LICENSE)). Unofficial, not affiliated with or endorsed by Twig.
@@ -16,7 +16,7 @@ The filter calls `TijsVerkoyen\CssToInlineStyles\CssToInlineStyles`,
 ported as php2rust-css-to-inline-styles in
 [php2rust/tijsverkoyen--CssToInlineStyles-rs](https://github.com/php2rust/tijsverkoyen--CssToInlineStyles-rs)
 (by git in the root `Cargo.toml`), which loads and saves the HTML with
-php2rust-compatibility-tools' php2rust-dom-html, as inky-extra and
+php2rs-compatibility-tools' `php2rs_compatibility_tools::dom_html`, as inky-extra and
 markdown-extra do.
 
 ## Contract
@@ -30,8 +30,8 @@ markdown-extra do.
 `oracle/recorders/twig_cssinliner_extra.php`
 (`scripts/record.sh twig-cssinliner-extra`).
 
-## Known differences from PHP
+## Differences from PHP
 
-None recorded: CSS bytes that are not UTF-8 reaching a `style` attribute
-are written as they are, as in PHP (php2rust-dom-html keeps attribute
+None known: CSS bytes that are not UTF-8 reaching a `style` attribute
+are written as they are, as in PHP (`php2rs_compatibility_tools::dom_html` keeps attribute
 values as bytes).

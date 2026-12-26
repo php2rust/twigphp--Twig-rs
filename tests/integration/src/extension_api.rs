@@ -3,7 +3,7 @@
 //!
 //! Upstream: none
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use twig::runtime::{Call, R};
 use twig::template;
 

@@ -1,7 +1,7 @@
-# php2rust-twig-string-extra
+# php2rs-twigphp-string-extra
 
 A port of `twig/string-extra` (`extra/string-extra` of the twig/twig
-v3.32.1 monorepo, `8e37d923`) for the [php2rust-twig](../..)
+v3.32.1 monorepo, `8e37d923`) for the [php2rs-twigphp-twig](../..)
 compiler and runtime (library name `twig_string_extra`). twig/string-extra
 is copyright (c) Fabien Potencier, MIT ([LICENSE](LICENSE)); the method
 tables follow symfony/string v8.1.15, copyright (c) Fabien Potencier, MIT
@@ -28,13 +28,6 @@ this workspace, so one `Value` type and one regex engine are built.
 | `plural()` and `singular()`: the `en`, `es` and `fr` inflectors, `$all`, the `Locale "%s" is not supported.` error, the parameter types | `StringExtension.php` | `plural*.test`, `singular*.test`; edge-case templates |
 | The string objects templates call methods on: `UnicodeString`, and the `CodePointString` and `ByteString` of `toCodePointString()` and `toByteString()`; every public method (`get_class_methods()` order, for `getAttribute()`'s lookup), each argument coerced as PHP's coercive typing mode does, the `TypeError` and `ArgumentCountError` texts with the declaring class, named arguments, string results as new objects of the class, `__toString()`, `jsonSerialize()`, `__construct()` and `__unserialize()` in place | symfony/string `UnicodeString.php`, `AbstractUnicodeString.php`, `AbstractString.php`, `CodePointString.php`, `ByteString.php` | the method tables against PHP's Reflection of the three classes (`methods_test.rs`); edge-case templates for every method |
 
-## Known differences from PHP
+## Differences from PHP
 
-| Area | PHP | This port | Why |
-|---|---|---|---|
-| `localeLower()`, `localeUpper()`, `localeTitle()` | ICU locale case mappings | throw a `LogicException` | symfony-string has no locale-dependent case mapping; three recorded templates differ |
-| `toByteString()` to an encoding mbstring and iconv do not know | `''`, with iconv's warning | throws a `LogicException` | symfony-string converts to UTF-8, Windows-1252 and windows-1250 only (its README); one recorded template differs |
-| `replaceMatches()` with a callable `$to` | calls it for each match | throws a `LogicException` | the object has no way to call a template's arrow function |
-| `TypeError` and `ArgumentCountError` texts | name the PHP file and line of the call (`, called in <file> on line <n>`) | without them | compiled templates have no PHP call site; the tests compare the texts without it |
-| Deprecations and warnings PHP prints (a float with a fraction for an `int` parameter, `Array to string conversion`) | printed | not printed | the engine's notices have no counterpart in php2rust-twig |
-| The string objects as arrays | `(array)` and `get_object_vars()` see their protected properties | no properties | they are Rust objects; `==` and `<` between two of them compare their strings, as PHP's property comparison does |
+[docs/differences.md](../../docs/differences.md#twigstring-extra-3321) lists them, with their reasons and tests.

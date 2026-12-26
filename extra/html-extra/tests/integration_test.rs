@@ -64,9 +64,9 @@ fn testIntegration() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Templates whose output differs from PHP's (README.md, "Known
-/// differences"): the MIME type symfony-mime's rules give for these bytes
-/// is not the one PHP's libmagic gives.
+/// Templates whose output differs from PHP's (docs/differences.md): the
+/// MIME type symfony-mime's rules give for these bytes is not the one PHP's
+/// libmagic gives.
 const KNOWN_DIFFERENCES: &[&str] = &[r#"{{ "\x00\x01\x02\x03\xff\xfe"|data_uri }}"#];
 
 #[test]

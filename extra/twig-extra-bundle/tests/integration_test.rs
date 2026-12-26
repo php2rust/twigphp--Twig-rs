@@ -24,7 +24,9 @@ use std::rc::Rc;
 use std::sync::{Arc, LazyLock, Mutex, Once};
 use std::{env, fmt, fs, process};
 
-use php_value::{Key, PhpArray, PhpObject, Thrown, Value, base64, php_array};
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpObject, Thrown, Value, base64, php_array,
+};
 use serde_json::Value as Json;
 use symfony_cache::dependency_injection::register_classes as cache_classes;
 use symfony_config::composer::set_installed_versions;

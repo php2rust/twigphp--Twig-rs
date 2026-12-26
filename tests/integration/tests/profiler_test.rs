@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use serde_json::Value as Json;
 use twig::extension::profiler::ProfilerExtension;
 use twig::loader::{CompiledArrayLoader, CompiledEntry};

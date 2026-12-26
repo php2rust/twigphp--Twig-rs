@@ -1,4 +1,4 @@
-# php2rust-twig-cache-extra
+# php2rs-twigphp-cache-extra
 
 A port of twig/cache-extra (`extra/cache-extra` of the twig/twig v3.32.1
 monorepo, `8e37d923`): the `{% cache %}` tag. MIT; Twig source copyright

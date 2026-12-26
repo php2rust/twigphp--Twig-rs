@@ -1,0 +1,13 @@
+[package]
+name = "php2rust-iconv"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "The old name of php2rs-ext-iconv; use that crate instead"
+
+[dependencies]
+new = { package = "php2rs-ext-iconv", path = "../../ext/iconv" }
+
+[lints]
+workspace = true

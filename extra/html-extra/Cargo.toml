@@ -1,10 +1,17 @@
 [package]
-name = "php2rust-twig-html-extra"
-version = "0.1.0"
+name = "php2rs-twigphp-html-extra"
+# This crate's own version, then the version of twig/html-extra it ports.
+version = "0.1.0+3.32.0"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
-description = "Port of twig/html-extra: data_uri, html_classes, html_cva, html_attr, html_attr_merge and html_attr_type"
+description = "Unofficial Rust port of twig/html-extra: data_uri, html_classes, html_cva, html_attr, html_attr_merge and html_attr_type"
+repository = "https://github.com/php2rust/twigphp--Twig-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "twig", "template", "html"]
+include = ["/src", "/README.md", "/LICENSE*"]
 # The tests build as one binary (tests/main.rs) instead of one per file:
 # one link and one set of build artifacts.
 autotests = false
@@ -18,16 +25,16 @@ path = "tests/main.rs"
 name = "twig_html_extra"
 
 [dependencies]
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 symfony-deprecation-contracts = { workspace = true }
 # MimeTypes, which data_uri guesses with (libmagic rules in safe Rust).
 symfony-mime = { workspace = true }
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [build-dependencies]
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 serde_json = "1.0.154"
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [dev-dependencies]
 serde_json = "1.0.154"

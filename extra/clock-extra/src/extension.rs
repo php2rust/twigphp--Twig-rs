@@ -10,7 +10,7 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use php_date::{DateTimeImmutable, DateTimeZone};
+use php2rs_compatibility_tools::date::{DateTimeImmutable, DateTimeZone};
 use symfony_clock::PsrClockInterface;
 use twig::extension::Extension;
 use twig::extension::attribute::AttributeExtension;

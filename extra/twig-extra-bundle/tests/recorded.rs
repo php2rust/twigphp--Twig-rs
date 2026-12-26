@@ -5,7 +5,7 @@
 //!
 //! Upstream: none
 
-use php_value::base64;
+use php2rs_compatibility_tools::value::base64;
 use serde_json::{Value as Json, json};
 use twig::{Environment, Source};
 use twig_extra_bundle::{Extensions, MissingExtensionSuggestor};

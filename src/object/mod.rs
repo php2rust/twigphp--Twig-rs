@@ -40,7 +40,7 @@ use std::thread::{self, ThreadId};
 use std::{error, fmt};
 
 pub use environment::{CoreExtensionObject, EnvironmentObject, add_compiled_templates};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value};
 use psr_container::{ContainerInterface, Throwable};
 
 use crate::error::Error;

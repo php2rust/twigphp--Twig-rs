@@ -14,7 +14,7 @@ pub mod sandbox;
 pub mod security_checker;
 pub mod security_policy;
 
-use php_value::{PhpObject, Value, ops};
+use php2rs_compatibility_tools::value::{PhpObject, Value, ops};
 pub use sandbox::Sandbox;
 pub use security_checker::SecurityChecker;
 pub use security_policy::SecurityPolicy;

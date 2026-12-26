@@ -14,7 +14,7 @@ use std::error::Error;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, PhpObject, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Value};
 use psr_cache::Throwable;
 use symfony_cache::{ArrayAdapter, TagAwareAdapter};
 use symfony_cache_contracts::CacheInterface;

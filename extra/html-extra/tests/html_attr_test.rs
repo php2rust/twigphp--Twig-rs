@@ -6,8 +6,8 @@
 //!
 //! Upstream: twig/html-extra Tests/HtmlAttrTest.php
 
-use php_value::object::StdClass;
-use php_value::{PhpArray, PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, Thrown, Value};
 use twig_html_extra::SeparatedTokenList;
 use twig_html_extra::runtime::{html_attr, html_attr_value};
 

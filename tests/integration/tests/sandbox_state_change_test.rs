@@ -11,8 +11,8 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use php_value::value::PhpObject;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::value::PhpObject;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use symfony_deprecation_contracts::collect;
 use twig::extension::sandbox::SandboxExtension;
 use twig::sandbox::{SecurityPolicy, SecurityPolicyInterface, SourcePolicyInterface};

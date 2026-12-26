@@ -1,10 +1,17 @@
 [package]
-name = "php2rust-twig-intl-extra"
-version = "0.1.0"
+name = "php2rs-twigphp-intl-extra"
+# This crate's own version, then the version of twig/intl-extra it ports.
+version = "0.1.0+3.32.0"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
-description = "Port of twig/intl-extra: the date and number filters on ICU4X"
+description = "Unofficial Rust port of twig/intl-extra: the date and number filters on ICU4X"
+repository = "https://github.com/php2rust/twigphp--Twig-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "twig", "template", "intl"]
+include = ["/src", "/README.md", "/LICENSE*"]
 # The tests build as one binary (tests/main.rs) instead of one per file:
 # one link and one set of build artifacts.
 autotests = false
@@ -18,23 +25,20 @@ path = "tests/main.rs"
 name = "twig_intl_extra"
 
 [dependencies]
-php-value = { workspace = true }
-php-date = { workspace = true }
-php-intl = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["date", "intl", "value"] }
 # IntlDateFormatter (ext/intl).
 php-ext-intl = { workspace = true }
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 # Countries, Currencies, Languages, Locales, Scripts and Timezones.
 symfony-intl = { workspace = true }
 
 [build-dependencies]
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 serde_json = "1.0.154"
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [dev-dependencies]
-php-date = { workspace = true }
-php-intl = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["date", "intl"] }
 serde_json = "1.0.154"
 
 [lints]

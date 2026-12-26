@@ -13,8 +13,8 @@
 
 use std::rc::Rc;
 
-use php_value::PhpArray;
-use php_value::value::Value;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_compatibility_tools::value::value::Value;
 use serde_json::Value as Json;
 use twig::error::ErrorKind;
 use twig::template::TemplateWrapper;

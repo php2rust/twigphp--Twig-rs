@@ -6,7 +6,7 @@
 //!
 //! Upstream: twig/html-extra Tests/HtmlAttrMergeTest.php
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use twig_html_extra::runtime::html_attr_merge;
 
 use crate::{arguments, data, error_text, typed};

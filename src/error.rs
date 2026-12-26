@@ -26,7 +26,7 @@
 use std::sync::Arc;
 use std::{error, fmt};
 
-use php_value::string;
+use php2rs_compatibility_tools::value::{Thrown, string};
 
 use crate::source::Source;
 
@@ -492,8 +492,8 @@ impl fmt::Display for Error {
 
 impl error::Error for Error {}
 
-impl From<php_value::Thrown> for Error {
-    fn from(thrown: php_value::Thrown) -> Self {
+impl From<Thrown> for Error {
+    fn from(thrown: Thrown) -> Self {
         Self::exception(thrown.class, thrown.message.as_bytes().to_vec())
     }
 }

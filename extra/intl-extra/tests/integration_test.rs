@@ -11,25 +11,24 @@
 //! escaping), rendered the same way.
 //!
 //! A case this port refuses (a filter it does not have yet, or what
-//! ext/intl refuses) is counted, not compared: README.md, "Known
-//! differences".
+//! ext/intl refuses) is counted, not compared: docs/differences.md.
 //!
 //! Upstream: twig/intl-extra Tests/IntegrationTest.php
 
 use std::env;
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use serde_json::Value as Json;
 use twig::loader::CompiledEntry;
 
 use crate::generated::{FIXTURES, TEMPLATES};
 use crate::{data, environment, error_text, text, without_php_call_site};
 
-/// The texts of this port's refusals (and php2rust-date's), lower case.
+/// The texts of this port's refusals (and compatibility-tools' `date`'s), lower case.
 const REFUSALS: [&str; 2] = ["is not available yet", "not supported by this port"];
 
-/// Templates whose output differs from PHP's (README.md, "Known
-/// differences"): php2rust-date does not know the `GMT+hh:mm` zone names
+/// Templates whose output differs from PHP's (docs/differences.md):
+/// compatibility-tools' `date` does not know the `GMT+hh:mm` zone names
 /// PHP's `DateTimeZone` accepts.
 const KNOWN_DIFFERENCES: &[&str] =
     &["{{ '2019-08-07 23:39:12'|format_datetime('short', 'full', timezone='GMT+03:00') }}"];

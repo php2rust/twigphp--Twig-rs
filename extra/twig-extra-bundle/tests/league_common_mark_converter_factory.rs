@@ -7,7 +7,7 @@
 //!
 //! Upstream: none
 
-use php_value::{PhpArray, php_array};
+use php2rs_compatibility_tools::value::{PhpArray, php_array};
 use twig_extra_bundle::LeagueCommonMarkConverterFactory;
 use twig_markdown_extra::league::STRIKETHROUGH_EXTENSION;
 use twig_markdown_extra::{LeagueMarkdown, MarkdownRuntime};

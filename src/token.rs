@@ -11,10 +11,10 @@
 
 use std::fmt;
 
-use php_value::Value;
-use php_value::compare::loose_equals;
-use php_value::numeric::{self, Number};
-use php_value::string::{self, PhpString};
+use php2rs_compatibility_tools::value::Value;
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::numeric::{self, Number};
+use php2rs_compatibility_tools::value::string::{self, PhpString};
 use symfony_deprecation_contracts::trigger_deprecation;
 
 /// `Token::*_TYPE`.

@@ -12,7 +12,7 @@
 //!
 //! Upstream: twig/string-extra extra/string-extra/Tests/IntegrationTest.php
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use serde_json::Value as Json;
 use twig::loader::CompiledEntry;
 
@@ -60,9 +60,9 @@ fn testIntegration() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Templates whose output differs from PHP's (README.md, "Known
-/// differences"): an encoding PHP's `iconv()` refuses with a warning,
-/// which symfony-string refuses with an exception.
+/// Templates whose output differs from PHP's (docs/differences.md): an
+/// encoding PHP's `iconv()` refuses with a warning, which symfony-string
+/// refuses with an exception.
 const KNOWN_DIFFERENCES: &[&str] = &[r#"{{ "é"|u.toByteString("x-unknown") }}"#];
 
 #[test]

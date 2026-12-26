@@ -5,7 +5,7 @@
 //!
 //! Upstream: twig/html-extra Tests/LegacyFunctionsTest.php
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use twig_html_extra::functions::twig_html_classes;
 use twig_html_extra::runtime::html_classes;
 

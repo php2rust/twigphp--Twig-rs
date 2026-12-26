@@ -4,7 +4,7 @@
 //!
 //! Upstream: twig/cssinliner-extra extra/cssinliner-extra/Tests/FunctionalTest.php
 
-use php_value::{Key, PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value};
 
 use crate::environment;
 use crate::generated::TEMPLATES;

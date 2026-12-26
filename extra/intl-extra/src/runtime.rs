@@ -13,14 +13,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use php_date::{DateTimeImmutable, object as date_object};
 use php_ext_intl::{
     Error as IntlError, IntlCalendar, IntlDateFormatter, Number, NumberFormatter, VALID_LOCALE,
     zone_offset,
 };
-use php_intl::{Collator, CollatorError};
-use php_value::numeric::{self, Number as Numeric};
-use php_value::{Key, PhpArray, PhpString, Thrown, Value, json};
+use php2rs_compatibility_tools::date::{DateTimeImmutable, object as date_object};
+use php2rs_compatibility_tools::intl::{Collator, CollatorError, Locale};
+use php2rs_compatibility_tools::value::numeric::{self, Number as Numeric};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value, json};
 use twig::Error;
 use twig::runtime::{Call, R, core};
 
@@ -249,7 +249,7 @@ fn intl_error(e: IntlError) -> Error {
         IntlError::IntlException(m) => Error::exception("IntlException", m),
         IntlError::ValueError(m) => Error::exception("ValueError", m),
         IntlError::Unsupported(_) => Error::runtime(
-            format!("{e} (php2rust-twig-intl-extra, README.md \"Known differences\")"),
+            format!("{e} (php2rs-twigphp-intl-extra, docs/differences.md)"),
             -1,
             None,
         ),
@@ -353,7 +353,7 @@ fn create_date_formatter(
             Some(l) => l,
             None => prototype
                 .and_then(prototype_locale)
-                .unwrap_or_else(php_intl::Locale::get_default),
+                .unwrap_or_else(Locale::get_default),
         };
         let mut calendar = f.calendar.as_deref().map(|c| {
             DateCalendar::Type(if c == "gregorian" {
@@ -456,7 +456,7 @@ fn derived_prototype_pattern(
     else {
         return Ok(None);
     };
-    let mut locale = prototype_locale(prototype).unwrap_or_else(php_intl::Locale::get_default);
+    let mut locale = prototype_locale(prototype).unwrap_or_else(Locale::get_default);
     if let Some(calendar) = prototype.get_calendar_object()
         && prototype.get_calendar().is_some()
     {
@@ -660,9 +660,7 @@ fn create_number_formatter(
         };
         let prototype = prototype.borrow();
         let prototype_locale = number_prototype_locale(&prototype);
-        let settings_locale = prototype_locale
-            .clone()
-            .unwrap_or_else(php_intl::Locale::get_default);
+        let settings_locale = prototype_locale.clone().unwrap_or_else(Locale::get_default);
         let settings = extension.prototype_number_settings(&settings_locale, || {
             prototype_number_settings(&prototype, &settings_locale)
         })?;
@@ -680,7 +678,7 @@ fn create_number_formatter(
         }
         Ok(())
     })?;
-    let locale = locale.unwrap_or_else(php_intl::Locale::get_default);
+    let locale = locale.unwrap_or_else(Locale::get_default);
     let json = |a: &PhpArray| {
         json::encode(&Value::Array(a.clone()), 0, 512)
             .ok()
@@ -1169,7 +1167,7 @@ pub fn collate(call: &Call<'_>, arguments: Vec<Value>) -> R {
     };
     let (a, b) = (bytes(0, "a")?, bytes(1, "b")?);
     let locale = nullable_string("collate", 3, "locale", &argument(&arguments, 2))?
-        .unwrap_or_else(php_intl::Locale::get_default);
+        .unwrap_or_else(Locale::get_default);
     let collator = with_extension(call, |extension| {
         extension.collator(&locale, || {
             Collator::new(&locale).map_err(|e| match e {

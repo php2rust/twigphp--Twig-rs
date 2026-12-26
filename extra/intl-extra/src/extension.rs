@@ -10,8 +10,8 @@ use std::fmt::Debug;
 use std::rc::Rc;
 
 use php_ext_intl::{IntlCalendar, IntlDateFormatter, NumberFormatter};
-use php_intl::Collator;
-use php_value::PhpArray;
+use php2rs_compatibility_tools::intl::Collator;
+use php2rs_compatibility_tools::value::PhpArray;
 use twig::TwigCallable;
 use twig::extension::Extension;
 

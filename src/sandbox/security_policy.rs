@@ -10,7 +10,7 @@
 
 use std::cell::{Cell, RefCell};
 
-use php_value::{PhpObject, Value, ops};
+use php2rs_compatibility_tools::value::{PhpObject, Value, ops};
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use super::{SecurityPolicyInterface, instance_of};

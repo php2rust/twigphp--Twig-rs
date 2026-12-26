@@ -4,7 +4,7 @@
 //!
 //! Upstream: twig/twig src/Runtime/SandboxBridgeRuntime.php
 
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
 
 use super::{Call, R};
 use crate::error::Error;

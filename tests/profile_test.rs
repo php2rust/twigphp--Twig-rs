@@ -8,9 +8,9 @@ use std::rc::Rc;
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use php_value::object::GenericObject;
-use php_value::serialize::serialize;
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::serialize::serialize;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use twig::profiler::Profile;
 
 /// A PHP list.

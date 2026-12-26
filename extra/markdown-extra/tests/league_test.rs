@@ -6,7 +6,7 @@
 //!
 //! Upstream: none
 
-use php_value::php_array;
+use php2rs_compatibility_tools::value::php_array;
 use serde_json::Value as Json;
 use twig_markdown_extra::league::STRIKETHROUGH_EXTENSION;
 use twig_markdown_extra::{CommonMarkConverter, LeagueMarkdown, MarkdownInterface};

@@ -11,6 +11,8 @@ use icu_calendar::types::Weekday;
 use icu_calendar::week::WeekInformation;
 use icu_locale::LocaleExpander;
 use icu_locale_core::LanguageIdentifier;
+use php2rs_compatibility_tools::intl::Locale;
+use php2rs_compatibility_tools::{date, intl};
 
 use crate::week::WeekRules;
 use crate::{Error, date_formatter, date_patterns};
@@ -105,7 +107,7 @@ fn parts(locale: &str) -> Result<Parts, Error> {
             .then(|| value.trim().to_ascii_lowercase())
     });
     let unsupported = || Error::Unsupported(format!("an IntlCalendar for the locale \"{locale}\""));
-    let parsed = php_intl::locale_parse(base).ok_or_else(unsupported)?;
+    let parsed = intl::locale_parse(base).ok_or_else(unsupported)?;
     let get = |name: &str| {
         parsed
             .iter()
@@ -144,11 +146,11 @@ impl IntlCalendar {
     pub fn create_instance(timezone: Option<&str>, locale: Option<&str>) -> Result<Self, Error> {
         let locale = match locale {
             Some(l) if !l.is_empty() => l.to_owned(),
-            _ => php_intl::Locale::get_default(),
+            _ => Locale::get_default(),
         };
         let zone = match timezone {
             Some(z) => z.to_owned(),
-            None => php_date::date_default_timezone_get().get_name(),
+            None => date::date_default_timezone_get().get_name(),
         };
         date_formatter::check_zone(&zone)?;
         Self::of(&locale, None, zone)

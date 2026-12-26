@@ -17,8 +17,8 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::value::Thrown;
-use php_value::{Key, PhpArray, PhpObject, Value};
+use php2rs_compatibility_tools::value::value::Thrown;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Value};
 
 use super::{SecurityPolicyInterface, SourcePolicyInterface, instance_of};
 use crate::environment::Environment;

@@ -7,8 +7,8 @@
 
 use std::rc::Rc;
 
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use twig::runtime_loader::{FactoryRuntimeLoader, Runtime, RuntimeLoaderInterface};
 
 /// `\Twig\Tests\getRuntime()`.

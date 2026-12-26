@@ -6,7 +6,7 @@
 //! [`crate::template::CompiledTemplate`], one function per block and one
 //! per macro; the generated code calls [`crate::runtime`] (imported as
 //! `rt`). Expressions compile to Rust expressions of type
-//! `php_value::Value` (errors leave with `?`), statements to Rust
+//! `php2rs_compatibility_tools::value::Value` (errors leave with `?`), statements to Rust
 //! statements writing to `out`. PHP's debug info (template line of each
 //! PHP line) becomes the `__line` variable of each generated function,
 //! which an error that has no line gets ([`crate::runtime::guess`]).
@@ -81,7 +81,7 @@ use std::mem;
 )]
 use std::sync::Arc;
 
-use php_value::object::EnumCase;
+use php2rs_compatibility_tools::value::object::EnumCase;
 
 use crate::callable::TwigCallable;
 use crate::environment::Environment;

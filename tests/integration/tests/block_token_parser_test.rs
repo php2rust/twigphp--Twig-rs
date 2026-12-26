@@ -6,7 +6,7 @@
 //!
 //! Upstream: twig/twig tests/TokenParser/BlockTokenParserTest.php
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use twig::{Autoescape, Environment, EnvironmentOptions, Source};
 
 use crate::findings_test::{environment, sets};

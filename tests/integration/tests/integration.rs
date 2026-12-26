@@ -25,11 +25,13 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_date::object::DateTime;
-use php_value::base64::decode;
-use php_value::date_interval::DateInterval;
-use php_value::value::{PhpObject, Value};
-use php_value::{Key, PhpArray, PhpString};
+use php2rs_compatibility_tools::date;
+use php2rs_compatibility_tools::date::object::DateTime;
+use php2rs_compatibility_tools::date::{DateTimeImmutable, DateTimeZone};
+use php2rs_compatibility_tools::value::base64::decode;
+use php2rs_compatibility_tools::value::date_interval::DateInterval;
+use php2rs_compatibility_tools::value::value::{PhpObject, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString};
 use serde_json::Value as Json;
 use twig::loader::CompiledArrayLoader;
 use twig::markup::Markup;
@@ -83,7 +85,7 @@ fn value(json: &Json, env: &Environment) -> Option<Value> {
     reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
 )]
 fn object(json: &Json, env: &Environment) -> Option<Value> {
-    use php_value::object::{ArrayIterator, ArrayObject, StdClass};
+    use php2rs_compatibility_tools::value::object::{ArrayIterator, ArrayObject, StdClass};
     use twig_integration::classes as c;
     let class = json[1].as_str()?;
     let Value::Array(state) = value(json.get(2)?, env)? else {
@@ -148,15 +150,14 @@ fn object(json: &Json, env: &Environment) -> Option<Value> {
         "TwigTestHolder" => Arc::new(c::TwigTestHolder),
         _ if class.starts_with("class@anonymous") => Arc::new(c::AnonymousNamed),
         "DateTime" | "DateTimeImmutable" => {
-            let zone = php_date::DateTimeZone::new(&text(&string("timezone"))).ok()?;
-            let date =
-                php_date::DateTimeImmutable::new(&text(&string("date")), Some(&zone)).ok()?;
+            let zone = DateTimeZone::new(&text(&string("timezone"))).ok()?;
+            let date = DateTimeImmutable::new(&text(&string("date")), Some(&zone)).ok()?;
             if class == "DateTime" {
                 return Some(DateTime::object(date));
             }
             Arc::new(date)
         }
-        "DateTimeZone" => Arc::new(php_date::DateTimeZone::new(&text(&string("timezone"))).ok()?),
+        "DateTimeZone" => Arc::new(DateTimeZone::new(&text(&string("timezone"))).ok()?),
         "DateInterval" if get("days") == Some(Value::Bool(false)) => {
             let int = |name: &str| match get(name) {
                 Some(Value::Int(i)) => i,
@@ -199,7 +200,7 @@ fn apply_env(record: &Json, env: &Environment) {
         _ => Vec::new(),
     };
     if let Some(Value::String(zone)) = get("default_timezone") {
-        php_date::date_default_timezone_set(&text(&zone));
+        date::date_default_timezone_set(&text(&zone));
     }
     let mut core = env.core_options_mut();
     if let Some(Value::Array(formats)) = get("date_format") {

@@ -28,7 +28,7 @@ use std::sync::Arc;
 use std::{fmt, str};
 
 pub use class::{NodeClass, NodeInterface};
-use php_value::{numeric, string};
+use php2rs_compatibility_tools::value::{numeric, string};
 
 use crate::callable::TwigCallable;
 use crate::error::Error;

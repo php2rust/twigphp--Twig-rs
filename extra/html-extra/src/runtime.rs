@@ -1,9 +1,9 @@
 //! Port of `HtmlExtension`'s methods.
 //!
 //! `dataUri()`, `htmlClasses()`, `htmlCva()`, `htmlAttrType()`,
-//! `htmlAttrMerge()`, `htmlAttr()` and `htmlAttrValue()`, and the Rust functions compiled templates call for
-//! the extension's filters and functions, which check the arguments as
-//! PHP's coercive typing mode does.
+//! `htmlAttrMerge()`, `htmlAttr()` and `htmlAttrValue()`, and the Rust
+//! functions compiled templates call for the extension's filters and
+//! functions, which check the arguments as PHP's coercive typing mode does.
 //!
 //! Upstream: twig/html-extra HtmlExtension.php
 
@@ -13,8 +13,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::{env, process};
 
-use php_value::json::{self, EncodeFailure, JSON_THROW_ON_ERROR};
-use php_value::{Key, PhpArray, PhpString, Value, base64, url};
+use php2rs_compatibility_tools::value::json::{self, EncodeFailure, JSON_THROW_ON_ERROR};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, base64, url};
 use symfony_mime::{MimeTypeGuesser, MimeTypes};
 use twig::runtime::{Call, R};
 use twig::{Environment, Error};

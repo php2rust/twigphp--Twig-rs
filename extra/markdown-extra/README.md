@@ -1,9 +1,9 @@
-# php2rust-twig-markdown-extra
+# php2rs-twigphp-markdown-extra
 
 A port of `twig/markdown-extra` v3.31.1 (`fec48a4e`)
 and of the library behind its `html_to_markdown` filter,
 `league/html-to-markdown` 5.2.7 (`447070ed`), for the
-[php2rust-twig](../..) compiler and runtime (library name
+[php2rs-twigphp-twig](../..) compiler and runtime (library name
 `twig_markdown_extra`). twig/markdown-extra is copyright (c) 2019-present
 Fabien Potencier ([LICENSE-markdown-extra](LICENSE-markdown-extra));
 league/html-to-markdown is copyright (c) 2015 Colin O'Dell, originally by
@@ -14,8 +14,8 @@ PHP League.
 
 | PHP library | Rust | Why |
 |---|---|---|
-| league/commonmark (`CommonMarkConverter`, what `DefaultMarkdown` picks first) | [php2rust-league-commonmark](https://github.com/php2rust/league--commonmark-rs) (by git) | the port of the same library: its HTML, options and extensions. Until 26 December 2026 this crate used pulldown-cmark, which has no league options |
-| league/html-to-markdown | [php2rust-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs) (by git; ported here first, moved there with its history; re-exported as `twig_markdown_extra::html_to_markdown`), on [php2rust-dom-html](https://github.com/php2rust/compatibility-tools/tree/main/crates/php2rust-dom-html) (php2rust-compatibility-tools; libxml2 2.9.14's HTML parser) | the Rust HTML-to-Markdown crates (htmd, html2md, html-to-markdown-rs, h2m) each write their own Markdown dialect; none gives league's output, which the filter's users see. The converters are ported one by one over an arena DOM, built from the tree `DOMDocument::loadHTML()` makes (php2rust-dom-html, the parser PHP runs, in place of html5ever with libxml emulated on top) |
+| league/commonmark (`CommonMarkConverter`, what `DefaultMarkdown` picks first) | [php2rs-league-commonmark](https://github.com/php2rust/league--commonmark-rs) (by git) | the port of the same library: its HTML, options and extensions. Until 26 December 2026 this crate used pulldown-cmark, which has no league options |
+| league/html-to-markdown | [php2rs-thephpleague-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs) (by git; ported here first, moved there with its history; re-exported as `twig_markdown_extra::html_to_markdown`), on [`php2rs_compatibility_tools::dom_html`](https://github.com/php2rust/compatibility-tools/tree/main/crates/php2rust-dom-html) (php2rs-compatibility-tools; libxml2 2.9.14's HTML parser) | the Rust HTML-to-Markdown crates (htmd, html2md, html-to-markdown-rs, h2m) each write their own Markdown dialect; none gives league's output, which the filter's users see. The converters are ported one by one over an arena DOM, built from the tree `DOMDocument::loadHTML()` makes (`php2rs_compatibility_tools::dom_html`, the parser PHP runs, in place of html5ever with libxml emulated on top) |
 
 ## Contract
 
@@ -31,13 +31,9 @@ PHP League.
 The PHP oracle (`scripts/record.sh twig-markdown-extra`) records the
 filter vectors and the two fixtures into `tests/data/markdown_extra.json`;
 league's HtmlConverterTest is recorded and run in
-php2rust-html-to-markdown, whose README lists its known differences from
+php2rs-thephpleague-html-to-markdown, whose README lists its known differences from
 PHP (an iconv `<meta>` charset, e-mail links, custom environments).
 
-## Known differences from PHP
+## Differences from PHP
 
-| Area | PHP | This port | Why |
-|---|---|---|---|
-| Markdown libraries | `DefaultMarkdown` takes league/commonmark, then michelf/php-markdown, erusev/parsedown, then tempest/markdown; `MichelfMarkdown`, `ErusevMarkdown` and `TempestMarkdown` exist | `LeagueMarkdown` and `DefaultMarkdown` only, both `CommonMark` | no Rust port of the other three dialects |
-| league's extensions | any object of a class that implements `ExtensionInterface` | the classes of `League\CommonMark\Extension`, but not `FrontMatterExtension`; another class is refused with a `LogicException` | an extension of the application is Rust code: give it to league--commonmark-rs's environment in an own `MarkdownInterface` |
-| Converter cache | `static $converters`, for the request | a thread-local list, for the thread's life | PHP clears it at the end of each request; both keep 100 at most |
+[docs/differences.md](../../docs/differences.md#twigmarkdown-extra-3311) lists them, with their reasons and tests.

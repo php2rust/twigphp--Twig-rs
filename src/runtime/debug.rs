@@ -2,8 +2,8 @@
 //!
 //! Upstream: twig/twig src/Extension/DebugExtension.php
 
-use php_value::var_dump::var_dump;
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::var_dump::var_dump;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 
 use super::{Call, R};
 use crate::error::Error;
@@ -13,7 +13,7 @@ use crate::template::TemplateWrapper;
 ///
 /// `var_dump()` of the arguments, or of the context without its templates;
 /// null when the environment is not in debug mode. An object is refused (a
-/// logic error): php2rust-value's `var_dump()` cannot print object handles.
+/// logic error): compatibility-tools' `value`'s `var_dump()` cannot print object handles.
 pub fn dump(call: &Call<'_>, vars: Vec<Value>) -> R {
     if !call.env.is_debug() {
         return Ok(Value::Null);

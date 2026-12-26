@@ -8,6 +8,9 @@ use icu_calendar::AnyCalendarKind;
 use icu_calendar::preferences::CalendarPreferences;
 use icu_time::TimeZone;
 use jiff::tz::{Offset, TimeZone as JiffZone};
+use php2rs_compatibility_tools::date;
+use php2rs_compatibility_tools::date::DateTimeImmutable;
+use php2rs_compatibility_tools::intl::{Locale, MAX_LOCALE_LEN};
 
 use crate::date_pattern::{Compiled, Instant};
 use crate::date_patterns::{self, STYLES};
@@ -244,12 +247,11 @@ impl IntlDateFormatter {
     ) -> Result<Self, Error> {
         let locale = match locale {
             Some(l) if !l.is_empty() => l.to_owned(),
-            _ => php_intl::Locale::get_default(),
+            _ => Locale::get_default(),
         };
-        if locale.len() > php_intl::MAX_LOCALE_LEN {
+        if locale.len() > MAX_LOCALE_LEN {
             return Err(Error::IntlException(format!(
-                "Locale string too long, should be no longer than {} characters: U_ILLEGAL_ARGUMENT_ERROR",
-                php_intl::MAX_LOCALE_LEN
+                "Locale string too long, should be no longer than {MAX_LOCALE_LEN} characters: U_ILLEGAL_ARGUMENT_ERROR"
             )));
         }
         let relative = |t: i32| (Self::RELATIVE_FULL..=Self::RELATIVE_SHORT).contains(&t);
@@ -268,7 +270,7 @@ impl IntlDateFormatter {
         let zone_id = match (timezone, &calendar) {
             (Some(z), _) => z.to_owned(),
             (None, Calendar::Object(c)) => c.get_time_zone_id().to_owned(),
-            (None, Calendar::Type(_)) => php_date::date_default_timezone_get().get_name(),
+            (None, Calendar::Type(_)) => date::date_default_timezone_get().get_name(),
         };
         let zone = zone(&zone_id)?;
         if let Calendar::Type(c) = calendar
@@ -464,7 +466,7 @@ impl IntlDateFormatter {
 
     /// `format($dateTime)` with a `DateTimeInterface`: its instant, to the
     /// millisecond, in the formatter's zone (not the object's).
-    pub fn format_datetime(&self, datetime: &php_date::DateTimeImmutable) -> Result<String, Error> {
+    pub fn format_datetime(&self, datetime: &DateTimeImmutable) -> Result<String, Error> {
         let seconds: i64 = datetime.format("U").parse().unwrap_or(0);
         let micros: i64 = datetime.format("u").parse().unwrap_or(0);
         self.format_millis(seconds * 1000 + micros / 1000)

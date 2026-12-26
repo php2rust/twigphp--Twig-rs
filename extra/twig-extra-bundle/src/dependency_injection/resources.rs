@@ -6,8 +6,8 @@
 //! `FileLocator(\dirname(__DIR__).'/Resources/config')` gives it (this
 //! crate's directory standing for the bundle's), and [`ResourcesLocator`]
 //! finds those names there. As the files do not exist on disk, a
-//! container that tracks resources tracks their non-existence (README,
-//! "Known differences").
+//! container that tracks resources tracks their non-existence (see
+//! docs/differences.md).
 //!
 //! The files pick `service()` or the older `ref()` by which exists; the
 //! port has `service()`.
@@ -25,7 +25,7 @@
     reason = "the Upstream line names markdown_league.php as sources.sh reads it"
 )]
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use symfony_config::file_locator::{FileLocator, FileLocatorInterface};
 use symfony_config::{Error as ConfigError, Located};
 use symfony_dependency_injection::argument::IteratorArgument;

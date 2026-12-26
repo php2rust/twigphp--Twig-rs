@@ -3,7 +3,7 @@
 //! `url`), custom escapers and safe classes.
 //!
 //! `js`, `css`, `html_attr` and `html_attr_relaxed` convert a string of
-//! another charset to UTF-8 and back with php2rust-iconv, as does `html`
+//! another charset to UTF-8 and back with php2rs-ext-iconv, as does `html`
 //! for a charset that `htmlspecialchars()` does not know. `html` escapes
 //! the bytes of the charsets it knows: a sequence that is invalid in a
 //! multibyte one (`Big5`, `EUC-JP`…) is kept, where PHP substitutes it.
@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::{fmt, str};
 
-use php_value::{PhpString, Value, url};
+use php2rs_compatibility_tools::value::{Object, PhpString, Value, url};
 
 use crate::error::Error;
 use crate::markup::Markup;
@@ -93,7 +93,7 @@ impl EscaperRuntime {
         }
     }
 
-    fn is_safe_class(&self, object: &php_value::Object, strategy: &[u8]) -> bool {
+    fn is_safe_class(&self, object: &Object, strategy: &[u8]) -> bool {
         let matches = |strategies: &Vec<Vec<u8>>| {
             strategies
                 .iter()

@@ -3,7 +3,7 @@
 //!
 //! Upstream: twig/markdown-extra Resources/functions.php
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use symfony_deprecation_contracts::trigger_deprecation;
 use twig::Error;
 

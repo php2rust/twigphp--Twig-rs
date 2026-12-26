@@ -15,10 +15,10 @@
 )]
 use std::sync::Arc;
 
-use php_value::args::Parameter;
-use php_value::object::ArrayIterator;
-use php_value::value::{PhpObject, Thrown, Value};
-use php_value::{Key, PhpArray, PhpString};
+use php2rs_compatibility_tools::value::args::Parameter;
+use php2rs_compatibility_tools::value::object::ArrayIterator;
+use php2rs_compatibility_tools::value::value::{PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString};
 
 fn s(text: &str) -> Value {
     Value::String(PhpString::from(text.as_bytes().to_vec()))

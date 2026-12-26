@@ -16,9 +16,9 @@
 
 use std::cell::RefCell;
 
-use php_value::array::Key;
-use php_value::value::{PhpObject, Thrown};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::array::Key;
+use php2rs_compatibility_tools::value::value::{PhpObject, Thrown};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use twig::runtime::sandbox::is_sandboxed;
 use twig::runtime::{Call, R, to_php_string};
 

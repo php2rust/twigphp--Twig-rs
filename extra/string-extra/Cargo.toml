@@ -1,10 +1,17 @@
 [package]
-name = "php2rust-twig-string-extra"
-version = "0.1.0"
+name = "php2rs-twigphp-string-extra"
+# This crate's own version, then the version of twig/string-extra it ports.
+version = "0.1.0+3.32.1"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
-description = "Port of twig/string-extra: the u, slug, plural and singular filters"
+description = "Unofficial Rust port of twig/string-extra: the u, slug, plural and singular filters"
+repository = "https://github.com/php2rust/twigphp--Twig-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "twig", "template", "string"]
+include = ["/src", "/README.md", "/LICENSE*"]
 # The tests build as one binary (tests/main.rs) instead of one per file:
 # one link and one set of build artifacts.
 autotests = false
@@ -18,16 +25,15 @@ path = "tests/main.rs"
 name = "twig_string_extra"
 
 [dependencies]
-php-pcre = { workspace = true }
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["regex", "value"] }
 # UnicodeString, the slugger and the inflectors (php2rust/symfony--symfony-rs).
 symfony-string = { workspace = true }
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [build-dependencies]
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 serde_json = "1.0.154"
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [dev-dependencies]
 serde_json = "1.0.154"

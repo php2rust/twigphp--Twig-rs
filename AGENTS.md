@@ -14,20 +14,20 @@ Templates are compiled to Rust ahead of time; the runtime runs them.
    assertions, and mark them `ported` in `parity/twig/twig.tsv`. Record
    vectors from real PHP for what tests leave open (a recorder in
    `oracle/recorders/`, a target in `scripts/record.sh`).
-3. Update the crate README's contract table, and its "Known differences
-   from PHP" table for any behaviour that cannot be kept. Nothing outside
+3. Update the crate README's contract table, and `docs/differences.md` for
+   any behaviour that cannot be kept. Nothing outside
    the contract table is claimed.
 
 ## Rules
 
 - No PHP source code (php-src) in this repository. twig/twig's source and
   tests (BSD-3-Clause) are the specification. PHP's own behaviour belongs
-  in php2rust/compatibility-tools (php2rust-value and the other crates),
+  in php2rust/compatibility-tools (`php2rs_compatibility_tools::value` and the other crates),
   learned from the oracle, when more than one repository's packages use
   it; otherwise it stays here, in the package that uses it or, for
   several packages of this repository, in a crate beside them (`ext/`).
-- `ext/` holds such crates: `ext/iconv` (php2rust-iconv, from
-  compatibility-tools with its history) and `ext/intl`. php2rust-dom-html
+- `ext/` holds such crates: `ext/iconv` (php2rs-ext-iconv, from
+  compatibility-tools with its history) and `ext/intl`. `php2rs_compatibility_tools::dom_html`
   (libxml2 2.9.14's HTML parser and serializer, by the owner's exception
   for libxml2 sources) moved to compatibility-tools on 4 December 2026,
   since css-to-inline-styles uses it too; no crate here takes code from

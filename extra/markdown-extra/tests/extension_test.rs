@@ -3,7 +3,7 @@
 //! returned (`data/markdown_extra.json`, "extension"): run in order on one
 //! thread, as PHP ran them in one process, since the extension keeps one
 //! converter for each options array. [`KNOWN_DIFFERENCES`] lists the
-//! inputs whose result differs (README.md, "Known differences"); the list
+//! inputs whose result differs (docs/differences.md); the list
 //! stays exact: each must still differ.
 //!
 //! Upstream: none
@@ -13,7 +13,7 @@ use twig_markdown_extra::runtime::html_to_markdown;
 use crate::{array, bytes, data, error_text};
 
 /// The inputs whose result differs: none since the parse is libxml's
-/// (php2rust-dom-html); `<p><em>x<p>y`, where html5ever built another
+/// (compatibility-tools' `dom_html`); `<p><em>x<p>y`, where html5ever built another
 /// tree, now matches.
 const KNOWN_DIFFERENCES: &[&str] = &[];
 

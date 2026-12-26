@@ -7,7 +7,7 @@
 //!
 //! Upstream: twig/string-extra extra/string-extra/StringExtension.php
 
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 use symfony_string::slugger::{AsciiSlugger, SluggerInterface};
 use symfony_string::{
     EnglishInflector, FrenchInflector, Inflector, SpanishInflector, UnicodeString,

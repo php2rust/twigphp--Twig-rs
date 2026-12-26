@@ -10,6 +10,7 @@
 
 use std::rc::Rc;
 
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use super::{Attr, Key, Node, NodeClass, NodeInterface};
@@ -883,7 +884,7 @@ fn matches_binary(left: Node, right: Node, lineno: i64) -> Result<Node, Error> {
             .attr("value")
             .and_then(|v| v.to_php_string())
             .unwrap_or_default();
-        if let Err(php_pcre::PcreError::Compile(message)) = php_pcre::Pcre::new(&regexp) {
+        if let Err(PcreError::Compile(message)) = Pcre::new(&regexp) {
             let mut text = b"Regexp \"".to_vec();
             text.extend_from_slice(&regexp);
             text.extend_from_slice(b"\" passed to \"matches\" is not valid: ");

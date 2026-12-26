@@ -9,7 +9,7 @@
 
 use std::rc::Rc;
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use symfony_deprecation_contracts::{Deprecation, collect};
 use twig::Environment;
 use twig::extension::Extension;

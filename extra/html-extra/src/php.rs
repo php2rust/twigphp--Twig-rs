@@ -7,7 +7,7 @@
 //!
 //! Upstream: none
 
-use php_value::{Key, PhpArray, PhpString, Thrown, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value};
 use twig::Error;
 use twig::markup::Markup;
 use twig::runtime::to_php_string;

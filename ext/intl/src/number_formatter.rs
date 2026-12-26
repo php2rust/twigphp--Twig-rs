@@ -14,6 +14,7 @@ use std::iter;
 use fixed_decimal::{RoundingIncrement, UnsignedDecimal, UnsignedRoundingMode};
 use icu_properties::CodePointMapData;
 use icu_properties::props::GeneralCategory;
+use php2rs_compatibility_tools::intl::{self, MAX_LOCALE_LEN};
 
 use crate::number_data::{self, Locale, SYMBOLS};
 use crate::number_pattern::{self, Pattern, Properties, Token};
@@ -103,12 +104,11 @@ enum Precision {
 fn checked_locale(locale: Option<&str>) -> Result<String, Error> {
     let locale = match locale {
         Some(l) if !l.is_empty() => l.to_owned(),
-        _ => php_intl::Locale::get_default(),
+        _ => intl::Locale::get_default(),
     };
-    if locale.len() > php_intl::MAX_LOCALE_LEN {
+    if locale.len() > MAX_LOCALE_LEN {
         return Err(Error::IntlException(format!(
-            "Locale string too long, should be no longer than {} characters: U_ILLEGAL_ARGUMENT_ERROR",
-            php_intl::MAX_LOCALE_LEN
+            "Locale string too long, should be no longer than {MAX_LOCALE_LEN} characters: U_ILLEGAL_ARGUMENT_ERROR"
         )));
     }
     Ok(locale)
