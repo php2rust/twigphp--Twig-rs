@@ -1,0 +1,13 @@
+[package]
+name = "php2rust-twig-cache-extra"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "The old name of php2rs-twigphp-cache-extra; use that crate instead"
+
+[dependencies]
+new = { package = "php2rs-twigphp-cache-extra", path = "../../extra/cache-extra" }
+
+[lints]
+workspace = true

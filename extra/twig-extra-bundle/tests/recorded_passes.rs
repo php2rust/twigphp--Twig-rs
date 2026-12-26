@@ -15,7 +15,7 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use serde_json::{Value as Json, json};
 use symfony_dependency_injection::compiler::CompilerPassInterface;
 use symfony_dependency_injection::container_builder::ContainerBuilder;

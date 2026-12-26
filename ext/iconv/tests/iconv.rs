@@ -6,7 +6,7 @@
 //! Upstream: none
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use php2rust_iconv::{Error, iconv};
+use php2rs_ext_iconv::{Error, iconv};
 use serde_json::Value as Json;
 
 fn base64(text: &str) -> Vec<u8> {

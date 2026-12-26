@@ -16,7 +16,7 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::string;
+use php2rs_compatibility_tools::value::string;
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::callable::TwigCallable;

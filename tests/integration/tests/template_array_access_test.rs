@@ -15,8 +15,8 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use php_value::object::{ArrayIterator, ArrayObject};
-use php_value::{Key, PhpArray, PhpObject, Value};
+use php2rs_compatibility_tools::value::object::{ArrayIterator, ArrayObject};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, Value};
 use twig::extension::Extension;
 use twig::extension::sandbox::SandboxExtension;
 use twig::sandbox::SecurityPolicy;

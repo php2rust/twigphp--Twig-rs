@@ -3,7 +3,7 @@
 //!
 //! Upstream: twig/twig src/ExpressionParser/Infix/ArgumentsTrait.php src/ExpressionParser/Infix/ArrowExpressionParser.php src/ExpressionParser/Infix/AssignmentExpressionParser.php src/ExpressionParser/Infix/BinaryOperatorExpressionParser.php src/ExpressionParser/Infix/ConditionalTernaryExpressionParser.php src/ExpressionParser/Infix/DotExpressionParser.php src/ExpressionParser/Infix/FilterExpressionParser.php src/ExpressionParser/Infix/FunctionExpressionParser.php src/ExpressionParser/Infix/IsExpressionParser.php src/ExpressionParser/Infix/IsNotExpressionParser.php src/ExpressionParser/Infix/SquareBracketExpressionParser.php
 
-use php_value::numeric::Number;
+use php2rs_compatibility_tools::value::numeric::Number;
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use super::prefix::parse_spread;

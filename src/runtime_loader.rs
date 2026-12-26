@@ -12,7 +12,7 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use psr_container::ContainerInterface;
 
 use crate::error::Error;

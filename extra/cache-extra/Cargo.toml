@@ -1,10 +1,17 @@
 [package]
-name = "php2rust-twig-cache-extra"
-version = "0.1.0"
+name = "php2rs-twigphp-cache-extra"
+# This crate's own version, then the version of twig/cache-extra it ports.
+version = "0.1.0+3.32.1"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
-description = "Port of twig/cache-extra: the cache tag, over symfony-cache's pools"
+description = "Unofficial Rust port of twig/cache-extra: the cache tag, over symfony-cache's pools"
+repository = "https://github.com/php2rust/twigphp--Twig-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "twig", "template", "cache"]
+include = ["/src", "/README.md", "/LICENSE*"]
 # The tests build as one binary (tests/main.rs) instead of one per file:
 # one link and one set of build artifacts.
 autotests = false
@@ -18,16 +25,16 @@ path = "tests/main.rs"
 name = "twig_cache_extra"
 
 [dependencies]
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 psr-cache = { workspace = true }
 symfony-cache = { workspace = true }
 symfony-cache-contracts = { workspace = true }
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [build-dependencies]
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 serde_json = "1.0.154"
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [dev-dependencies]
 serde_json = "1.0.154"

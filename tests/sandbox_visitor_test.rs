@@ -86,7 +86,7 @@ fn testSelfIsNeverWrapped() {
 /// `Error`.
 #[test]
 fn yield_from_echoes_each_chunk() {
-    use php_value::{PhpArray, Value};
+    use php2rs_compatibility_tools::value::{PhpArray, Value};
     use twig::runtime::yield_from;
 
     let mut chunks = PhpArray::new();

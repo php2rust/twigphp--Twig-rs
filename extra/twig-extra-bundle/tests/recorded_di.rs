@@ -17,7 +17,7 @@
 
 use std::sync::Arc;
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use serde_json::{Value as Json, json};
 use symfony_config::definition::Processor;
 use symfony_dependency_injection::argument::IteratorArgument;

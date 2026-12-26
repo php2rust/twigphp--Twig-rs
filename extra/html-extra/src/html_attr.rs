@@ -1,7 +1,7 @@
 //! Port of the `HtmlAttr` value classes: `AttributeValueInterface`,
 //! `MergeableInterface`, `SeparatedTokenList` and `InlineStyle`.
 //!
-//! The two classes are PHP objects (`php_value::PhpObject`), so templates
+//! The two classes are PHP objects (`php2rs_compatibility_tools::value::PhpObject`), so templates
 //! hold them as `html_attr_type` returns them and can call their public
 //! methods. A PHP object of another class takes part through the two
 //! interfaces when it says it implements them (`instance_of()`), by its
@@ -11,7 +11,7 @@
 
 use std::slice;
 
-use php_value::{PhpArray, PhpObject, PhpString, Thrown, Value, numeric};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value, numeric};
 use twig::Error;
 
 use crate::php::{self, TRIM, is_iterable, spread};

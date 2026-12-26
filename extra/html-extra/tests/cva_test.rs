@@ -6,8 +6,8 @@
 //!
 //! Upstream: twig/html-extra Tests/CvaTest.php
 
-use php_value::object::{ArrayObject, GenericObject};
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::object::{ArrayObject, GenericObject};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use twig_html_extra::{Cva, php};
 
 use crate::{array_of, bytes, data, text, value};

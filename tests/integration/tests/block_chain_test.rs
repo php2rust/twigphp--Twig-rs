@@ -11,9 +11,9 @@
 use std::fmt;
 use std::rc::Rc;
 
-use php_value::PhpArray;
-use php_value::object::StdClass;
-use php_value::value::Value;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::value::Value;
 use twig::block_chain::{BlockChain, ChainTemplate};
 use twig::error::{Error, ErrorKind};
 use twig::extension::Extension;

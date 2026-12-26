@@ -14,8 +14,8 @@
 
 use std::rc::Rc;
 
-use php_value::object::StdClass;
-use php_value::{PhpArray, Thrown, Value, error_handler};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value, error_handler};
 use twig::template::{BlockRef, Blocks, Template};
 use twig::{Environment, Error, ErrorKind};
 

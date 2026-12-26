@@ -10,7 +10,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use twig::template::Template;
 use twig::twig_macro::{MacroBody, TwigMacro};
 use twig::{Environment, Error, ErrorKind, Source};

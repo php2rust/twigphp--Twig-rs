@@ -1,4 +1,4 @@
-# php2rust-ext-intl
+# php2rs-ext-intl
 
 PHP 8.4's `IntlDateFormatter`, `NumberFormatter` and `IntlCalendar` as
 they format on ICU 78.3, for intl-extra's `format_date`, `format_time`,
@@ -26,7 +26,7 @@ How it works:
 - the week rules (`w`, `W`, `Y`, `e`, `c`) are ICU4X's first day of the
   week with CLDR's minimum days (`src/week.rs`);
 - the local time of an instant comes from jiff's copy of the IANA time
-  zone database, the copy php2rust-date reads.
+  zone database, the copy `php2rs_compatibility_tools::date` reads.
 
 `scripts/record.sh intl-date` records `tests/data/date.json`;
 `scripts/intl_date_patterns.py` writes the three tables from it.
@@ -155,6 +155,6 @@ These are refused (`Error::Unsupported`), never formatted differently:
 Dependencies: `icu_calendar`, `icu_datetime`, `icu_decimal`,
 `icu_locale`, `icu_locale_core`, `icu_properties`, `icu_time` (all `~2.3`, kept below 2.4,
 which moves to CLDR 49), `fixed_decimal`, `writeable`, `jiff`, and
-php2rust/compatibility-tools' php2rust-intl (`Locale::getDefault()`,
-`locale_parse()`) and php2rust-date (`DateTimeImmutable`, the default
+php2rust/compatibility-tools' `php2rs_compatibility_tools::intl` (`Locale::getDefault()`,
+`locale_parse()`) and `php2rs_compatibility_tools::date` (`DateTimeImmutable`, the default
 time zone).

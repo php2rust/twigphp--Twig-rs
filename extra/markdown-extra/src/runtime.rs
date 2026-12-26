@@ -15,8 +15,8 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::str;
 
-use php_value::serialize::serialize;
-use php_value::{PhpArray, PhpString, Value};
+use php2rs_compatibility_tools::value::serialize::serialize;
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
 use twig::Error;
 use twig::runtime::{Call, R, to_php_string};
 

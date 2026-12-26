@@ -24,7 +24,7 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::environment::Environment;
 use crate::error::Error;

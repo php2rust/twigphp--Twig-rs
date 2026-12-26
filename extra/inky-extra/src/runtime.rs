@@ -3,7 +3,7 @@
 //!
 //! Upstream: twig/inky-extra extra/inky-extra/InkyExtension.php
 
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpString, Value};
 use twig::Error;
 use twig::runtime::{Call, R, to_php_string};
 
@@ -15,7 +15,7 @@ use crate::pinky::{self, php_dom_html as html};
 ///
 /// `DOMDocument::loadHTML()`'s `ValueError` for an empty body; a
 /// `RuntimeException` for a `<meta>` charset `saveHTML()` would convert to
-/// with iconv (README.md, "Known differences").
+/// with iconv (docs/differences.md).
 pub fn inky(body: &[u8]) -> Result<Vec<u8>, Error> {
     let doc = pinky::transform_string(body)
         .map_err(|_| Error::exception("ValueError", pinky::EmptySource::MESSAGE))?;

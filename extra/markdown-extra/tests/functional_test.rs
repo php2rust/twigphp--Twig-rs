@@ -7,8 +7,8 @@
 //!
 //! Upstream: twig/markdown-extra Tests/FunctionalTest.php
 
-use php_pcre::Pcre;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::regex::Pcre;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use twig::EnvironmentOptions;
 use twig::loader::CompiledEntry;
 use twig_markdown_extra::runtime::{cached_converters, html_to_markdown};

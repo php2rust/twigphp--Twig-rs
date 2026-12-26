@@ -18,9 +18,9 @@
 
 use std::vec;
 
-use php_value::iteration::{Keys, PairsIterator, PhpIterator};
-use php_value::value::{PhpObject, Thrown};
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::iteration::{Keys, PairsIterator, PhpIterator};
+use php2rs_compatibility_tools::value::value::{PhpObject, Thrown};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::{Error, ErrorKind, R, call_arrow};
 use crate::environment::Environment;

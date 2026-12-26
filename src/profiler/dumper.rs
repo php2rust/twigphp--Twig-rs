@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use super::Profile;
 use crate::runtime::core::php_sprintf;

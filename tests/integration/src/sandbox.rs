@@ -10,8 +10,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use php_value::value::{PhpObject, Thrown, Value};
-use php_value::{PhpArray, PhpString};
+use php2rs_compatibility_tools::value::value::{PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString};
 use twig::Environment;
 use twig::runtime::{Call, R, bytes, s};
 

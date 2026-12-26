@@ -13,6 +13,6 @@ pub mod runtime;
 pub use extension::MarkdownExtension;
 pub use league::CommonMarkConverter;
 /// league/html-to-markdown, ported in php2rust/thephpleague--html-to-markdown-rs.
-pub use php2rust_html_to_markdown as html_to_markdown;
-pub use php2rust_html_to_markdown::HtmlConverter;
+pub use php2rs_thephpleague_html_to_markdown as html_to_markdown;
+pub use php2rs_thephpleague_html_to_markdown::HtmlConverter;
 pub use runtime::{DefaultMarkdown, LeagueMarkdown, MarkdownInterface, MarkdownRuntime};

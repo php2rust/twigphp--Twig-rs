@@ -10,7 +10,7 @@
 //!
 //! Upstream: twig/extra-bundle LeagueCommonMarkConverterFactory.php
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use twig::Error;
 use twig_markdown_extra::CommonMarkConverter;
 

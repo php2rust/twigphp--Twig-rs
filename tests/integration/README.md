@@ -1,6 +1,6 @@
 # Twig integration fixtures
 
-Private workspace test crate for the core crate (php2rust-twig, the repository root): a port of twig/twig's
+Private workspace test crate for the core crate (php2rs-twigphp-twig, the repository root): a port of twig/twig's
 `tests/IntegrationTest.php` (v3.32.1). Its build script compiles every case
 of upstream's `tests/Fixtures/**/*.test` to Rust with `twig::compiler`, and
 `tests/integration.rs` runs each one against the result real Twig gave

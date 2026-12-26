@@ -16,7 +16,7 @@
 
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use symfony_config::definition::ConfigurationInterface;
 use symfony_config::definition::builder::TreeBuilder;
 use symfony_config::definition::exception::Error;

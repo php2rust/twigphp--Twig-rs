@@ -4,7 +4,7 @@
 //!
 //! Upstream: twig/markdown-extra Tests/LegacyFunctionsTest.php
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use twig_markdown_extra::functions::html_to_markdown;
 use twig_markdown_extra::runtime;
 

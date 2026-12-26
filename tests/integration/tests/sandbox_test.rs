@@ -14,9 +14,9 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::PhpArray;
-use php_value::object::GenericObject;
-use php_value::value::{PhpObject, Value};
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_compatibility_tools::value::object::GenericObject;
+use php2rs_compatibility_tools::value::value::{PhpObject, Value};
 use twig::error::{Error, ErrorKind};
 use twig::extension::Extension;
 use twig::extension::sandbox::SandboxExtension;

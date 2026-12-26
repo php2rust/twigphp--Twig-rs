@@ -12,7 +12,7 @@
 //!
 //! Upstream: twig/string-extra extra/string-extra/Tests/IntegrationTest.php
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use serde_json::Value as Json;
 use twig::loader::CompiledEntry;
 
@@ -60,15 +60,14 @@ fn testIntegration() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Templates whose output differs from PHP's (README.md, "Known
-/// differences"): what needs ICU's locale case mappings
-/// (`locale*()`), and an encoding PHP's `iconv()` refuses with a warning,
-/// which symfony-string refuses with an exception.
+/// Templates whose output differs from PHP's (docs/differences.md): an
+/// encoding PHP's `iconv()` refuses with a warning, which symfony-string
+/// refuses with an exception, and patterns with named groups, which
+/// symfony-string does not support.
 const KNOWN_DIFFERENCES: &[&str] = &[
-    r#"{{ "i"|u.localeUpper("tr") }}"#,
-    r#"{{ "i"|u.localeLower("tr") }}"#,
-    r#"{{ "i"|u.localeTitle("tr") }}"#,
     r#"{{ "é"|u.toByteString("x-unknown") }}"#,
+    r#"{{ "ab ac"|u.replaceMatches("/a(?<x>b)?(c)?/", m => m|json_encode) }}"#,
+    r#"{{ "ab ac"|u.replaceMatches("/(?<first>[a-z])(?<second>[a-z])/", m => m.second ~ m.first) }}"#,
 ];
 
 #[test]
@@ -85,7 +84,7 @@ fn edge_case_templates_render_as_in_php() {
     assert_eq!(
         KNOWN_DIFFERENCES.len(),
         known.len(),
-        "a known difference is gone: update README.md"
+        "a known difference is gone: update docs/differences.md"
     );
     assert!(
         failures.is_empty(),

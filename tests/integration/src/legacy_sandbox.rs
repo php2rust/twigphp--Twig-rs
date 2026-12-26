@@ -12,8 +12,8 @@
 use std::cell::Cell;
 use std::sync::{Arc, Weak};
 
-use php_value::value::{PhpObject, Thrown, Value};
-use php_value::{PhpArray, PhpString, ops};
+use php2rs_compatibility_tools::value::value::{PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, ops};
 use twig::Error;
 use twig::runtime::{Call, R, bytes, iteration, s, sandbox};
 

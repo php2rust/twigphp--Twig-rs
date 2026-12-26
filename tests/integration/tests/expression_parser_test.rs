@@ -15,8 +15,8 @@
 //!
 //! Upstream: twig/twig tests/ExpressionParserTest.php
 
-use php_value::compare::loose_equals;
-use php_value::{PhpString, Value};
+use php2rs_compatibility_tools::value::compare::loose_equals;
+use php2rs_compatibility_tools::value::{PhpString, Value};
 use serde_json::Value as Json;
 use twig::error::ErrorKind;
 use twig_integration::findings::{calls_count, reset_calls};

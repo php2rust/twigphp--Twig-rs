@@ -7,7 +7,7 @@
 //!
 //! Upstream: twig/twig tests/Extension/StringLoaderExtensionTest.php
 
-use php_value::{PhpArray, PhpString, Value, ops};
+use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value, ops};
 use twig::runtime::{Call, core, string_loader};
 
 use crate::findings_test::{environment, sets};

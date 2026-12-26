@@ -1,6 +1,6 @@
 //! Loader/FilesystemTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689:
 //! the tests that render templates a `FilesystemLoader` finds (the others
-//! are in php2rust-twig's tests). The templates are upstream's fixtures,
+//! are in php2rs-twigphp-twig's tests). The templates are upstream's fixtures,
 //! compiled by the build script as a build step would compile them (the
 //! `FILESYSTEM_SETS`); at run time a `CompiledLoader` finds the compiled
 //! template of the file the loader resolves a name to. Names and
@@ -10,7 +10,7 @@
 
 use std::rc::Rc;
 
-use php_value::PhpArray;
+use php2rs_compatibility_tools::value::PhpArray;
 use twig::loader::{CompiledEntry, CompiledLoader, FilesystemLoader, Loader};
 use twig::{Environment, EnvironmentOptions};
 

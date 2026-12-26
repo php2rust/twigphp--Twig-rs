@@ -18,8 +18,8 @@
 use std::sync::{Arc, LazyLock, Mutex};
 use std::{env, fs, process};
 
-use php_value::vectors::decode;
-use php_value::{Key, PhpArray, Value, php_array};
+use php2rs_compatibility_tools::value::vectors::decode;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
 use serde_json::Value as Json;
 use symfony_config::composer::set_installed_versions;
 use symfony_config::loader::LoaderInterface;

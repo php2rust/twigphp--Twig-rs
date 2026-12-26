@@ -10,8 +10,8 @@
 use std::path::PathBuf;
 use std::{env, fs, process};
 
-use php_value::value::same_object;
-use php_value::{PhpString, Value, php_array};
+use php2rs_compatibility_tools::value::value::same_object;
+use php2rs_compatibility_tools::value::{PhpString, Value, php_array};
 use twig::object::{EnvironmentObject, FilesystemLoaderObject, add_compiled_templates};
 
 use crate::filesystem_loader_test as filesystem;

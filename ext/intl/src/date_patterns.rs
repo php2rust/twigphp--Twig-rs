@@ -10,6 +10,7 @@ use std::sync::OnceLock;
 
 use icu_locale::{LocaleCanonicalizer, LocaleExpander};
 use icu_locale_core::LanguageIdentifier;
+use php2rs_compatibility_tools::intl;
 
 use crate::Error;
 
@@ -273,7 +274,7 @@ pub fn locate(locale: &str, invalid: impl Fn() -> Error) -> Result<Located, Erro
             (!key.is_empty()).then(|| (key.to_ascii_lowercase(), value.trim().to_owned()))
         })
         .collect();
-    let parts = php_intl::locale_parse(base).ok_or_else(&invalid)?;
+    let parts = intl::locale_parse(base).ok_or_else(&invalid)?;
     let get = |name: &str| {
         parts
             .iter()
@@ -360,7 +361,7 @@ pub fn locate(locale: &str, invalid: impl Fn() -> Error) -> Result<Located, Erro
 /// ([`locate`]), with its date data: refused where the data is not ICU's.
 pub fn resolve(locale: &str, invalid: impl Fn() -> Error) -> Result<Resolved, Error> {
     // ICU's iw (he) has other hour patterns than he's.
-    if php_intl::locale_parse(locale.split('@').next().unwrap_or_default())
+    if intl::locale_parse(locale.split('@').next().unwrap_or_default())
         .and_then(|parts| parts.into_iter().find(|(k, _)| k == "language"))
         .is_some_and(|(_, language)| language.eq_ignore_ascii_case("iw"))
     {

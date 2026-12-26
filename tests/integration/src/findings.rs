@@ -10,10 +10,10 @@ use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use php_value::PhpArray;
-use php_value::iteration::PhpIterator;
-use php_value::object::StdClass;
-use php_value::value::{PhpObject, Thrown, Value};
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_compatibility_tools::value::iteration::PhpIterator;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::value::{PhpObject, Thrown, Value};
 use twig::Error;
 use twig::runtime::{Call, R, to_php_string};
 

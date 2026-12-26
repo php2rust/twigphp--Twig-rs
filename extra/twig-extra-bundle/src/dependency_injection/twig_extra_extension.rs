@@ -21,7 +21,7 @@
 use std::mem;
 use std::sync::{Arc, Mutex};
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use symfony_config::definition::ConfigurationInterface;
 use symfony_config::loader::LoaderInterface;
 use symfony_dependency_injection::container_builder::ContainerBuilder;

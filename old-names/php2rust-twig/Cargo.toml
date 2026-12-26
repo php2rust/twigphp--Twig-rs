@@ -1,0 +1,13 @@
+[package]
+name = "php2rust-twig"
+version = "0.1.0"
+edition = "2024"
+license = "BSD-3-Clause"
+publish = false
+description = "The old name of php2rs-twigphp-twig; use that crate instead"
+
+[dependencies]
+new = { package = "php2rs-twigphp-twig", path = "../.." }
+
+[lints]
+workspace = true

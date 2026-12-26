@@ -7,8 +7,8 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use php_value::object::StdClass;
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use psr_container::{ContainerInterface, Throwable};
 use twig::runtime_loader::{ContainerRuntimeLoader, RuntimeLoaderInterface};
 

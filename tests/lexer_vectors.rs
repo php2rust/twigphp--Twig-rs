@@ -8,8 +8,8 @@
 //! Upstream: none
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::cast_possible_wrap)]
 
-use php_value::base64::decode;
-use php_value::numeric::Number;
+use php2rs_compatibility_tools::value::base64::decode;
+use php2rs_compatibility_tools::value::numeric::Number;
 use serde_json::Value as Json;
 use twig::token::TokenType;
 use twig::{Lexer, LexerOptions, Source, TokenValue};

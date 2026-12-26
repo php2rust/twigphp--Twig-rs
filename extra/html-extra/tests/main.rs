@@ -19,8 +19,8 @@ mod stubs;
 
 use std::rc::Rc;
 
-use php_value::object::{ArrayIterator, EnumCase, StdClass};
-use php_value::{Key, PhpArray, PhpString, Value, base64, numeric};
+use php2rs_compatibility_tools::value::object::{ArrayIterator, EnumCase, StdClass};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, base64, numeric};
 use serde_json::{Value as Json, json};
 use twig::loader::{CompiledArrayLoader, CompiledEntry};
 use twig::{Environment, EnvironmentOptions};

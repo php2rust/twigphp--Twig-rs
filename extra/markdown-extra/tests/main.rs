@@ -18,7 +18,7 @@ mod legacy_functions_test;
 
 use std::rc::Rc;
 
-use php_value::{Key, PhpArray, PhpString, Value, base64};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, base64};
 use serde_json::Value as Json;
 use twig::loader::{CompiledArrayLoader, CompiledEntry};
 use twig::runtime_loader::{FactoryRuntimeLoader, Runtime};

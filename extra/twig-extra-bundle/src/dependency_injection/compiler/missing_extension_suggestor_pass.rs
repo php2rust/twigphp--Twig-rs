@@ -8,7 +8,7 @@
 //!
 //! Upstream: twig/extra-bundle DependencyInjection/Compiler/MissingExtensionSuggestorPass.php
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use symfony_dependency_injection::Reference;
 use symfony_dependency_injection::compiler::CompilerPassInterface;
 use symfony_dependency_injection::container_builder::ContainerBuilder;

@@ -11,7 +11,7 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::environment::Environment;

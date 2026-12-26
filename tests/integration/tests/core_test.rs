@@ -26,9 +26,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use php_value::iteration::{Generator, PhpIterator};
-use php_value::object::{ArrayIterator, ArrayObject, GenericObject};
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, ops};
+use php2rs_compatibility_tools::date;
+use php2rs_compatibility_tools::value::iteration::{Generator, PhpIterator};
+use php2rs_compatibility_tools::value::object::{ArrayIterator, ArrayObject, GenericObject};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, ops};
 use symfony_deprecation_contracts::collect;
 use twig::extension::sandbox::SandboxExtension;
 use twig::markup::Markup;
@@ -100,10 +101,10 @@ fn core_extension_keeps_the_default_timezone_of_its_first_use() {
     };
     let twig = environment_with(&set, Vec::new());
     let first = render(&twig);
-    php_date::date_default_timezone_set("Asia/Tokyo");
+    date::date_default_timezone_set("Asia/Tokyo");
     let second = render(&twig);
     let other = render(&environment_with(&set, Vec::new()));
-    php_date::date_default_timezone_set("UTC");
+    date::date_default_timezone_set("UTC");
 
     assert_eq!(
         [first, second, other],

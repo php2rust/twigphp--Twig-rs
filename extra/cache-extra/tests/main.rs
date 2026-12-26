@@ -15,7 +15,7 @@ mod integration_test;
 
 use std::rc::Rc;
 
-use php_value::{Key, PhpArray, PhpString, Value, base64};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, base64};
 use serde_json::Value as Json;
 use symfony_cache::ArrayAdapter;
 use twig::loader::{CompiledArrayLoader, CompiledEntry};

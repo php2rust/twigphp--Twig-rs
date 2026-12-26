@@ -16,7 +16,7 @@
 use std::fmt::Debug;
 use std::rc::Rc;
 
-use php_value::{PhpArray, Value};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use twig::runtime::to_php_string;
 use twig::template::{Blocks, Template};
 use twig::{Environment, Error, ErrorKind, Source};

@@ -31,7 +31,7 @@ use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::{fmt, ptr};
 
-use php_value::{PhpArray, PhpObject, PhpString, Value};
+use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, Value};
 
 use crate::environment::Environment;
 use crate::error::Error;
@@ -978,11 +978,7 @@ impl PhpObject for TemplateWrapper {
         .collect()
     }
 
-    fn call_method(
-        &self,
-        name: &str,
-        _arguments: &[Value],
-    ) -> Option<Result<Value, php_value::Thrown>> {
+    fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
         match name.to_ascii_lowercase().as_str() {
             "gettemplatename" => Some(Ok(Value::String(PhpString::from(self.name.clone())))),
             _ => None,

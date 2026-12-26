@@ -7,8 +7,10 @@
 use std::rc::Rc;
 use std::{slice, thread};
 
-use php_value::value::same_object;
-use php_value::{Key, PhpArray, PhpObject, PhpString, Thrown, Value, php_array};
+use php2rs_compatibility_tools::value::value::same_object;
+use php2rs_compatibility_tools::value::{
+    Key, PhpArray, PhpObject, PhpString, Thrown, Value, php_array,
+};
 use twig::extension::Extension;
 use twig::extension::debug::DebugExtension;
 use twig::object::{

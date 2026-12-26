@@ -1,7 +1,7 @@
-# php2rust-twig-extra-bundle
+# php2rs-twigphp-twig-extra-bundle
 
 A port of `twig/extra-bundle` v3.32.0
-(`6e062c19`) for the [php2rust-twig](../..) compiler and runtime (library
+(`6e062c19`) for the [php2rs-twigphp-twig](../..) compiler and runtime (library
 name `twig_extra_bundle`). twig/extra-bundle is copyright (c) Fabien
 Potencier, MIT ([LICENSE](LICENSE)). Unofficial, not affiliated with or
 endorsed by Twig or Symfony.
@@ -23,18 +23,10 @@ endorsed by Twig or Symfony.
 ExtensionsTest checks the catalog against the eight extra packages, all in
 this repository.
 
-## Known differences
+## Differences from PHP
 
-- The `Resources/config/*.php` files cannot ship with the port (no PHP
-  source in this repository), so each is a Rust function registered on the
-  `PhpFileLoader` under the path upstream's locator gives it (this crate's
-  `Resources/config` directory), and `ResourcesLocator` finds those names
-  there. A container that tracks resources tracks their absence
-  (`FileExistenceResource`) where PHP tracks the files.
-- `class_exists()` (is an extra package, or league/commonmark, installed?)
-  asks the container's class registry: register the extension classes of
-  the packages an application uses, and `CommonMarkConverter` to get
-  `markdown_league.php`'s services.
+[docs/differences.md](../../docs/differences.md#twigextra-bundle-3320) lists them, with their reasons and
+tests.
 
 ## IntegrationTest
 

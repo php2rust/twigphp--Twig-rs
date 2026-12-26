@@ -29,9 +29,9 @@ pub use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::iteration::Keys;
-pub use php_value::{Key, PhpArray, PhpString, Value, ops};
-use php_value::{compare, object, string as php_string};
+use php2rs_compatibility_tools::value::iteration::Keys;
+pub use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, ops};
+use php2rs_compatibility_tools::value::{Thrown, compare, object, string as php_string};
 
 pub use crate::environment::Environment;
 pub use crate::error::{Error, ErrorKind};
@@ -502,6 +502,26 @@ pub fn markup_unless_empty(env: &Environment, value: &Value) -> R {
     Ok(Markup::value(to_php_string(value)?, env.charset_string()))
 }
 
+/// What a PHP closure's call gives. `Closure::call()` of compatibility-tools
+/// returns the value alone up to its commit 9c22f0b, and the value or what
+/// the closure throws after it; the repositories move to the new form one
+/// after the other, so this crate builds with both.
+pub(crate) trait ClosureResult {
+    fn returned(self) -> Result<Value, Thrown>;
+}
+
+impl ClosureResult for Value {
+    fn returned(self) -> Result<Value, Thrown> {
+        Ok(self)
+    }
+}
+
+impl ClosureResult for Result<Value, Thrown> {
+    fn returned(self) -> Result<Value, Thrown> {
+        self
+    }
+}
+
 /// Calls an arrow function or a closure value: `$arrow(...$arguments)`.
 pub fn call_arrow(env: &Environment, arrow: &Value, arguments: &[Value]) -> R {
     if let Value::Object(o) = arrow {
@@ -512,7 +532,7 @@ pub fn call_arrow(env: &Environment, arrow: &Value, arguments: &[Value]) -> R {
             return f(env, arguments);
         }
         if let Some(closure) = o.downcast_ref::<object::Closure>() {
-            return Ok(closure.call(arguments));
+            return Ok(closure.call(arguments).returned()?);
         }
         return Err(Error::exception(
             "Error",

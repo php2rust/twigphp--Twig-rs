@@ -1,10 +1,17 @@
 [package]
-name = "php2rust-twig-clock-extra"
-version = "0.1.0"
+name = "php2rs-twigphp-clock-extra"
+# This crate's own version, then the version of twig/clock-extra it ports.
+version = "0.1.0+3.32.0"
 edition = "2024"
 license = "MIT"
+# Not published before the owner's decision.
 publish = false
-description = "Port of twig/clock-extra: the now() and today() functions, on a PSR-20 clock"
+description = "Unofficial Rust port of twig/clock-extra: the now() and today() functions, on a PSR-20 clock"
+repository = "https://github.com/php2rust/twigphp--Twig-rs"
+homepage = "https://www.php2rust.io/"
+readme = "README.md"
+keywords = ["php", "php2rust", "twig", "template", "clock"]
+include = ["/src", "/README.md", "/LICENSE*"]
 # The tests build as one binary (tests/main.rs) instead of one per file:
 # one link and one set of build artifacts.
 autotests = false
@@ -18,14 +25,13 @@ path = "tests/main.rs"
 name = "twig_clock_extra"
 
 [dependencies]
-php-date = { workspace = true }
-php-value = { workspace = true }
+php2rs-compatibility-tools = { workspace = true, features = ["date", "value"] }
 # The PSR-20 `ClockInterface` (`PsrClockInterface`) and its clocks.
 symfony-clock = { workspace = true }
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [build-dependencies]
-twig = { package = "php2rust-twig", path = "../.." }
+twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 
 [dev-dependencies]
 rstest = "0.26.1"

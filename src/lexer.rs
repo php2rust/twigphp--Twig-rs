@@ -38,7 +38,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::{fmt, mem};
 
-use php_value::numeric::{Number, numeric_value};
+use php2rs_compatibility_tools::regex::Pcre;
+use php2rs_compatibility_tools::value::numeric::{Number, numeric_value};
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::error::Error;
@@ -171,7 +172,7 @@ fn line_char_table(class: &[u8]) -> Option<[bool; 256]> {
     let mut pattern = br"{\A[".to_vec();
     pattern.extend_from_slice(class);
     pattern.extend_from_slice(br"]\z}x");
-    let regex = php_pcre::Pcre::new(&pattern).ok()?;
+    let regex = Pcre::new(&pattern).ok()?;
     let mut table = [false; 256];
     for (byte, slot) in (0..=u8::MAX).zip(table.iter_mut()) {
         *slot = regex.is_match(&[byte]).ok()?;

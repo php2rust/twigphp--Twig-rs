@@ -16,7 +16,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::{env, fs};
 
-use php_value::base64;
+use php2rs_compatibility_tools::value::base64;
 use serde_json::Value as Json;
 use twig::extension::Extension;
 use twig::{Environment, EnvironmentOptions, TwigCallable, compiler};

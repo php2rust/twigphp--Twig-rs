@@ -13,10 +13,10 @@ use std::rc::Rc;
 )]
 use std::sync::Arc;
 
-use php_value::PhpArray;
-use php_value::numeric::Number;
-use php_value::object::StdClass;
-use php_value::value::Value;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_compatibility_tools::value::numeric::Number;
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::value::Value;
 use serde_json::Value as Json;
 use symfony_deprecation_contracts::{Deprecation, collect};
 use twig::extension::Extension;
@@ -580,7 +580,7 @@ fn whitespace_line_chars_is_a_character_class() {
 /// dates for the `date` and `date_modify` filters.
 #[test]
 fn dates_of_php_value() {
-    use php_value::datetime::{DateTime, DateTimeImmutable, TimeZone};
+    use php2rs_compatibility_tools::value::datetime::{DateTime, DateTimeImmutable, TimeZone};
 
     let set = sets()
         .into_iter()

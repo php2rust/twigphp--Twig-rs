@@ -1,5 +1,5 @@
 //! Port of twig/inky-extra: the `inky_to_html` filter, with lorenzo/pinky
-//! (the Inky templating language to HTML), on php2rust-dom-html's
+//! (the Inky templating language to HTML), on compatibility-tools' `dom_html`'s
 //! `DOMDocument::loadHTML()` and `saveHTML()`.
 //!
 //! Upstream: none

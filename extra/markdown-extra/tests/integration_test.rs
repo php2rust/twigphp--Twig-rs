@@ -6,6 +6,7 @@
 //!
 //! Upstream: twig/markdown-extra Tests/IntegrationTest.php
 
+use php2rs_compatibility_tools::value::Value;
 use twig::EnvironmentOptions;
 use twig_markdown_extra::{DefaultMarkdown, MarkdownInterface};
 
@@ -34,8 +35,7 @@ fn testIntegration() {
                 let twig = environment(templates, options, || {
                     Box::new(DefaultMarkdown::new()) as Box<dyn MarkdownInterface>
                 });
-                twig.add_global("global", php_value::Value::from("global"))
-                    .unwrap();
+                twig.add_global("global", Value::from("global")).unwrap();
                 match twig.render(b"index.twig", array(&case["data"])) {
                     Ok(out) => String::from_utf8_lossy(&out)
                         .trim_matches(|c| c == '\n' || c == ' ')

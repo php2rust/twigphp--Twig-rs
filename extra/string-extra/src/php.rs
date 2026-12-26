@@ -7,7 +7,7 @@
 //!
 //! Upstream: none
 
-use php_value::{Thrown, Value, numeric, ops};
+use php2rs_compatibility_tools::value::{Thrown, Value, numeric, ops};
 
 /// `TypeError`: `{function}(): Argument #{position} ($name) must be of
 /// type {ty}, {given} given`; a variadic argument has no name in the

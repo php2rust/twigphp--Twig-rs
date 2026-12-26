@@ -8,7 +8,8 @@
 use std::collections::BTreeMap;
 use std::env;
 
-use php2rust_ext_intl::{Error, Number, NumberFormatter};
+use php2rs_compatibility_tools::intl::Locale;
+use php2rs_ext_intl::{Error, Number, NumberFormatter};
 use serde_json::Value as Json;
 
 #[derive(Default)]
@@ -273,7 +274,7 @@ fn types() {
 #[test]
 fn errors() {
     let data = data();
-    php_intl::Locale::set_default("en_US");
+    Locale::set_default("en_US");
     let mut t = Tally::default();
     for row in data["errors"].as_array().unwrap() {
         let locale = row["args"][0].as_str().unwrap();

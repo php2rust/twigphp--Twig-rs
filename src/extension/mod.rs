@@ -25,11 +25,12 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use php_value::Key;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 use symfony_deprecation_contracts::trigger_deprecation;
 
 use crate::callable::TwigCallable;
 use crate::compiler::Compiler;
+use crate::environment::Environment;
 use crate::error::Error;
 use crate::expression_parser::{ExpressionParser, ExpressionParsers};
 use crate::node::Node;
@@ -74,8 +75,8 @@ pub trait Extension: Any {
     }
 
     /// `GlobalsInterface::getGlobals()`.
-    fn globals(&self) -> php_value::PhpArray {
-        php_value::PhpArray::new()
+    fn globals(&self) -> PhpArray {
+        PhpArray::new()
     }
 
     /// The extension as a [`sandbox::SandboxExtension`]
@@ -144,6 +145,23 @@ pub trait Extension: Any {
         )))
     }
 
+    /// `$object->$method(...$arguments)` of a template, for a method that
+    /// calls a `\Closure` it is given: a template's arrow function needs its
+    /// environment ([`crate::runtime::call_arrow`]), which
+    /// [`php2rs_compatibility_tools::value::PhpObject::call_method`] does not have. Asked only when
+    /// one of the arguments is a `\Closure`; `None` for the methods that the
+    /// extension does not answer for.
+    fn call_method(
+        &self,
+        env: &Environment,
+        object: &Value,
+        method: &str,
+        arguments: &[Value],
+    ) -> Option<Result<Value, Error>> {
+        let _ = (env, object, method, arguments);
+        None
+    }
+
     /// The extension as its Rust type, for a callable on the extension
     /// object (`[$this, 'method']`) that reads the object's state: the
     /// callable finds it with [`crate::Environment::extension`], then
@@ -155,7 +173,7 @@ pub trait Extension: Any {
 
 /// `$array = array_merge($array, $other)`: integer keys are numbered
 /// again.
-pub(crate) fn array_merge(array: &mut php_value::PhpArray, other: &php_value::PhpArray) {
+pub(crate) fn array_merge(array: &mut PhpArray, other: &PhpArray) {
     for (key, value) in other.iter() {
         match key {
             Key::Int(_) => {
@@ -399,8 +417,8 @@ impl ExtensionSet {
     }
 
     /// `getGlobals()`: the extensions' globals merged in order.
-    pub fn globals(&self) -> php_value::PhpArray {
-        let mut globals = php_value::PhpArray::new();
+    pub fn globals(&self) -> PhpArray {
+        let mut globals = PhpArray::new();
         for extension in &self.extensions {
             let extension_globals = extension.globals();
             for key in extension_globals.keys() {

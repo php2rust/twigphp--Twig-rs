@@ -12,7 +12,7 @@
 //!
 //! Upstream: twig/cache-extra extra/cache-extra/Tests/IntegrationTest.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 use serde_json::Value as Json;
 use twig::loader::CompiledEntry;
 

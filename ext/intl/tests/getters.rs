@@ -10,9 +10,9 @@
 use std::collections::BTreeMap;
 use std::env;
 
-use php2rust_ext_intl::{
-    Calendar, Error, IntlCalendar, IntlDateFormatter, Number, NumberFormatter,
-};
+use php2rs_compatibility_tools::date::{DateTimeImmutable, DateTimeZone};
+use php2rs_compatibility_tools::intl::Locale;
+use php2rs_ext_intl::{Calendar, Error, IntlCalendar, IntlDateFormatter, Number, NumberFormatter};
 use serde_json::{Value as Json, json};
 
 #[derive(Default)]
@@ -222,7 +222,7 @@ fn number_symbols() {
 #[test]
 fn calendars() {
     // The recorder's default locale, for `""`.
-    php_intl::Locale::set_default("en_US");
+    Locale::set_default("en_US");
     let data = data();
     let mut t = Tally::default();
     for row in data["calendars"].as_array().unwrap() {
@@ -230,7 +230,7 @@ fn calendars() {
         let got = IntlCalendar::create_instance(Some("UTC"), Some(locale)).map(|c| {
             json!([
                 c.get_type(),
-                c.get_locale(php2rust_ext_intl::VALID_LOCALE).unwrap_or("?"),
+                c.get_locale(php2rs_ext_intl::VALID_LOCALE).unwrap_or("?"),
                 row["calendar"][2],
                 c.get_first_day_of_week(),
                 c.get_minimal_days_in_first_week(),
@@ -261,13 +261,13 @@ fn calendars() {
                 medium.get_locale(),
                 row["formatter"][3],
                 o.get_type(),
-                o.get_locale(php2rust_ext_intl::VALID_LOCALE)?,
+                o.get_locale(php2rs_ext_intl::VALID_LOCALE)?,
                 row["formatter"][6],
                 o.get_first_day_of_week(),
                 o.get_minimal_days_in_first_week(),
                 medium
                     .get_calendar_object()
-                    .get_locale(php2rust_ext_intl::VALID_LOCALE)?,
+                    .get_locale(php2rs_ext_intl::VALID_LOCALE)?,
             ]))
         })();
         let formatter = formatter.or_else(|e| thrown(&e));
@@ -307,14 +307,14 @@ fn calendar_setters() {
 #[test]
 fn weeks() {
     let data = data();
-    let days: Vec<php_date::DateTimeImmutable> = data["week_days"]
+    let days: Vec<DateTimeImmutable> = data["week_days"]
         .as_array()
         .unwrap()
         .iter()
         .map(|d| {
-            php_date::DateTimeImmutable::new(
+            DateTimeImmutable::new(
                 &format!("{} 12:00:00", d.as_str().unwrap()),
-                Some(&php_date::DateTimeZone::new("UTC").unwrap()),
+                Some(&DateTimeZone::new("UTC").unwrap()),
             )
             .unwrap()
         })
@@ -350,16 +350,16 @@ fn weeks() {
 #[test]
 fn formatters() {
     let data = data();
-    let instant = php_date::DateTimeImmutable::new(
+    let instant = DateTimeImmutable::new(
         "2020-02-20 13:37:00",
-        Some(&php_date::DateTimeZone::new("UTC").unwrap()),
+        Some(&DateTimeZone::new("UTC").unwrap()),
     )
     .unwrap();
     let described = |d: &IntlDateFormatter| -> Result<Json, Error> {
         let o = d.get_calendar_object();
         Ok(json!({
             "calendar": d.get_calendar().map_or(Json::Bool(false), |c| json!(c)),
-            "object": [o.get_type(), o.get_locale(php2rust_ext_intl::VALID_LOCALE)?, o.get_first_day_of_week(), o.get_minimal_days_in_first_week(), o.get_time_zone_id()],
+            "object": [o.get_type(), o.get_locale(php2rs_ext_intl::VALID_LOCALE)?, o.get_first_day_of_week(), o.get_minimal_days_in_first_week(), o.get_time_zone_id()],
             "locale": d.get_locale(),
             "pattern": d.get_pattern(),
             "zone": d.get_time_zone_id(),
