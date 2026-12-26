@@ -11,4 +11,4 @@ pub mod runtime;
 
 pub use extension::InkyExtension;
 /// lorenzo/pinky, ported in php2rust/lorenzo--pinky-rs.
-pub use php2rust_pinky as pinky;
+pub use php2rs_lorenzo_pinky as pinky;

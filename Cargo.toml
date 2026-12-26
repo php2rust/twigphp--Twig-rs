@@ -93,25 +93,25 @@ resolver = "3"
 php2rs-compatibility-tools = { version = "0.1.0", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 # lorenzo/pinky (inky-extra) and league/html-to-markdown (markdown-extra),
 # each in its own repository; both on compatibility-tools' `dom_html`.
-php2rust-pinky = { git = "https://github.com/php2rust/lorenzo--pinky-rs", branch = "main" }
+php2rs-lorenzo-pinky = { version = "0.1.0", git = "https://github.com/php2rust/lorenzo--pinky-rs", branch = "main" }
 php2rs-thephpleague-html-to-markdown = { version = "0.1.0", git = "https://github.com/php2rust/thephpleague--html-to-markdown-rs", branch = "main" }
 # tijsverkoyen/css-to-inline-styles, for cssinliner-extra.
-php2rust-css-to-inline-styles = { git = "https://github.com/php2rust/tijsverkoyen--CssToInlineStyles-rs", branch = "main" }
+php2rs-tijsverkoyen-css-to-inline-styles = { version = "0.1.0", git = "https://github.com/php2rust/tijsverkoyen--CssToInlineStyles-rs", branch = "main" }
 # iconv() (ext/iconv) and IntlDateFormatter (ext/intl), in this
 # repository: their only users are the packages here.
 php-iconv = { package = "php2rs-ext-iconv", version = "0.1.0", path = "ext/iconv" }
 php-ext-intl = { package = "php2rs-ext-intl", version = "0.1.0", path = "ext/intl" }
 # symfony/deprecation-contracts (`trigger_deprecation()`). One git source
 # for every port, so that one deprecation handler sees all of them.
-symfony-deprecation-contracts = { package = "php2rust-symfony-deprecation-contracts", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-deprecation-contracts = { package = "php2rs-rustfony-deprecation-contracts", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # league/commonmark (`CommonMarkConverter`), for markdown-extra.
 php2rs-league-commonmark = { version = "0.1.0", git = "https://github.com/php2rust/league--commonmark-rs", branch = "main" }
 # symfony/clock (the PSR-20 `ClockInterface`), for clock-extra.
-symfony-clock = { package = "php2rs-rustfony-clock", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-clock = { package = "php2rs-rustfony-clock", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # symfony/mime (`MimeTypes`), for html-extra's `data_uri` filter.
 symfony-mime = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # symfony/string (`UnicodeString`, the inflectors), for string-extra.
-symfony-string = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
+symfony-string = { package = "php2rs-rustfony-string", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # symfony/intl (the names of countries, currencies, languages, locales,
 # scripts and time zones), for intl-extra.
 symfony-intl = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
@@ -135,9 +135,9 @@ symfony-dotenv = { git = "https://github.com/php2rust/symfony--symfony-rs", bran
 symfony-event-dispatcher = { git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 symfony-finder = { package = "php2rs-rustfony-finder", version = "0.1.0", git = "https://github.com/php2rust/symfony--symfony-rs", branch = "main" }
 # psr/cache (PSR-6), the errors of cache-extra's pools.
-psr-cache = { git = "https://github.com/php2rust/php-fig--cache-rs", branch = "main" }
+psr-cache = { package = "php2rs-php-fig-cache", version = "0.1.0", git = "https://github.com/php2rust/php-fig--cache-rs", branch = "main" }
 # psr/container (PSR-11), for `ContainerRuntimeLoader`.
-psr-container = { git = "https://github.com/php2rust/php-fig--container-rs", branch = "main" }
+psr-container = { package = "php2rs-php-fig-container", version = "0.1.0", git = "https://github.com/php2rust/php-fig--container-rs", branch = "main" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust/compatibility-tools, plus the Google Rust style

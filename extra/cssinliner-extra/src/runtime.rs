@@ -4,7 +4,7 @@
 //! Upstream: twig/cssinliner-extra extra/cssinliner-extra/CssInlinerExtension.php
 
 use php2rs_compatibility_tools::value::{PhpString, Value};
-use php2rust_css_to_inline_styles::CssToInlineStyles;
+use php2rs_tijsverkoyen_css_to_inline_styles::CssToInlineStyles;
 use twig::Error;
 use twig::runtime::{Call, R, to_php_string};
 

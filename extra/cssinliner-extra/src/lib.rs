@@ -1,5 +1,5 @@
 //! Port of twig/cssinliner-extra: the `inline_css` filter, over
-//! php2rust-css-to-inline-styles (tijsverkoyen/css-to-inline-styles).
+//! php2rs-tijsverkoyen-css-to-inline-styles (tijsverkoyen/css-to-inline-styles).
 //!
 //! Upstream: none
 
