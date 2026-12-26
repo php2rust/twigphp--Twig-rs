@@ -46,7 +46,7 @@ their own Composer packages.
 | [`extra/clock-extra/`](extra/clock-extra) | php2rs-twigphp-clock-extra | twig/clock-extra: the `now` and `today` functions, over a PSR-20 clock |
 | [`extra/cssinliner-extra/`](extra/cssinliner-extra) | php2rs-twigphp-cssinliner-extra | twig/cssinliner-extra: the `inline_css` filter, over php2rust/tijsverkoyen--CssToInlineStyles-rs |
 | [`extra/html-extra/`](extra/html-extra) | php2rs-twigphp-html-extra | twig/html-extra |
-| [`extra/inky-extra/`](extra/inky-extra) | php2rs-twigphp-inky-extra | twig/inky-extra, with lorenzo/pinky ([php2rust-pinky](https://github.com/php2rust/lorenzo--pinky-rs), by git) |
+| [`extra/inky-extra/`](extra/inky-extra) | php2rs-twigphp-inky-extra | twig/inky-extra, with lorenzo/pinky ([php2rs-lorenzo-pinky](https://github.com/php2rust/lorenzo--pinky-rs), by git) |
 | [`extra/intl-extra/`](extra/intl-extra) | php2rs-twigphp-intl-extra | twig/intl-extra (the date, number and name filters; README) |
 | [`extra/markdown-extra/`](extra/markdown-extra) | php2rs-twigphp-markdown-extra | twig/markdown-extra, with league/commonmark ([php2rs-league-commonmark](https://github.com/php2rust/league--commonmark-rs), by git) and league/html-to-markdown ([php2rs-thephpleague-html-to-markdown](https://github.com/php2rust/thephpleague--html-to-markdown-rs), by git) |
 | [`extra/string-extra/`](extra/string-extra) | php2rs-twigphp-string-extra | twig/string-extra |
@@ -68,7 +68,7 @@ php2rs-twigphp-twig = { git = "https://github.com/php2rust/twigphp--Twig-rs", br
 
 The library is named `twig`, as the compiled templates call it
 (`::twig::runtime::...`). Its `trigger_deprecation()` comes from
-`php2rust-symfony-deprecation-contracts` in
+`php2rs-rustfony-deprecation-contracts` in
 [php2rust/symfony--symfony-rs](https://github.com/php2rust/symfony--symfony-rs). A
 workspace that uses Twig takes that crate from the same git source, so
 that one deprecation handler sees all deprecations.

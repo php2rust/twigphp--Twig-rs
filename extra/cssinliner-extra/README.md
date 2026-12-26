@@ -13,7 +13,7 @@ twig/cssinliner-extra is copyright (c) Fabien Potencier, MIT
 ## Backend
 
 The filter calls `TijsVerkoyen\CssToInlineStyles\CssToInlineStyles`,
-ported as php2rust-css-to-inline-styles in
+ported as php2rs-tijsverkoyen-css-to-inline-styles in
 [php2rust/tijsverkoyen--CssToInlineStyles-rs](https://github.com/php2rust/tijsverkoyen--CssToInlineStyles-rs)
 (by git in the root `Cargo.toml`), which loads and saves the HTML with
 php2rs-compatibility-tools' `php2rs_compatibility_tools::dom_html`, as inky-extra and
