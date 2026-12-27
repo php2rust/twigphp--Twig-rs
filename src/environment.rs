@@ -39,7 +39,7 @@ use crate::node::Node;
 use crate::node_visitor::{self, NodeVisitor};
 use crate::object::ThreadBound;
 use crate::parser::Parser;
-use crate::runtime::core::{Arrow, CoreOptions, string_argument};
+use crate::runtime::core::{Arrow, CoreOptions, KnownMethods, string_argument};
 use crate::runtime::escaper::EscaperRuntime;
 use crate::runtime::string_loader;
 use crate::runtime_loader::{Runtime, RuntimeLoaderInterface};
@@ -206,6 +206,8 @@ pub struct Environment {
     runtime_initialized: Cell<bool>,
     arrows: RefCell<Vec<Rc<ArrowFn>>>,
     core: RefCell<CoreOptions>,
+    /// `getAttribute()`'s `$cache`.
+    known_methods: KnownMethods,
     escaper: RefCell<EscaperRuntime>,
     filter_callbacks: RefCell<Vec<Box<UndefinedCallableCallback>>>,
     function_callbacks: RefCell<Vec<Box<UndefinedCallableCallback>>>,
@@ -309,6 +311,7 @@ impl Environment {
             runtime_initialized: Cell::new(false),
             arrows: RefCell::new(Vec::new()),
             core: RefCell::new(CoreOptions::default()),
+            known_methods: KnownMethods::default(),
             filter_callbacks: RefCell::new(Vec::new()),
             function_callbacks: RefCell::new(Vec::new()),
             test_callbacks: RefCell::new(Vec::new()),
@@ -456,6 +459,11 @@ impl Environment {
     /// `getExtension(CoreExtension::class)`'s settings, to change them.
     pub fn core_options_mut(&self) -> RefMut<'_, CoreOptions> {
         self.core.borrow_mut()
+    }
+
+    /// The methods of the objects that `getAttribute()` read last.
+    pub(crate) const fn known_methods(&self) -> &KnownMethods {
+        &self.known_methods
     }
 
     /// `getRuntime(EscaperRuntime::class)`.

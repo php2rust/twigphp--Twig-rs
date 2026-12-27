@@ -23,16 +23,18 @@
 // short names follow the PHP code.
 #![allow(clippy::needless_pass_by_value, clippy::many_single_char_names)]
 
+use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::hash_map::RandomState;
 use std::f64::consts::PI;
 use std::fmt::Write as _;
+use std::rc::Rc;
 #[expect(
     clippy::disallowed_types,
     reason = "shared PHP object handles and template sources (see the items that use it)"
 )]
-use std::sync::Arc;
-use std::{iter, str};
+use std::sync::{Arc, Weak};
+use std::{iter, ptr, str};
 
 use php2rs_compatibility_tools::date;
 use php2rs_compatibility_tools::date::object::DateTime;
@@ -47,8 +49,8 @@ use php2rs_compatibility_tools::value::json::EncodeFailure;
 use php2rs_compatibility_tools::value::object::{self, ArrayObject};
 use php2rs_compatibility_tools::value::url::QueryEncoding;
 use php2rs_compatibility_tools::value::{
-    Key, Number, PhpArray, PhpObject, PhpString, Thrown, Value, args, compare, json, numeric, ops,
-    url,
+    Key, Number, Object, PhpArray, PhpObject, PhpString, Thrown, Value, args, compare, json,
+    numeric, ops, url,
 };
 
 use super::{Call, R, iteration, string as mb};
@@ -2744,17 +2746,20 @@ pub fn source(call: &Call<'_>, args: Vec<Value>) -> R {
 
 /// The `escape` filter (`EscaperRuntime::escape()`).
 pub fn escape(call: &Call<'_>, args: Vec<Value>) -> R {
-    let strategy = string_of(&arg_or(&args, 1, Value::from("html")))?;
-    let charset = arg(&args, 2);
-    let charset = if charset.is_null() {
-        None
-    } else {
-        Some(string_of(&charset)?)
+    let mut args = args.into_iter();
+    let value = args.next().unwrap_or(Value::Null);
+    let strategy = match args.next() {
+        Some(strategy) => super::to_php_string(&strategy)?,
+        None => PhpString::from("html"),
     };
-    let autoescape = arg(&args, 3).is_truthy();
+    let charset = match args.next() {
+        None | Some(Value::Null) => None,
+        Some(charset) => Some(super::to_php_string(&charset)?),
+    };
+    let autoescape = args.next().is_some_and(|autoescape| autoescape.is_truthy());
     call.env
         .escaper()
-        .escape(&arg(&args, 0), &strategy, charset.as_deref(), autoescape)
+        .escape(&value, &strategy, charset.as_deref(), autoescape)
 }
 
 // ---------------------------------------------------------------------
@@ -2767,7 +2772,7 @@ pub fn escape(call: &Call<'_>, args: Vec<Value>) -> R {
 /// class name. Objects of one class name can have different methods here (a
 /// converted application gives an entity the getters that a page needs), so
 /// there is no table: [`ClassMethods::find`] compares the names in place.
-struct ClassMethods(Vec<String>);
+pub(crate) struct ClassMethods(Vec<String>);
 
 impl ClassMethods {
     /// `get_class_methods($object)`.
@@ -2832,6 +2837,50 @@ impl ClassMethods {
                     && other[..2].eq_ignore_ascii_case(b"is")
                     && other[2..].eq_ignore_ascii_case(short)
             })
+    }
+}
+
+/// How many objects [`KnownMethods`] keeps the methods of.
+const KNOWN_OBJECTS: usize = 8;
+
+/// The methods of the objects that templates read last, the newest one at
+/// the end: a template reads the same object many times (`app`, the
+/// variable of a loop), and [`PhpObject::methods`] makes a new list for
+/// each call.
+#[derive(Default)]
+pub(crate) struct KnownMethods(RefCell<Vec<KnownObject>>);
+
+/// An object with its methods. The weak handle lets the object go, but
+/// keeps its address from another object.
+#[expect(
+    clippy::disallowed_types,
+    reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
+)]
+type KnownObject = (Weak<dyn PhpObject>, Rc<ClassMethods>);
+
+impl KnownMethods {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
+    )]
+    fn of(&self, object: &Object) -> Rc<ClassMethods> {
+        let known = |(held, _): &KnownObject| ptr::addr_eq(held.as_ptr(), Arc::as_ptr(object));
+        {
+            let mut objects = self.0.borrow_mut();
+            if let Some(position) = objects.iter().rposition(known) {
+                objects[position..].rotate_left(1);
+                if let Some((_, methods)) = objects.last() {
+                    return Rc::clone(methods);
+                }
+            }
+        }
+        let methods = Rc::new(ClassMethods::of(&**object));
+        let mut objects = self.0.borrow_mut();
+        if objects.len() == KNOWN_OBJECTS {
+            objects.remove(0);
+        }
+        objects.push((Arc::downgrade(object), Rc::clone(&methods)));
+        methods
     }
 }
 
@@ -3071,7 +3120,7 @@ pub fn get_attribute(
         }
     }
 
-    let methods = ClassMethods::of(o.as_ref());
+    let methods = env.known_methods().of(o);
     let found = methods
         .find(&item_str)
         .or_else(|| methods.find(&item_str.to_ascii_lowercase()));
@@ -3152,7 +3201,6 @@ fn thrown_is(thrown: &Thrown, class: &str) -> bool {
 mod tests {
     use std::collections::{BTreeSet, HashMap};
 
-    use php2rs_compatibility_tools::value::Object;
     use rstest::rstest;
 
     use super::*;
@@ -3199,13 +3247,27 @@ mod tests {
             if !short.is_empty() {
                 let name = format!("{}{}", &short[..1], &method[prefix + 1..]);
                 for name in [name, short.to_owned()] {
-                    table
-                        .entry(name)
-                        .or_insert_with(|| (*method).to_owned());
+                    table.entry(name).or_insert_with(|| (*method).to_owned());
                 }
             }
         }
         table
+    }
+
+    #[test]
+    fn the_methods_of_an_object_are_read_once() {
+        let known = KnownMethods::default();
+        let object: Object = Arc::new(Methods("App\\Post", vec!["getId"]));
+        let first = known.of(&object);
+        for _ in 1..KNOWN_OBJECTS {
+            let _ = known.of(&(Arc::new(Methods("App\\Post", vec![])) as Object));
+        }
+        assert!(Rc::ptr_eq(&first, &known.of(&object)));
+        for _ in 0..KNOWN_OBJECTS {
+            let _ = known.of(&(Arc::new(Methods("App\\Post", vec![])) as Object));
+        }
+        assert!(!Rc::ptr_eq(&first, &known.of(&object)));
+        assert_eq!(known.0.borrow().len(), KNOWN_OBJECTS);
     }
 
     #[rstest]

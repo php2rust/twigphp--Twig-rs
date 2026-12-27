@@ -154,6 +154,10 @@ impl EscaperRuntime {
         };
         let s = string.as_bytes();
         let escaped = match strategy {
+            // most strings of a page have nothing to escape
+            b"html" if charset == b"UTF-8" && is_plain_html(s) => {
+                return Ok(Value::String(string));
+            }
             b"html" if charset == b"UTF-8" => html(s),
             b"html" if is_html_charset(charset) => {
                 let mut out = Vec::with_capacity(s.len());
@@ -259,6 +263,14 @@ fn valid_utf8(s: &[u8]) -> Result<&str, Error> {
     })
 }
 
+/// Whether [`html`] gives the string as it is: valid UTF-8 without a
+/// character that it writes as a reference.
+fn is_plain_html(s: &[u8]) -> bool {
+    !s.iter()
+        .any(|b| matches!(b, b'&' | b'"' | b'\'' | b'<' | b'>'))
+        && str::from_utf8(s).is_ok()
+}
+
 /// `htmlspecialchars($string, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`.
 #[must_use]
 pub fn html(s: &[u8]) -> Vec<u8> {
@@ -298,16 +310,22 @@ fn substituted_length(invalid: &[u8]) -> usize {
 
 /// Appends `s` with `& " ' < >` as references.
 fn html_special_chars(s: &[u8], out: &mut Vec<u8>) {
-    for &b in s {
-        match b {
-            b'&' => out.extend_from_slice(b"&amp;"),
-            b'"' => out.extend_from_slice(b"&quot;"),
-            b'\'' => out.extend_from_slice(b"&#039;"),
-            b'<' => out.extend_from_slice(b"&lt;"),
-            b'>' => out.extend_from_slice(b"&gt;"),
-            b => out.push(b),
-        }
+    // the characters between two references are copied together
+    let mut copied = 0;
+    for (i, b) in s.iter().enumerate() {
+        let reference: &[u8] = match b {
+            b'&' => b"&amp;",
+            b'"' => b"&quot;",
+            b'\'' => b"&#039;",
+            b'<' => b"&lt;",
+            b'>' => b"&gt;",
+            _ => continue,
+        };
+        out.extend_from_slice(&s[copied..i]);
+        out.extend_from_slice(reference);
+        copied = i + 1;
     }
+    out.extend_from_slice(&s[copied..]);
 }
 
 fn js(s: &str) -> Vec<u8> {
