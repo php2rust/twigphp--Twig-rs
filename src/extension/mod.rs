@@ -22,6 +22,7 @@ pub mod staging;
 pub mod string_loader;
 
 use std::any::Any;
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -266,14 +267,56 @@ fn match_rest(parts: &[Vec<u8>], text: &[u8], captures: &mut Vec<Vec<u8>>) -> bo
     false
 }
 
-/// `ExtensionSet`, initialized: everything the extensions define.
-pub struct ExtensionSet {
-    extensions: Vec<Rc<dyn Extension>>,
+/// What the extensions define: `ExtensionSet`'s properties that
+/// `initExtensions()` fills.
+#[derive(Default)]
+pub(crate) struct Definitions {
     pub(crate) filters: CallableMap,
     pub(crate) functions: CallableMap,
     pub(crate) tests: CallableMap,
     token_parsers: Vec<(String, Rc<dyn TokenParser>)>,
     expression_parsers: ExpressionParsers,
+}
+
+impl Definitions {
+    /// `initExtension()` for each of these extensions, in order.
+    fn of<'a>(extensions: impl Iterator<Item = &'a dyn Extension>) -> Self {
+        let mut definitions = Self::default();
+        for extension in extensions {
+            for filter in extension.filters() {
+                definitions.filters.add(filter);
+            }
+            for function in extension.functions() {
+                definitions.functions.add(function);
+            }
+            for test in extension.tests() {
+                definitions.tests.add(test);
+            }
+            for parser in extension.token_parsers() {
+                let tag = parser.tag().to_owned();
+                let mut parsers = definitions.token_parsers.iter_mut();
+                if let Some(slot) = parsers.find(|(t, _)| *t == tag) {
+                    slot.1 = parser;
+                } else {
+                    definitions.token_parsers.push((tag, parser));
+                }
+            }
+            definitions
+                .expression_parsers
+                .add(extension.expression_parsers());
+        }
+        definitions
+    }
+}
+
+/// `ExtensionSet`: the extensions, and everything they define.
+///
+/// The definitions are read from the extensions at their first use, as PHP
+/// does: an environment that only renders compiled templates never needs
+/// them.
+pub struct ExtensionSet {
+    extensions: Vec<Rc<dyn Extension>>,
+    definitions: OnceCell<Definitions>,
     /// The first error of [`Extension::check`].
     init_error: Option<Error>,
     /// `$staging`: what was added to the environment itself, read after
@@ -282,61 +325,37 @@ pub struct ExtensionSet {
 }
 
 impl ExtensionSet {
-    /// `initExtensions()` over these extensions, in order.
+    /// The set of these extensions, in order.
     #[must_use]
     pub fn new(extensions: Vec<Rc<dyn Extension>>) -> Self {
         Self::with_staging(extensions, None)
     }
 
-    /// `initExtensions()` over these extensions, then over the staging
-    /// extension, which [`Self::extensions`] does not list.
+    /// The set of these extensions, then of the staging extension, which
+    /// [`Self::extensions`] does not list.
     #[must_use]
     pub fn with_staging(
         extensions: Vec<Rc<dyn Extension>>,
         staging: Option<Rc<staging::StagingExtension>>,
     ) -> Self {
-        let mut set = Self {
-            extensions: Vec::new(),
-            filters: CallableMap::default(),
-            functions: CallableMap::default(),
-            tests: CallableMap::default(),
-            token_parsers: Vec::new(),
-            expression_parsers: ExpressionParsers::default(),
-            init_error: None,
-            staging: None,
-        };
-        let staged = staging.clone().map(|s| s as Rc<dyn Extension>);
-        for extension in extensions.into_iter().chain(staged) {
-            if let Err(e) = extension.check()
-                && set.init_error.is_none()
-            {
-                set.init_error = Some(e);
-            }
-            for filter in extension.filters() {
-                set.filters.add(filter);
-            }
-            for function in extension.functions() {
-                set.functions.add(function);
-            }
-            for test in extension.tests() {
-                set.tests.add(test);
-            }
-            for parser in extension.token_parsers() {
-                let tag = parser.tag().to_owned();
-                if let Some(slot) = set.token_parsers.iter_mut().find(|(t, _)| *t == tag) {
-                    slot.1 = parser;
-                } else {
-                    set.token_parsers.push((tag, parser));
-                }
-            }
-            set.expression_parsers.add(extension.expression_parsers());
-            set.extensions.push(extension);
+        let init_error = extensions
+            .iter()
+            .find_map(|extension| extension.check().err());
+        Self {
+            extensions,
+            definitions: OnceCell::new(),
+            init_error,
+            staging,
         }
-        if staging.is_some() {
-            set.extensions.pop();
-        }
-        set.staging = staging;
-        set
+    }
+
+    /// The definitions, read from the extensions at the first call
+    /// (`initExtensions()`).
+    pub(crate) fn definitions(&self) -> &Definitions {
+        self.definitions.get_or_init(|| {
+            let staging = self.staging.iter().map(|s| &**s as &dyn Extension);
+            Definitions::of(self.extensions.iter().map(|e| &**e).chain(staging))
+        })
     }
 
     /// The error an extension gave when it was initialized.
@@ -384,20 +403,21 @@ impl ExtensionSet {
     }
 
     pub fn filter(&self, name: &[u8]) -> Option<Rc<TwigCallable>> {
-        self.filters.get(name)
+        self.definitions().filters.get(name)
     }
 
     pub fn function(&self, name: &[u8]) -> Option<Rc<TwigCallable>> {
-        self.functions.get(name)
+        self.definitions().functions.get(name)
     }
 
     pub fn test(&self, name: &[u8]) -> Option<Rc<TwigCallable>> {
-        self.tests.get(name)
+        self.definitions().tests.get(name)
     }
 
     /// `getTokenParser()`.
     pub fn token_parser(&self, tag: &[u8]) -> Option<Rc<dyn TokenParser>> {
-        self.token_parsers
+        self.definitions()
+            .token_parsers
             .iter()
             .find(|(t, _)| t.as_bytes() == tag)
             .map(|(_, p)| p.clone())
@@ -405,15 +425,16 @@ impl ExtensionSet {
 
     /// The tags, in order.
     pub fn token_parser_tags(&self) -> Vec<Vec<u8>> {
-        self.token_parsers
+        self.definitions()
+            .token_parsers
             .iter()
             .map(|(t, _)| t.as_bytes().to_vec())
             .collect()
     }
 
     /// `getExpressionParsers()`.
-    pub const fn expression_parsers(&self) -> &ExpressionParsers {
-        &self.expression_parsers
+    pub fn expression_parsers(&self) -> &ExpressionParsers {
+        &self.definitions().expression_parsers
     }
 
     /// `getGlobals()`: the extensions' globals merged in order.

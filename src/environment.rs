@@ -9,7 +9,7 @@
 //! Upstream: twig/twig src/Environment.php
 
 use std::any::type_name;
-use std::cell::{Cell, Ref, RefCell, RefMut};
+use std::cell::{Cell, OnceCell, Ref, RefCell, RefMut};
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 #[expect(
@@ -171,7 +171,9 @@ pub struct Environment {
     /// `ExtensionSet::$staging`: the callables, tags and visitors added
     /// with `add_filter()` and the other `add_*` methods.
     staging: StagingExtension,
-    lexer: Lexer,
+    /// `$this->lexer`: made when it is first needed.
+    lexer: OnceCell<Lexer>,
+    lexer_options: LexerOptions,
     autoescape: Autoescape,
     /// `EscaperExtension::$resolvedDefaultStrategies`: what the
     /// autoescape callback gave for the last template names.
@@ -283,14 +285,13 @@ impl Environment {
         ];
         all.extend(extensions);
         let extension_set = ExtensionSet::new(all);
-        let operators = extension_set.expression_parsers().operator_tokens();
-        let lexer = Lexer::with_operators(operators.iter().map(Vec::as_slice), options.lexer);
         let charset = normalize_charset(&options.charset);
         Self {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
             extension_set,
             staging: StagingExtension::default(),
-            lexer,
+            lexer: OnceCell::new(),
+            lexer_options: options.lexer,
             autoescape: options.autoescape,
             resolved_strategies: RefCell::default(),
             visitors: RefCell::new(None),
@@ -658,8 +659,9 @@ impl Environment {
     }
 
     /// `getLexer()`.
-    pub const fn lexer(&self) -> &Lexer {
-        &self.lexer
+    pub fn lexer(&self) -> &Lexer {
+        self.lexer
+            .get_or_init(|| self.new_lexer(self.lexer_options.clone()))
     }
 
     /// `new Lexer($env, $options)`: a lexer for the environment's
@@ -674,12 +676,12 @@ impl Environment {
     /// `setLexer()`: the lexer that tokenizes every template from now on
     /// (ux-twig-component's `ComponentLexer`).
     pub fn set_lexer(&mut self, lexer: Lexer) {
-        self.lexer = lexer;
+        self.lexer = OnceCell::from(lexer);
     }
 
     /// `tokenize($source)`.
     pub fn tokenize(&self, source: Source) -> Result<TokenStream, Error> {
-        self.lexer.tokenize(source)
+        self.lexer().tokenize(source)
     }
 
     /// `parse($stream)`.
@@ -976,18 +978,18 @@ impl Environment {
     /// `array_keys(getFilters())`.
     pub fn filter_names(&self) -> Vec<Vec<u8>> {
         self.init_extensions();
-        self.extension_set.filters.names()
+        self.extension_set.definitions().filters.names()
     }
 
     /// `array_keys(getFunctions())`.
     pub fn function_names(&self) -> Vec<Vec<u8>> {
         self.init_extensions();
-        self.extension_set.functions.names()
+        self.extension_set.definitions().functions.names()
     }
 
     /// `array_keys(getTests())`.
     pub fn test_names(&self) -> Vec<Vec<u8>> {
         self.init_extensions();
-        self.extension_set.tests.names()
+        self.extension_set.definitions().tests.names()
     }
 }
