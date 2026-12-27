@@ -54,14 +54,14 @@ pub fn chars(s: &[u8]) -> Vec<&[u8]> {
 /// `mb_strlen($s, $charset)`.
 #[must_use]
 pub fn mb_strlen(s: &[u8], _charset: &[u8]) -> i64 {
-    i64::try_from(chars(s).len()).unwrap_or(i64::MAX)
+    let length = str::from_utf8(s).map_or_else(|_| chars(s).len(), |text| text.chars().count());
+    i64::try_from(length).unwrap_or(i64::MAX)
 }
 
 /// `mb_substr($s, $start, $length, $charset)`.
 #[must_use]
-pub fn mb_substr(s: &[u8], start: i64, length: Option<i64>, _charset: &[u8]) -> Vec<u8> {
-    let chars = chars(s);
-    let len = i64::try_from(chars.len()).unwrap_or(i64::MAX);
+pub fn mb_substr(s: &[u8], start: i64, length: Option<i64>, charset: &[u8]) -> Vec<u8> {
+    let len = mb_strlen(s, charset);
     let mut from = if start < 0 {
         (len + start).max(0)
     } else {
@@ -79,12 +79,35 @@ pub fn mb_substr(s: &[u8], start: i64, length: Option<i64>, _charset: &[u8]) -> 
         usize::try_from(from).unwrap_or(0),
         usize::try_from(to).unwrap_or(0),
     );
-    chars[from..to].concat()
+    let Ok(text) = str::from_utf8(s) else {
+        // mbstring writes `?` for an invalid byte
+        return chars(s)[from..to]
+            .iter()
+            .flat_map(|c| str::from_utf8(c).map_or(&b"?"[..], str::as_bytes))
+            .copied()
+            .collect();
+    };
+    let position = |character| {
+        text.char_indices()
+            .nth(character)
+            .map_or(s.len(), |(position, _)| position)
+    };
+    s[position(from)..position(to)].to_vec()
 }
 
-fn map_valid(s: &[u8], f: impl Fn(&str) -> String) -> Vec<u8> {
+/// Each character changed by `ascii` or, when it is not ASCII, by `f`.
+fn map_valid(s: &[u8], ascii: fn(&u8) -> u8, f: impl Fn(&str) -> String) -> Vec<u8> {
+    if s.is_ascii() {
+        return s.iter().map(ascii).collect();
+    }
     let mut out = Vec::with_capacity(s.len());
     for c in chars(s) {
+        if let [byte] = c
+            && byte.is_ascii()
+        {
+            out.push(ascii(byte));
+            continue;
+        }
         match str::from_utf8(c) {
             Ok(text) => out.extend_from_slice(f(text).as_bytes()),
             Err(_) => out.push(b'?'),
@@ -95,12 +118,12 @@ fn map_valid(s: &[u8], f: impl Fn(&str) -> String) -> Vec<u8> {
 
 /// `mb_strtoupper($s, $charset)`.
 pub fn mb_strtoupper(s: &[u8], _charset: &[u8]) -> Vec<u8> {
-    map_valid(s, str::to_uppercase)
+    map_valid(s, u8::to_ascii_uppercase, str::to_uppercase)
 }
 
 /// `mb_strtolower($s, $charset)`.
 pub fn mb_strtolower(s: &[u8], _charset: &[u8]) -> Vec<u8> {
-    map_valid(s, str::to_lowercase)
+    map_valid(s, u8::to_ascii_lowercase, str::to_lowercase)
 }
 
 fn is_case_ignorable(c: char) -> bool {
@@ -183,4 +206,77 @@ pub fn split_into_characters(s: &[u8], name: &str) -> Result<Vec<Vec<u8>>, Error
         return Ok(vec![Vec::new()]);
     }
     Ok(chars(s).into_iter().map(<[u8]>::to_vec).collect())
+}
+
+/// The expected values are the answers of PHP 8.4.27.
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::*;
+
+    const ASCII: &[u8] = b"Hello, World 42";
+    const ACCENTS: &[u8] = "Éclair à la ß".as_bytes();
+    const EMOJI: &[u8] = "a😀bÇd".as_bytes();
+    const INVALID: &[u8] = b"a\xc3\x89\xff b";
+
+    #[rstest]
+    #[case::ascii(ASCII, 15)]
+    #[case::accents(ACCENTS, 13)]
+    #[case::emoji(EMOJI, 5)]
+    #[case::invalid(INVALID, 5)]
+    #[case::empty(b"", 0)]
+    fn strlen(#[case] string: &[u8], #[case] expected: i64) {
+        assert_eq!(mb_strlen(string, b"UTF-8"), expected);
+    }
+
+    #[rstest]
+    #[case::ascii(ASCII, "HELLO, WORLD 42")]
+    #[case::accents(ACCENTS, "ÉCLAIR À LA SS")]
+    #[case::emoji(EMOJI, "A😀BÇD")]
+    #[case::invalid(INVALID, "AÉ? B")]
+    #[case::empty(b"", "")]
+    fn strtoupper(#[case] string: &[u8], #[case] expected: &str) {
+        assert_eq!(mb_strtoupper(string, b"UTF-8"), expected.as_bytes());
+    }
+
+    #[rstest]
+    #[case::ascii(ASCII, "hello, world 42")]
+    #[case::accents(ACCENTS, "éclair à la ß")]
+    #[case::emoji(EMOJI, "a😀bçd")]
+    #[case::invalid(INVALID, "aé? b")]
+    #[case::empty(b"", "")]
+    fn strtolower(#[case] string: &[u8], #[case] expected: &str) {
+        assert_eq!(mb_strtolower(string, b"UTF-8"), expected.as_bytes());
+    }
+
+    #[rstest]
+    #[case::first(ASCII, 0, Some(1), "H")]
+    #[case::rest(ASCII, 1, None, "ello, World 42")]
+    #[case::from_the_end(ASCII, -3, Some(2), " 4")]
+    #[case::without_the_end(ASCII, 2, Some(-2), "llo, World ")]
+    #[case::end_before_start(ASCII, 9, Some(-9), "")]
+    #[case::after_the_end(ASCII, 99, Some(1), "")]
+    #[case::before_the_start(ASCII, -99, Some(3), "Hel")]
+    #[case::accents_first(ACCENTS, 0, Some(1), "É")]
+    #[case::accents_rest(ACCENTS, 1, None, "clair à la ß")]
+    #[case::accents_from_the_end(ACCENTS, -3, Some(2), "a ")]
+    #[case::emoji_rest(EMOJI, 1, None, "😀bÇd")]
+    #[case::emoji_from_the_end(EMOJI, -3, Some(2), "bÇ")]
+    #[case::emoji_without_the_end(EMOJI, 2, Some(-2), "b")]
+    #[case::invalid_rest(INVALID, 1, None, "É? b")]
+    #[case::invalid_from_the_end(INVALID, -3, Some(2), "? ")]
+    #[case::invalid_before_the_start(INVALID, -99, Some(3), "aÉ?")]
+    #[case::empty(b"", -3, Some(2), "")]
+    fn substr(
+        #[case] string: &[u8],
+        #[case] start: i64,
+        #[case] length: Option<i64>,
+        #[case] expected: &str,
+    ) {
+        assert_eq!(
+            mb_substr(string, start, length, b"UTF-8"),
+            expected.as_bytes()
+        );
+    }
 }

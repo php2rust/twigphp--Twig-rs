@@ -23,16 +23,14 @@
 // short names follow the PHP code.
 #![allow(clippy::needless_pass_by_value, clippy::many_single_char_names)]
 
+use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::hash_map::RandomState;
 use std::f64::consts::PI;
 use std::fmt::Write as _;
-#[expect(
-    clippy::disallowed_types,
-    reason = "shared PHP object handles and template sources (see the items that use it)"
-)]
-use std::sync::Arc;
-use std::{iter, str};
+use std::rc::Rc;
+use std::sync::{Arc, Weak};
+use std::{iter, ptr, str};
 
 use php2rs_compatibility_tools::date;
 use php2rs_compatibility_tools::date::object::DateTime;
@@ -47,8 +45,8 @@ use php2rs_compatibility_tools::value::json::EncodeFailure;
 use php2rs_compatibility_tools::value::object::{self, ArrayObject};
 use php2rs_compatibility_tools::value::url::QueryEncoding;
 use php2rs_compatibility_tools::value::{
-    Key, Number, PhpArray, PhpObject, PhpString, Thrown, Value, args, compare, json, numeric, ops,
-    url,
+    Key, Number, Object, PhpArray, PhpObject, PhpString, Thrown, Value, args, compare, json,
+    numeric, ops, url,
 };
 
 use super::{Call, R, iteration, string as mb};
@@ -2744,63 +2742,147 @@ pub fn source(call: &Call<'_>, args: Vec<Value>) -> R {
 
 /// The `escape` filter (`EscaperRuntime::escape()`).
 pub fn escape(call: &Call<'_>, args: Vec<Value>) -> R {
-    let strategy = string_of(&arg_or(&args, 1, Value::from("html")))?;
-    let charset = arg(&args, 2);
-    let charset = if charset.is_null() {
-        None
-    } else {
-        Some(string_of(&charset)?)
+    let mut args = args.into_iter();
+    let value = args.next().unwrap_or(Value::Null);
+    let strategy = match args.next() {
+        Some(strategy) => super::to_php_string(&strategy)?,
+        None => PhpString::from("html"),
     };
-    let autoescape = arg(&args, 3).is_truthy();
+    let charset = match args.next() {
+        None | Some(Value::Null) => None,
+        Some(charset) => Some(super::to_php_string(&charset)?),
+    };
+    let autoescape = args.next().is_some_and(|autoescape| autoescape.is_truthy());
     call.env
         .escaper()
-        .escape(&arg(&args, 0), &strategy, charset.as_deref(), autoescape)
+        .escape(&value, &strategy, charset.as_deref(), autoescape)
 }
 
 // ---------------------------------------------------------------------
 // getAttribute
 
-fn class_methods(object: &dyn PhpObject) -> Vec<(String, String)> {
-    let mut methods = object.methods();
-    if object.class() == "Closure" {
-        methods.push("__invoke".to_owned());
-    }
-    methods.sort();
-    let lc: Vec<String> = methods.iter().map(|m| m.to_ascii_lowercase()).collect();
-    let mut cache: Vec<(String, String)> = Vec::new();
-    let set = |cache: &mut Vec<(String, String)>, key: String, method: &str, overwrite: bool| {
-        if let Some(slot) = cache.iter_mut().find(|(k, _)| *k == key) {
-            if overwrite {
-                method.clone_into(&mut slot.1);
-            }
-        } else {
-            cache.push((key, method.to_owned()));
+/// The public methods of an object, as `getAttribute()` finds a method by
+/// the item of a template.
+///
+/// PHP builds a table of every name a method answers to, and keeps it by
+/// class name. Objects of one class name can have different methods here (a
+/// converted application gives an entity the getters that a page needs), so
+/// there is no table: [`ClassMethods::find`] compares the names in place.
+pub(crate) struct ClassMethods(Vec<String>);
+
+impl ClassMethods {
+    /// `get_class_methods($object)`.
+    fn of(object: &dyn PhpObject) -> Self {
+        let mut methods = object.methods();
+        if object.class() == "Closure" {
+            methods.push("__invoke".to_owned());
         }
-    };
-    for (i, method) in methods.iter().enumerate() {
-        set(&mut cache, method.clone(), method, true);
-        let lc_name = &lc[i];
-        set(&mut cache, lc_name.clone(), method, true);
-        let prefix = if lc_name.starts_with("get") {
-            3
-        } else if lc_name.starts_with("is") {
-            2
-        } else if let Some(rest) = lc_name.strip_prefix("has") {
-            if lc.contains(&format!("is{rest}")) {
-                continue;
-            }
-            3
-        } else {
-            continue;
+        Self(methods)
+    }
+
+    /// `$cache[$class][$name]`: the method with this name (as written, or in
+    /// lower case); else the first one in the sorted order whose name after
+    /// `get`, `is` or `has` it is.
+    fn find(&self, name: &str) -> Option<&str> {
+        let name = name.as_bytes();
+        let methods = || self.0.iter().map(String::as_str);
+        // a later method replaces an earlier one under its own name
+        methods()
+            .filter(|method| method.as_bytes() == name || is_lower_case_of(name, method.as_bytes()))
+            .max()
+            .or_else(|| {
+                methods()
+                    .filter(|method| self.answers_as(method, name))
+                    .min()
+            })
+    }
+
+    /// Whether `name` is what follows `get`, `is` or `has` in the method's
+    /// name, with a lower case first letter or all in lower case. A `has`
+    /// method leaves its short name to the `is` method.
+    fn answers_as(&self, method: &str, name: &[u8]) -> bool {
+        let method = method.as_bytes();
+        let starts_with = |prefix: &[u8]| {
+            method
+                .get(..prefix.len())
+                .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
         };
-        let short = &lc_name[prefix..];
-        if !short.is_empty() {
-            let name = format!("{}{}", &short[..1], method.get(prefix + 1..).unwrap_or(""));
-            set(&mut cache, name, method, false);
-            set(&mut cache, short.to_owned(), method, false);
+        let is_has = starts_with(b"has");
+        let prefix = if starts_with(b"get") || is_has {
+            3
+        } else if starts_with(b"is") {
+            2
+        } else {
+            return false;
+        };
+        let short = &method[prefix..];
+        let (Some((first, rest)), Some((name_first, name_rest))) =
+            (short.split_first(), name.split_first())
+        else {
+            return false;
+        };
+        if *name_first != first.to_ascii_lowercase()
+            || !(name_rest == rest || is_lower_case_of(name_rest, rest))
+        {
+            return false;
         }
+        !is_has
+            || !self.0.iter().any(|other| {
+                let other = other.as_bytes();
+                other.len() == short.len() + 2
+                    && other[..2].eq_ignore_ascii_case(b"is")
+                    && other[2..].eq_ignore_ascii_case(short)
+            })
     }
-    cache
+}
+
+/// How many objects [`KnownMethods`] keeps the methods of.
+const KNOWN_OBJECTS: usize = 8;
+
+/// The methods of the objects that templates read last, the newest one at
+/// the end: a template reads the same object many times (`app`, the
+/// variable of a loop), and [`PhpObject::methods`] makes a new list for
+/// each call.
+#[derive(Default)]
+pub(crate) struct KnownMethods(RefCell<Vec<KnownObject>>);
+
+/// An object with its methods. The weak handle lets the object go, but
+/// keeps its address from another object.
+type KnownObject = (Weak<dyn PhpObject>, Rc<ClassMethods>);
+
+impl KnownMethods {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
+    )]
+    fn of(&self, object: &Object) -> Rc<ClassMethods> {
+        let known = |(held, _): &KnownObject| ptr::addr_eq(held.as_ptr(), Arc::as_ptr(object));
+        {
+            let mut objects = self.0.borrow_mut();
+            if let Some(position) = objects.iter().rposition(known) {
+                objects[position..].rotate_left(1);
+                if let Some((_, methods)) = objects.last() {
+                    return Rc::clone(methods);
+                }
+            }
+        }
+        let methods = Rc::new(ClassMethods::of(&**object));
+        let mut objects = self.0.borrow_mut();
+        if objects.len() == KNOWN_OBJECTS {
+            objects.remove(0);
+        }
+        objects.push((Arc::downgrade(object), Rc::clone(&methods)));
+        methods
+    }
+}
+
+/// `$name === strtolower($method)`.
+fn is_lower_case_of(name: &[u8], method: &[u8]) -> bool {
+    name.len() == method.len()
+        && name
+            .iter()
+            .zip(method)
+            .all(|(lower, byte)| *lower == byte.to_ascii_lowercase())
 }
 
 /// `getAttribute($env, $source, $object, $item, $arguments, $type,
@@ -2868,12 +2950,18 @@ pub fn get_attribute(
         }
     }
     if kind != METHOD_CALL && property_error.is_none() {
-        let exists = match object {
-            Value::Array(a) => {
-                array_item = Value::String(super::to_php_string(&array_item)?);
-                let key = Key::from_value(&array_item).unwrap_or(Key::Int(0));
-                a.contains_key(&key)
+        if let Value::Array(a) = object {
+            array_item = Value::String(super::to_php_string(&array_item)?);
+            let key = Key::from_value(&array_item).unwrap_or(Key::Int(0));
+            if let Some(value) = a.get(&key) {
+                return Ok(if is_defined_test {
+                    Value::Bool(true)
+                } else {
+                    value.clone()
+                });
             }
+        }
+        let exists = match object {
             Value::Object(o) => match o.offset_exists(&array_item) {
                 Some(r) => r?,
                 None => false,
@@ -2885,10 +2973,6 @@ pub fn get_attribute(
                 return Ok(Value::Bool(true));
             }
             return match object {
-                Value::Array(a) => {
-                    let key = Key::from_value(&array_item).unwrap_or(Key::Int(0));
-                    Ok(a.get(&key).cloned().unwrap_or(Value::Null))
-                }
                 Value::Object(o) => match o.offset_get(&array_item) {
                     Some(r) => Ok(r?),
                     None => Ok(Value::Null),
@@ -2966,8 +3050,8 @@ pub fn get_attribute(
         }
     }
 
-    let item = string_of(item)?;
-    let item_str = text(&item);
+    let item = super::to_php_string(item)?;
+    let item_str = item.to_string_lossy();
 
     let Value::Object(o) = object else {
         if is_defined_test {
@@ -3011,7 +3095,7 @@ pub fn get_attribute(
         }
         // A property that only `property()` gives is not public: a method
         // answers for it.
-        if o.property(&item).is_none() && o.properties().contains_key(&Key::from_bytes(&item)) {
+        if o.properties().contains_key(&Key::from_bytes(&item)) && o.property(&item).is_none() {
             if is_defined_test {
                 return Ok(Value::Bool(true));
             }
@@ -3028,14 +3112,14 @@ pub fn get_attribute(
         }
     }
 
-    let cache = class_methods(o.as_ref());
-    let lookup = |key: &str| cache.iter().find(|(k, _)| k == key).map(|(_, m)| m.clone());
-    let (method, is_call) = if let Some(m) = lookup(&item_str) {
-        (m, false)
-    } else if let Some(m) = lookup(&item_str.to_ascii_lowercase()) {
-        (m, false)
-    } else if lookup("__call").is_some() {
-        (item_str, true)
+    let methods = env.known_methods().of(o);
+    let found = methods
+        .find(&item_str)
+        .or_else(|| methods.find(&item_str.to_ascii_lowercase()));
+    let (method, is_call) = if let Some(method) = found {
+        (method, false)
+    } else if methods.find("__call").is_some() {
+        (&*item_str, true)
     } else {
         if is_defined_test {
             return Ok(Value::Bool(false));
@@ -3067,14 +3151,14 @@ pub fn get_attribute(
     }
     // `$object->$method(...$arguments)`: named arguments bind by the
     // method's parameters when the object gives them
-    let named = arguments.iter().any(|(k, _)| matches!(k, Key::Str(_)));
-    let arguments: Vec<Value> = match o.method_parameters(&method) {
-        Some(parameters) if named => {
+    let named = arguments.keys().any(|key| matches!(key, Key::Str(_)));
+    let arguments: Vec<Value> = match named.then(|| o.method_parameters(method)).flatten() {
+        Some(parameters) => {
             args::bind(&format!("{}::{method}", o.class()), &parameters, arguments)?
         }
-        _ => arguments.values().cloned().collect(),
+        None => arguments.values().cloned().collect(),
     };
-    // `$closure->__invoke(...)` calls the closure (see `class_methods()`)
+    // `$closure->__invoke(...)` calls the closure (see `ClassMethods::of()`)
     if o.class() == "Closure" && method.eq_ignore_ascii_case("__invoke") {
         return super::call_arrow(env, object, &arguments);
     }
@@ -3085,11 +3169,11 @@ pub fn get_attribute(
             .extension_set()
             .extensions()
             .iter()
-            .find_map(|e| e.call_method(env, object, &method, &arguments))
+            .find_map(|e| e.call_method(env, object, method, &arguments))
     {
         return result;
     }
-    match o.call_method(&method, &arguments) {
+    match o.call_method(method, &arguments) {
         Some(Ok(value)) => Ok(value),
         Some(Err(thrown)) => {
             if is_call && lenient && thrown_is(&thrown, "BadMethodCallException") {
@@ -3107,7 +3191,119 @@ fn thrown_is(thrown: &Thrown, class: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::{BTreeSet, HashMap};
+
+    use rstest::rstest;
+
     use super::*;
+
+    /// An object with these public methods.
+    #[derive(Debug)]
+    struct Methods(&'static str, Vec<&'static str>);
+
+    impl PhpObject for Methods {
+        fn class(&self) -> &str {
+            self.0
+        }
+
+        fn properties(&self) -> PhpArray {
+            PhpArray::new()
+        }
+
+        fn methods(&self) -> Vec<String> {
+            self.1.iter().map(|&name| name.to_owned()).collect()
+        }
+    }
+
+    /// The table that PHP's `getAttribute()` makes for a class.
+    fn table(mut methods: Vec<&str>) -> HashMap<String, String> {
+        methods.sort_unstable();
+        let lower: Vec<String> = methods.iter().map(|m| m.to_ascii_lowercase()).collect();
+        let mut table = HashMap::new();
+        for (method, lower_case) in methods.iter().zip(&lower) {
+            table.insert((*method).to_owned(), (*method).to_owned());
+            table.insert(lower_case.clone(), (*method).to_owned());
+            let prefix = if lower_case.starts_with("get") {
+                3
+            } else if lower_case.starts_with("is") {
+                2
+            } else if let Some(rest) = lower_case.strip_prefix("has") {
+                if lower.contains(&format!("is{rest}")) {
+                    continue;
+                }
+                3
+            } else {
+                continue;
+            };
+            let short = &lower_case[prefix..];
+            if !short.is_empty() {
+                let name = format!("{}{}", &short[..1], &method[prefix + 1..]);
+                for name in [name, short.to_owned()] {
+                    table.entry(name).or_insert_with(|| (*method).to_owned());
+                }
+            }
+        }
+        table
+    }
+
+    #[expect(
+        clippy::disallowed_types,
+        reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
+    )]
+    fn object(class: &'static str, methods: Vec<&'static str>) -> Object {
+        Arc::new(Methods(class, methods))
+    }
+
+    #[test]
+    fn the_methods_of_an_object_are_read_once() {
+        let known = KnownMethods::default();
+        let post = object("App\\Post", vec!["getId"]);
+        let first = known.of(&post);
+        for _ in 1..KNOWN_OBJECTS {
+            let _ = known.of(&object("App\\Post", vec![]));
+        }
+        assert!(Rc::ptr_eq(&first, &known.of(&post)));
+        for _ in 0..KNOWN_OBJECTS {
+            let _ = known.of(&object("App\\Post", vec![]));
+        }
+        assert!(!Rc::ptr_eq(&first, &known.of(&post)));
+        assert_eq!(known.0.borrow().len(), KNOWN_OBJECTS);
+    }
+
+    #[rstest]
+    #[case::getters("App\\Post", vec!["getTitle", "getId", "isPublished", "hasTags", "title"])]
+    #[case::same_short_name("App\\Post", vec!["isActive", "hasActive", "getActive", "hasRole"])]
+    #[case::has_and_is_only("App\\Post", vec!["hasActive", "ISactive", "hasA", "isA"])]
+    #[case::cases("App\\Post", vec!["GetURL", "getUrl", "geturl", "getURLs", "GETX", "IsX"])]
+    #[case::prefix_alone("App\\Post", vec!["get", "is", "has", "issue", "hash", "getter", "g"])]
+    #[case::underscores("App\\Post", vec!["getCurrent_route", "get_x", "__call", "__get"])]
+    #[case::closure("Closure", vec!["bindTo", "call"])]
+    #[case::none("App\\Post", vec![])]
+    fn a_method_is_found_as_in_the_table_of_php(
+        #[case] class: &'static str,
+        #[case] methods: Vec<&'static str>,
+    ) {
+        let mut all = methods.clone();
+        if class == "Closure" {
+            all.push("__invoke");
+        }
+        let expected = table(all.clone());
+        let mut names: BTreeSet<String> = expected.keys().cloned().collect();
+        for name in &all {
+            for start in 0..=name.len() {
+                let part = &name[start..];
+                names.extend([part.to_owned(), part.to_ascii_lowercase()]);
+                names.insert(part.to_ascii_uppercase());
+            }
+        }
+        let object = object(class, methods);
+        let methods = ClassMethods::of(&*object);
+        let found: HashMap<String, String> = names
+            .into_iter()
+            .filter_map(|name| methods.find(&name).map(|m| (name.clone(), m.to_owned())))
+            .collect();
+        assert_eq!(found, expected);
+    }
 
     #[test]
     fn round_half_away_from_zero() {
