@@ -29,10 +29,6 @@ use std::collections::hash_map::RandomState;
 use std::f64::consts::PI;
 use std::fmt::Write as _;
 use std::rc::Rc;
-#[expect(
-    clippy::disallowed_types,
-    reason = "shared PHP object handles and template sources (see the items that use it)"
-)]
 use std::sync::{Arc, Weak};
 use std::{iter, ptr, str};
 
@@ -2852,10 +2848,6 @@ pub(crate) struct KnownMethods(RefCell<Vec<KnownObject>>);
 
 /// An object with its methods. The weak handle lets the object go, but
 /// keeps its address from another object.
-#[expect(
-    clippy::disallowed_types,
-    reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
-)]
 type KnownObject = (Weak<dyn PhpObject>, Rc<ClassMethods>);
 
 impl KnownMethods {
@@ -3254,19 +3246,27 @@ mod tests {
         table
     }
 
+    #[expect(
+        clippy::disallowed_types,
+        reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
+    )]
+    fn object(class: &'static str, methods: Vec<&'static str>) -> Object {
+        Arc::new(Methods(class, methods))
+    }
+
     #[test]
     fn the_methods_of_an_object_are_read_once() {
         let known = KnownMethods::default();
-        let object: Object = Arc::new(Methods("App\\Post", vec!["getId"]));
-        let first = known.of(&object);
+        let post = object("App\\Post", vec!["getId"]);
+        let first = known.of(&post);
         for _ in 1..KNOWN_OBJECTS {
-            let _ = known.of(&(Arc::new(Methods("App\\Post", vec![])) as Object));
+            let _ = known.of(&object("App\\Post", vec![]));
         }
-        assert!(Rc::ptr_eq(&first, &known.of(&object)));
+        assert!(Rc::ptr_eq(&first, &known.of(&post)));
         for _ in 0..KNOWN_OBJECTS {
-            let _ = known.of(&(Arc::new(Methods("App\\Post", vec![])) as Object));
+            let _ = known.of(&object("App\\Post", vec![]));
         }
-        assert!(!Rc::ptr_eq(&first, &known.of(&object)));
+        assert!(!Rc::ptr_eq(&first, &known.of(&post)));
         assert_eq!(known.0.borrow().len(), KNOWN_OBJECTS);
     }
 
@@ -3296,7 +3296,7 @@ mod tests {
                 names.insert(part.to_ascii_uppercase());
             }
         }
-        let object: Object = Arc::new(Methods(class, methods));
+        let object = object(class, methods);
         let methods = ClassMethods::of(&*object);
         let found: HashMap<String, String> = names
             .into_iter()
