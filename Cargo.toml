@@ -280,3 +280,6 @@ debug = "line-tables-only"
 [patch."https://github.com/php2rust/twigphp--Twig-rs"]
 php2rust-twig = { path = "old-names/php2rust-twig" }
 php2rust-iconv = { path = "old-names/php2rust-iconv" }
+php2rs-twigphp-twig = { path = "." }
+php2rs-ext-iconv = { path = "ext/iconv" }
+php2rs-ext-intl = { path = "ext/intl" }
