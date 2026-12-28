@@ -2,8 +2,8 @@
 // league/commonmark's CommonMarkConverter, as twig/extra-bundle's
 // LeagueCommonMarkConverterFactory builds it, for
 // extra/markdown-extra/tests/data/league_commonmark.json
-// (scripts/record.sh twig-league-commonmark; the php-demo service: the
-// demo's vendor/ has league/commonmark).
+// (scripts/record.sh twig-league-commonmark; the php-kernel service:
+// its vendor/ has league/commonmark).
 //
 // For each Markdown input (base64), the HTML (base64) of:
 // - "default": new CommonMarkConverter(), as LeagueMarkdown makes it;
@@ -12,7 +12,7 @@
 
 ini_set('display_errors', 'stderr');
 error_reporting(E_ALL);
-require '/demo/vendor/autoload.php';
+require '/kernel/vendor/autoload.php';
 
 use League\CommonMark\CommonMarkConverter;
 use League\CommonMark\Extension\Strikethrough\StrikethroughExtension;

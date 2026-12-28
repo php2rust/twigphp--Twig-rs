@@ -242,10 +242,43 @@ pub static UNICODE_STRING: &[Method] = &[
         )],
     ),
     m(
+        "trim",
+        UNICODE,
+        false,
+        &[p(
+            "chars",
+            "string",
+            Some("' \u{9}\u{a}\u{d}' . \"\\0\" . '\u{b}\u{c}\u{a0}\u{feff}'"),
+            false,
+        )],
+    ),
+    m(
+        "trimEnd",
+        UNICODE,
+        false,
+        &[p(
+            "chars",
+            "string",
+            Some("' \u{9}\u{a}\u{d}' . \"\\0\" . '\u{b}\u{c}\u{a0}\u{feff}'"),
+            false,
+        )],
+    ),
+    m(
         "trimPrefix",
         UNICODE,
         false,
         &[p("prefix", "", None, false)],
+    ),
+    m(
+        "trimStart",
+        UNICODE,
+        false,
+        &[p(
+            "chars",
+            "string",
+            Some("' \u{9}\u{a}\u{d}' . \"\\0\" . '\u{b}\u{c}\u{a0}\u{feff}'"),
+            false,
+        )],
     ),
     m(
         "trimSuffix",
@@ -342,39 +375,6 @@ pub static UNICODE_STRING: &[Method] = &[
         ABSTRACT_UNICODE,
         false,
         &[p("locale", "string", None, false)],
-    ),
-    m(
-        "trim",
-        ABSTRACT_UNICODE,
-        false,
-        &[p(
-            "chars",
-            "string",
-            Some("' \u{9}\u{a}\u{d}' . \"\\0\" . '\u{b}\u{c}\u{a0}\u{feff}'"),
-            false,
-        )],
-    ),
-    m(
-        "trimEnd",
-        ABSTRACT_UNICODE,
-        false,
-        &[p(
-            "chars",
-            "string",
-            Some("' \u{9}\u{a}\u{d}' . \"\\0\" . '\u{b}\u{c}\u{a0}\u{feff}'"),
-            false,
-        )],
-    ),
-    m(
-        "trimStart",
-        ABSTRACT_UNICODE,
-        false,
-        &[p(
-            "chars",
-            "string",
-            Some("' \u{9}\u{a}\u{d}' . \"\\0\" . '\u{b}\u{c}\u{a0}\u{feff}'"),
-            false,
-        )],
     ),
     m("upper", ABSTRACT_UNICODE, false, &[]),
     m(

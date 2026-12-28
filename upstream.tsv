@@ -8,42 +8,42 @@ symfony/deprecation-contracts	https://github.com/symfony/deprecation-contracts.g
 # html_to_markdown filter uses (the recorder loads it; ported in
 # php2rust/thephpleague--html-to-markdown-rs).
 league/html-to-markdown	https://github.com/thephpleague/html-to-markdown.git	447070ed7dbd13349f13288a859ac634b4304f4e
-# symfony/mime v8.1.15, the MimeTypes that twig/html-extra's data_uri filter
+# symfony/mime v8.2.2, the MimeTypes that twig/html-extra's data_uri filter
 # guesses with (the recorder loads it; php2rust symfony-mime ports it).
-symfony/mime	https://github.com/symfony/mime.git	ca9fd32aa7db6c4040516e7162e7fb9cb60d92e1
+symfony/mime	https://github.com/symfony/mime.git	22111da90250ee557ebd67161ae7e66cb7b95f90
 # twig/string-extra: extra/string-extra of the twig/twig v3.32.1 monorepo
 # (its split repository stops at v3.24.0), which php2rust-twig-string-extra
 # ports. The recorder loads it from upstream/twig/twig.
 twig/string-extra	https://github.com/twigphp/Twig.git	8e37d923b298a6a82023b741ec49db46bf443689
-# symfony/string v8.1.15, the UnicodeString and inflectors of twig/string-extra
+# symfony/string v8.2.2, the UnicodeString and inflectors of twig/string-extra
 # (the recorder loads it; php2rust/symfony-console-rs's symfony-string ports
-# it), and symfony/translation-contracts v3.7.1, whose LocaleAwareInterface
+# it), and symfony/translation-contracts v3.8.1, whose LocaleAwareInterface
 # the AsciiSlugger StringExtension makes implements.
-symfony/string	https://github.com/symfony/string.git	03e3f45a4dfcd08cd6ea0577933961eb81cbc20b
-symfony/translation-contracts	https://github.com/symfony/translation-contracts.git	ccb206b98faccc511ebae8e5fad50f2dc0b30621
+symfony/string	https://github.com/symfony/string.git	ec5772c79eb8ed2d3467b88ba407f25bec5e1c43
+symfony/translation-contracts	https://github.com/symfony/translation-contracts.git	0a3ae917402632fcba2aeddae9c98332f3d7dd05
 # twig/inky-extra: extra/inky-extra of the twig/twig v3.32.1 monorepo, which
 # php2rust-twig-inky-extra ports, and lorenzo/pinky 1.1.0, the Inky to HTML
 # transform (two XSL stylesheets over DOMDocument) it calls (the recorder
 # loads it; ported in php2rust/lorenzo--pinky-rs).
 twig/inky-extra	https://github.com/twigphp/Twig.git	8e37d923b298a6a82023b741ec49db46bf443689
 lorenzo/pinky	https://github.com/lorenzo/pinky.git	1.1.0
-# symfony/intl v8.1.15 (data from ICU 78.3), the Countries, Currencies,
+# symfony/intl v8.2.2 (data from ICU 78.3), the Countries, Currencies,
 # Languages, Locales, Scripts and Timezones of twig/intl-extra's name
 # filters and functions (the intl-extra recorder loads it).
-symfony/intl	https://github.com/symfony/intl.git	36bda08732b400e68e5aa156c7b1e8b95feba39d
+symfony/intl	https://github.com/symfony/intl.git	5e80f100e89892c34a0234efd6020ade6b89cad2
 # twig/cache-extra: extra/cache-extra of the twig/twig v3.32.1 monorepo, which
 # php2rust-twig-cache-extra ports, and the ArrayAdapter its tests cache in
 # (the cache-extra recorder loads them; php2rust/symfony--symfony-rs's
 # symfony-cache and symfony-cache-contracts port the two cache packages):
-# symfony/cache v8.1.15, symfony/cache-contracts v3.7.1, symfony/var-exporter
-# v8.1.15 (DeepCloner) with symfony/polyfill-deepclone v1.43.2 (its
-# deepclone_to_array()), symfony/service-contracts v3.7.3 (ResetInterface),
+# symfony/cache v8.2.2, symfony/cache-contracts v3.8.1, symfony/var-exporter
+# v8.2.2 (DeepCloner) with symfony/polyfill-deepclone v1.43.2 (its
+# deepclone_to_array()), symfony/service-contracts v3.8.1 (ResetInterface),
 # psr/cache 3.0.0 and psr/log 3.0.2.
 twig/cache-extra	https://github.com/twigphp/Twig.git	8e37d923b298a6a82023b741ec49db46bf443689
-symfony/cache	https://github.com/symfony/cache.git	9955e25447bb1952be769edbd0915312343e0942
-symfony/cache-contracts	https://github.com/symfony/cache-contracts.git	9789738bc19af1106dc54d6afba9a0b467516cf2
-symfony/var-exporter	https://github.com/symfony/var-exporter.git	b46ac404b583dff14b422810d5e824ac3077e925
-symfony/service-contracts	https://github.com/symfony/service-contracts.git	15e6a07ec2a2c75ceb1b21dd98105ee8456d2257
+symfony/cache	https://github.com/symfony/cache.git	b3c064744fc37fd6f72f362efaec96005f944cf1
+symfony/cache-contracts	https://github.com/symfony/cache-contracts.git	af26a91232085b7edd4e04be62f75e7c25159ece
+symfony/var-exporter	https://github.com/symfony/var-exporter.git	c92a25ec1bd1533bf3459ef1f7e20453c61f903a
+symfony/service-contracts	https://github.com/symfony/service-contracts.git	052852a96fd5e5ebdb617dba22031e41a3300fb5
 psr/cache	https://github.com/php-fig/cache.git	3.0.0
 psr/log	https://github.com/php-fig/log.git	3.0.2
 symfony/polyfill-deepclone	https://github.com/symfony/polyfill-deepclone.git	82274308b59f6e96f53a3fb37fc40877d843e5a5
@@ -51,20 +51,20 @@ symfony/polyfill-deepclone	https://github.com/symfony/polyfill-deepclone.git	822
 # monorepo, which php2rust-twig-cssinliner-extra ports, and the inliner it
 # calls (the cssinliner-extra recorder loads them; php2rust's
 # tijsverkoyen--CssToInlineStyles-rs ports the inliner):
-# tijsverkoyen/css-to-inline-styles v2.4.0 and symfony/css-selector v8.1.14.
+# tijsverkoyen/css-to-inline-styles v2.4.0 and symfony/css-selector v8.2.1.
 twig/cssinliner-extra	https://github.com/twigphp/Twig.git	8e37d923b298a6a82023b741ec49db46bf443689
 tijsverkoyen/css-to-inline-styles	https://github.com/tijsverkoyen/CssToInlineStyles.git	f0292ccf0ec75843d65027214426b6b163b48b41
 symfony/css-selector	https://github.com/symfony/css-selector.git	8eac8b05530c233c73fd63e939dcab1e60a028fc
 # The twig/extra-bundle DI recorder (TwigExtraExtension loading its
 # Resources/config files into a ContainerBuilder; php2rust/symfony--symfony-rs
-# ports the two Symfony packages): symfony/dependency-injection v8.1.15,
-# symfony/config v8.1.15 and psr/container 2.0.2, as symfony/demo f42980c
+# ports the two Symfony packages): symfony/dependency-injection v8.2.2,
+# symfony/config v8.2.2 and psr/container 2.0.2, as symfony/demo f42980c
 # installs them, and league/commonmark 2.11.5, whose
 # CommonMarkConverter's existence makes the extension load
 # markdown_league.php, with league/config v1.2.0 and psr/event-dispatcher
 # 1.0.0, the interfaces class_exists() needs to load it.
-symfony/dependency-injection	https://github.com/symfony/dependency-injection.git	351e4d1b5688aa08b4dad69b237240306f0ce6f6
-symfony/config	https://github.com/symfony/config.git	6bd333b54b79bc5cce8129b59018bc0f179e9165
+symfony/dependency-injection	https://github.com/symfony/dependency-injection.git	7e8d8611ef07fc983ed096952b90365adf95703b
+symfony/config	https://github.com/symfony/config.git	cb973a5d1cd5d64f38694d019d73a1b18765ff1e
 psr/container	https://github.com/php-fig/container.git	c71ecc56dfe541dbd90c5360474fbc405f8d5963
 league/commonmark	https://github.com/thephpleague/commonmark.git	e2a3df68b1ab87afda1929016432f63f9c429809
 league/config	https://github.com/thephpleague/config.git	754b3604fb2984c71f4af4a9cbe7b57f346ec1f3

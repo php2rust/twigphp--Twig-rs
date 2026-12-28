@@ -4,7 +4,7 @@
 // two "framework.cache.app" adapters, on a project that requires only
 // symfony/framework-bundle, symfony/twig-bundle and twig/extra-bundle
 // (scripts/record.sh twig-extra-bundle-kernel): the classes load from
-// symfony/demo's vendor/ (oracle/compose.yaml, service php-demo) as after
+// oracle/kernel's vendor/ (oracle/compose.yaml, service php-kernel) as after
 // `composer install --no-dev` of that project, so only those packages and
 // what they require, recursively, are found.
 //
@@ -22,7 +22,7 @@
 // - "pools": for each adapter ("" for none), the kernel's
 //   "twig_extra.test.cache_pools" parameter.
 //
-// Paths are written from ROOT: the demo's vendor directory is ROOT/vendor,
+// Paths are written from ROOT: that vendor directory is ROOT/vendor,
 // the kernel's project directory ROOT/project.
 //
 // Output: extra/twig-extra-bundle/tests/data/cache_kernel.json
@@ -43,7 +43,7 @@ use Symfony\Component\HttpKernel\Kernel;
 use Twig\Extra\TwigExtraBundle\TwigExtraBundle;
 
 $versions = kernel_project(['symfony/framework-bundle', 'symfony/twig-bundle', 'twig/extra-bundle']);
-$vendorDir = '/demo/vendor';
+$vendorDir = '/kernel/vendor';
 
 $projectDir = sys_get_temp_dir().'/twig-extra-bundle-kernel/project';
 @mkdir($projectDir.'/views', 0o777, true);

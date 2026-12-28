@@ -276,6 +276,32 @@
                 ]
             ],
             [
+                "trim",
+                "Symfony\\Component\\String\\UnicodeString",
+                false,
+                [
+                    [
+                        "chars",
+                        "string",
+                        "' \t\n\r' . \"\\0\" . '\u000b\f\u00a0\ufeff'",
+                        false
+                    ]
+                ]
+            ],
+            [
+                "trimEnd",
+                "Symfony\\Component\\String\\UnicodeString",
+                false,
+                [
+                    [
+                        "chars",
+                        "string",
+                        "' \t\n\r' . \"\\0\" . '\u000b\f\u00a0\ufeff'",
+                        false
+                    ]
+                ]
+            ],
+            [
                 "trimPrefix",
                 "Symfony\\Component\\String\\UnicodeString",
                 false,
@@ -284,6 +310,19 @@
                         "prefix",
                         "",
                         null,
+                        false
+                    ]
+                ]
+            ],
+            [
+                "trimStart",
+                "Symfony\\Component\\String\\UnicodeString",
+                false,
+                [
+                    [
+                        "chars",
+                        "string",
+                        "' \t\n\r' . \"\\0\" . '\u000b\f\u00a0\ufeff'",
                         false
                     ]
                 ]
@@ -513,45 +552,6 @@
                         "locale",
                         "string",
                         null,
-                        false
-                    ]
-                ]
-            ],
-            [
-                "trim",
-                "Symfony\\Component\\String\\AbstractUnicodeString",
-                false,
-                [
-                    [
-                        "chars",
-                        "string",
-                        "' \t\n\r' . \"\\0\" . '\u000b\f\u00a0\ufeff'",
-                        false
-                    ]
-                ]
-            ],
-            [
-                "trimEnd",
-                "Symfony\\Component\\String\\AbstractUnicodeString",
-                false,
-                [
-                    [
-                        "chars",
-                        "string",
-                        "' \t\n\r' . \"\\0\" . '\u000b\f\u00a0\ufeff'",
-                        false
-                    ]
-                ]
-            ],
-            [
-                "trimStart",
-                "Symfony\\Component\\String\\AbstractUnicodeString",
-                false,
-                [
-                    [
-                        "chars",
-                        "string",
-                        "' \t\n\r' . \"\\0\" . '\u000b\f\u00a0\ufeff'",
                         false
                     ]
                 ]

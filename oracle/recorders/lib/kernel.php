@@ -2,8 +2,8 @@
 // What the kernel recorders share (twig_extra_bundle_kernel.php,
 // twig_extra_bundle_integration.php):
 //
-// - kernel_project(): autoloads, from symfony/demo's vendor/ (the
-//   php-demo service), only the packages a project requiring $required
+// - kernel_project(): autoloads, from oracle/kernel/composer.json's vendor/
+//   (the php-kernel service), only the packages a project requiring $required
 //   has, recursively, as after `composer install --no-dev` of that
 //   project, plus twig/cache-extra from this repository's upstream/; it
 //   returns Composer's installed versions of those packages;
@@ -17,7 +17,7 @@ require_once __DIR__.'/typed.php';
 function kernel_project(array $required): array
 {
     // The packages a project requiring only these has, recursively.
-    $installed = json_decode(file_get_contents('/demo/vendor/composer/installed.json'), true, 512, JSON_THROW_ON_ERROR);
+    $installed = json_decode(file_get_contents('/kernel/vendor/composer/installed.json'), true, 512, JSON_THROW_ON_ERROR);
     $packages = [];
     foreach ($installed['packages'] as $package) {
         $packages[$package['name']] = $package;
@@ -35,7 +35,7 @@ function kernel_project(array $required): array
         }
         // A package that provides or replaces another counts as it.
     }
-    $vendorDir = '/demo/vendor';
+    $vendorDir = '/kernel/vendor';
     $composerDir = $vendorDir.'/composer';
     require_once $composerDir.'/ClassLoader.php';
     require_once $composerDir.'/InstalledVersions.php';
@@ -71,7 +71,7 @@ function kernel_project(array $required): array
     $loader->addClassMap(array_filter(require $composerDir.'/autoload_classmap.php', $isKept));
     // twig/cache-extra, whose CacheExtension makes TwigExtraExtension load
     // the "twig.cache" pool the tests look at (twig/extra-bundle's dev
-    // dependency), is not in the demo: it loads from this repository's
+    // dependency), is not in that install: it loads from this repository's
     // upstream/ (extra/cache-extra of the twig/twig v3.32.1 monorepo,
     // upstream.tsv).
     $loader->setPsr4('Twig\\Extra\\Cache\\', ['/work/upstream/twig/cache-extra/extra/cache-extra/']);
