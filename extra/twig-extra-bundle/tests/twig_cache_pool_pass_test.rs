@@ -31,18 +31,15 @@ use symfony_dependency_injection::kernel::{AbstractKernel, BundleInterface, Kern
 use symfony_dependency_injection::loader::SharedContainer;
 use symfony_dependency_injection::loader::configurator::ContainerConfigurator;
 use symfony_dependency_injection::recorded_classes;
-use symfony_dependency_injection::service_locator::register_classes as service_locator_classes;
 use symfony_dotenv::Globals;
-use symfony_event_dispatcher::dependency_injection::register_classes as event_dispatcher_classes;
 use symfony_finder::fs::realpath;
 use symfony_framework_bundle::FrameworkBundle;
-use symfony_framework_bundle::cache_warmer::register_classes as framework_warmer_classes;
 use symfony_framework_bundle::kernel::{MicroAppKernel, MicroKernel, MicroKernelSubclass};
-use symfony_framework_bundle::secrets::register_classes as secrets_classes;
-use symfony_http_kernel::cache_warmer::register_classes as http_kernel_warmer_classes;
 use symfony_http_kernel::kernel::Kernel;
-use symfony_twig_bundle::{TwigBundle, register_classes as twig_bundle_classes};
+use symfony_twig_bundle::TwigBundle;
 use twig_extra_bundle::TwigExtraBundle;
+
+use crate::support::register_run_time_classes;
 
 static DATA: LazyLock<Json> = LazyLock::new(|| {
     serde_json::from_str(include_str!("data/cache_kernel.json")).expect("data/cache_kernel.json")
@@ -65,12 +62,7 @@ fn temp_dir(name: &str) -> String {
 /// The classes PHP declared, with the run-time classes the ports have.
 fn classes(root: &str) -> ClassRegistry {
     let mut registry = recorded_classes::registry(&DATA["classes"], root);
-    event_dispatcher_classes(&mut registry);
-    service_locator_classes(&mut registry);
-    http_kernel_warmer_classes(&mut registry);
-    framework_warmer_classes(&mut registry);
-    secrets_classes(&mut registry);
-    twig_bundle_classes(&mut registry);
+    register_run_time_classes(&mut registry);
     registry
 }
 
@@ -218,13 +210,14 @@ fn compile_for(cache_adapter: Option<&'static str>) -> PhpArray {
 
     let versions = recorded_classes::installed_versions(&DATA["versions"]);
     set_installed_versions(versions.iter().map(|(n, v)| (n.as_str(), v.as_deref())));
+    let classes = Arc::new(classes(&dir));
     let kernel = AbstractKernel::with_globals(
         "test",
         false,
         Kernel::wrap(MicroKernel::new(CacheKernel {
             cache_adapter,
             dir: dir.clone(),
-            classes: Arc::new(classes(&dir)),
+            classes,
         })),
         Arc::new(Mutex::new(Globals::new())),
     )

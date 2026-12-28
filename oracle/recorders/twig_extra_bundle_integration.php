@@ -5,8 +5,8 @@
 // "twig.markdown.league_extension"), on a project that requires
 // symfony/framework-bundle, symfony/twig-bundle, twig/extra-bundle,
 // twig/markdown-extra and league/commonmark, with twig/cache-extra
-// (scripts/record.sh twig-extra-bundle-integration; the php-demo service):
-// the dependencies of extra-bundle's IntegrationTest that symfony/demo
+// (scripts/record.sh twig-extra-bundle-integration; the php-kernel service):
+// the dependencies of extra-bundle's IntegrationTest that oracle/kernel
 // has (lib/kernel.php).
 //
 // The kernel is booted as KernelTestCase::bootKernel() boots it: the
@@ -19,7 +19,7 @@
 //   and private, that are instantiated once get('twig') has rendered the
 //   template, sorted, with their classes.
 //
-// Paths are written from ROOT: the demo's vendor directory is ROOT/vendor,
+// Paths are written from ROOT: that vendor directory is ROOT/vendor,
 // the kernel's project directory ROOT/project.
 //
 // Output: extra/twig-extra-bundle/tests/data/integration_kernel.json
@@ -39,7 +39,7 @@ use Symfony\Component\HttpKernel\Kernel;
 use Twig\Extra\TwigExtraBundle\TwigExtraBundle;
 
 $versions = kernel_project(['symfony/framework-bundle', 'symfony/twig-bundle', 'twig/extra-bundle', 'twig/markdown-extra', 'league/commonmark']);
-$vendorDir = '/demo/vendor';
+$vendorDir = '/kernel/vendor';
 
 $projectDir = sys_get_temp_dir().'/twig-extra-bundle-integration/project';
 @mkdir($projectDir.'/views', 0o777, true);

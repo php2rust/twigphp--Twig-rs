@@ -11,7 +11,7 @@
 #   scripts/record.sh twig-extension-api       tests/integration/tests/data/extension_api.json (a third-party extension's tags, statement nodes, embedded templates and Lexer subclass)
 #   scripts/record.sh twig-staging-extension   tests/data/staging_extension.json (filters, functions, tests, tags and node visitors added to the Environment: StagingExtension)
 #   scripts/record.sh twig-profiler            tests/integration/tests/data/profiler.json (the profile trees of renderings with ProfilerExtension)
-#   scripts/record.sh twig-league-commonmark   extra/markdown-extra/tests/data/league_commonmark.json (league/commonmark's CommonMarkConverter, with and without StrikethroughExtension; the php-demo service)
+#   scripts/record.sh twig-league-commonmark   extra/markdown-extra/tests/data/league_commonmark.json (league/commonmark's CommonMarkConverter, with and without StrikethroughExtension; the php-kernel service)
 #   scripts/record.sh twig-markdown-extra      extra/markdown-extra/tests/data/markdown_extra.json (league/html-to-markdown's HtmlConverterTest, MarkdownExtension::htmlToMarkdown() and the markdown-extra fixtures)
 #   scripts/record.sh twig-html-extra          extra/html-extra/tests/data/html_extra.json (the html-extra test providers, edge-case templates and fixtures)
 #   scripts/record.sh twig-intl-extra          extra/intl-extra/tests/data/intl_extra.json (edge-case templates of the date filters and the intl-extra fixtures, on ICU 78.3)
@@ -19,8 +19,8 @@
 #   scripts/record.sh twig-extra-bundle        extra/twig-extra-bundle/tests/data/extra_bundle.json (the Extensions catalog and the MissingExtensionSuggestor callbacks)
 #   scripts/record.sh twig-extra-bundle-di     extra/twig-extra-bundle/tests/data/extra_bundle_di.json (TwigExtraExtension's processed config and the services it loads, by installed packages and config)
 #   scripts/record.sh twig-extra-bundle-passes extra/twig-extra-bundle/tests/data/extra_bundle_passes.json (MissingExtensionSuggestorPass and TwigCachePoolPass on containers of several shapes)
-#   scripts/record.sh twig-extra-bundle-kernel extra/twig-extra-bundle/tests/data/cache_kernel.json (the classes and cache pools of TwigCachePoolPassTest's CacheKernel, on symfony/demo's vendor/)
-#   scripts/record.sh twig-extra-bundle-integration  extra/twig-extra-bundle/tests/data/integration_kernel.json (extra-bundle's IntegrationTest kernel: classes, the rendered template, the services instantiated; the php-demo service)
+#   scripts/record.sh twig-extra-bundle-kernel extra/twig-extra-bundle/tests/data/cache_kernel.json (the classes and cache pools of TwigCachePoolPassTest's CacheKernel, on oracle/kernel's vendor/)
+#   scripts/record.sh twig-extra-bundle-integration  extra/twig-extra-bundle/tests/data/integration_kernel.json (extra-bundle's IntegrationTest kernel: classes, the rendered template, the services instantiated; the php-kernel service)
 #   scripts/record.sh twig-inky-extra          extra/inky-extra/tests/data/inky_extra.json (lorenzo/pinky's tests, edge-case inputs and templates, and the inky-extra fixtures)
 #   scripts/record.sh twig-cache-extra         extra/cache-extra/tests/data/cache_extra.json (FunctionalTest's templates, edge-case templates and the cache-extra fixtures, over symfony/cache's ArrayAdapter)
 #   scripts/record.sh twig-cssinliner-extra    extra/cssinliner-extra/tests/data/cssinliner_extra.json (edge-case templates of the inline_css filter and the cssinliner-extra fixtures)
@@ -59,6 +59,18 @@ record() {
     echo "written to $out"
 }
 
+# The Composer install of oracle/kernel/composer.json, made in
+# upstream/kernel-vendor/ with the composer:2 image on first use.
+kernel_install() {
+    local dir=upstream/kernel-vendor mount=$root
+    cmp -s oracle/kernel/composer.json "$dir/composer.json" && [[ -f $dir/vendor/autoload.php ]] && return 0
+    mkdir -p "$dir"
+    cp oracle/kernel/composer.json "$dir/composer.json"
+    command -v cygpath > /dev/null && mount=$(cygpath -m "$root")
+    docker run --rm -v "$mount/$dir:/app" -w /app composer:2 \
+        update --no-interaction --no-dev --ignore-platform-reqs >&2
+}
+
 twig=tests/data
 integration=tests/integration/tests/data
 
@@ -76,15 +88,15 @@ twig_staging_extension() { record "$twig/staging_extension.json" twig_staging_ex
 twig_findings() { record "$integration/findings.json" twig_findings.php; }
 twig_profiler() { record "$integration/profiler.json" twig_profiler.php; }
 twig_markdown_extra() { record extra/markdown-extra/tests/data/markdown_extra.json twig_markdown_extra.php; }
-twig_league_commonmark() { service=php-demo record extra/markdown-extra/tests/data/league_commonmark.json twig_league_commonmark.php; }
+twig_league_commonmark() { kernel_install && service=php-kernel record extra/markdown-extra/tests/data/league_commonmark.json twig_league_commonmark.php; }
 twig_html_extra() { record extra/html-extra/tests/data/html_extra.json twig_html_extra.php; }
 twig_intl_extra() { docker compose -f oracle/compose.yaml build php-icu78 >&2 && service=php-icu78 record extra/intl-extra/tests/data/intl_extra.json twig_intl_extra.php; }
 twig_string_extra() { record extra/string-extra/tests/data/string_extra.json twig_string_extra.php; }
 twig_extra_bundle() { record extra/twig-extra-bundle/tests/data/extra_bundle.json twig_extra_bundle.php; }
 twig_extra_bundle_di() { record extra/twig-extra-bundle/tests/data/extra_bundle_di.json twig_extra_bundle_di.php; }
 twig_extra_bundle_passes() { record extra/twig-extra-bundle/tests/data/extra_bundle_passes.json twig_extra_bundle_passes.php; }
-twig_extra_bundle_integration() { service=php-demo record extra/twig-extra-bundle/tests/data/integration_kernel.json twig_extra_bundle_integration.php; }
-twig_extra_bundle_kernel() { service=php-demo record extra/twig-extra-bundle/tests/data/cache_kernel.json twig_extra_bundle_kernel.php; }
+twig_extra_bundle_integration() { kernel_install && service=php-kernel record extra/twig-extra-bundle/tests/data/integration_kernel.json twig_extra_bundle_integration.php; }
+twig_extra_bundle_kernel() { kernel_install && service=php-kernel record extra/twig-extra-bundle/tests/data/cache_kernel.json twig_extra_bundle_kernel.php; }
 twig_inky_extra() { record extra/inky-extra/tests/data/inky_extra.json twig_inky_extra.php; }
 twig_cssinliner_extra() { record extra/cssinliner-extra/tests/data/cssinliner_extra.json twig_cssinliner_extra.php; }
 twig_cache_extra() { record extra/cache-extra/tests/data/cache_extra.json twig_cache_extra.php; }

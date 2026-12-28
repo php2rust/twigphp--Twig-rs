@@ -60,7 +60,7 @@ impl TwigExtraExtension {
     }
 
     /// `doLoad($configs, $container)`.
-    fn do_load(&self, configs: &[PhpArray], container: &mut ContainerBuilder) -> Result<()> {
+    fn do_load(&self, configs: &[Value], container: &mut ContainerBuilder) -> Result<()> {
         let configuration = Configuration::new(container.class_registry());
         let config = self.base.process_configuration(&configuration, configs)?;
 
@@ -146,7 +146,7 @@ impl ExtensionInterface for TwigExtraExtension {
     }
 
     /// `load($configs, $container)` (`TwigExtraExtensionTrait`).
-    fn load(&self, configs: &[PhpArray], container: &mut ContainerBuilder) -> Result<()> {
+    fn load(&self, configs: &[Value], container: &mut ContainerBuilder) -> Result<()> {
         self.do_load(configs, container)
     }
 
@@ -165,7 +165,7 @@ impl ExtensionInterface for TwigExtraExtension {
 
     fn get_configuration_class(
         &self,
-        _config: &[PhpArray],
+        _config: &[Value],
         _container: &mut ContainerBuilder,
     ) -> Option<String> {
         Some(Configuration::CLASS.to_string())
@@ -173,7 +173,7 @@ impl ExtensionInterface for TwigExtraExtension {
 
     fn get_configuration(
         &self,
-        _config: &[PhpArray],
+        _config: &[Value],
         container: &ContainerBuilder,
     ) -> Option<Box<dyn ConfigurationInterface>> {
         Some(Box::new(Configuration::new(container.class_registry())))

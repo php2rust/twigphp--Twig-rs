@@ -151,7 +151,7 @@ fn testPartialCommonMarkConfigurationKeepsLeagueDefaults() {
         unreachable!()
     };
     TwigExtraExtension::new()
-        .load(&[config], &mut container)
+        .load(&[Value::Array(config)], &mut container)
         .unwrap();
 
     let config = container
