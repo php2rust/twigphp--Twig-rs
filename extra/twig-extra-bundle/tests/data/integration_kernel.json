@@ -1,7 +1,7 @@
 {
     "versions": {
         "dflydev/dot-access-data": "3.0.3.0",
-        "league/commonmark": "2.11.5.0",
+        "league/commonmark": "2.12.0.0",
         "league/config": "1.2.0.0",
         "nette/schema": "1.4.0.0",
         "nette/utils": "4.1.7.0",
@@ -6711,6 +6711,84 @@
                     "attributes": []
                 },
                 {
+                    "name": "getCharPastTransparentRuns",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": false,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "cursor",
+                            "type": "League\\CommonMark\\Parser\\Cursor",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "offset",
+                            "type": "int",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "direction",
+                            "type": "int",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "character",
+                            "type": "string",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "string",
+                    "doc": "/**\n     * Returns the first character, starting at the given offset, that isn't part of a transparent delimiter run\n     *\n     * This also stops at $character itself, so that no text is scanned more than once per delimiter character.\n     */",
+                    "attributes": []
+                },
+                {
+                    "name": "isTransparent",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": true,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "processor",
+                            "type": "League\\CommonMark\\Delimiter\\Processor\\DelimiterProcessorInterface",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "length",
+                            "type": "int",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "bool",
+                    "doc": null,
+                    "attributes": []
+                },
+                {
                     "name": "determineCanOpenOrClose",
                     "returns": null,
                     "visibility": "private",
@@ -7587,6 +7665,24 @@
                     "attributes": []
                 }
             ],
+            "properties": [],
+            "constants": []
+        },
+        {
+            "name": "League\\CommonMark\\Delimiter\\Processor\\TransparentDelimiterProcessorInterface",
+            "kind": "interface",
+            "internal": false,
+            "file": "ROOT/vendor/league/commonmark/src/Delimiter/Processor/TransparentDelimiterProcessorInterface.php",
+            "abstract": false,
+            "final": false,
+            "parent": null,
+            "interfaces": [
+                "League\\CommonMark\\Delimiter\\Processor\\DelimiterProcessorInterface"
+            ],
+            "traits": [],
+            "doc": "/**\n * Marker for delimiter processors whose delimiters shouldn't stop the ones next to them from opening or closing\n *\n * Delimiters are usually punctuation, so in \"a**~~b~~**c\" the tildes would keep the asterisks from being emphasis,\n * even though \"a**b**c\" is. If the processor for the tildes implements this interface, the asterisks can also open or\n * close as if the tildes weren't there.\n *\n * This applies to other delimiters handled by delimiter processors, but not to ones added by custom inline parsers. The\n * run must be long enough for its processor, but doesn't have to be paired. This only adds ways to open or close, but\n * some input can still lose formatting, since its delimiters may be paired differently.\n */",
+            "attributes": [],
+            "methods": [],
             "properties": [],
             "constants": []
         },
@@ -10124,6 +10220,13 @@
                         "string",
                         "PChbQS1aYS16XVtBLVphLXowLTkuKy1dezEsMzF9OltePD5ceDAwLVx4MjBdKik+"
                     ]
+                ],
+                [
+                    "REGEX",
+                    [
+                        "string",
+                        "PChbYS16QS1aMC05LiEjJCUmJyorXC89P15fYHt8fX4tXSsrQFthLXpBLVowLTldKD86W2EtekEtWjAtOS1dezAsNjF9W2EtekEtWjAtOV0pPyg/OlwuW2EtekEtWjAtOV0oPzpbYS16QS1aMC05LV17MCw2MX1bYS16QS1aMC05XSk/KSorKT58PChbQS1aYS16XVtBLVphLXowLTkuKy1dezEsMzF9OltePD5ceDAwLVx4MjBdKik+"
+                    ]
                 ]
             ]
         },
@@ -10142,6 +10245,17 @@
             "doc": null,
             "attributes": [],
             "methods": [
+                {
+                    "name": "__construct",
+                    "returns": null,
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "parameters": [],
+                    "return": null,
+                    "doc": null,
+                    "attributes": []
+                },
                 {
                     "name": "getMatchDefinition",
                     "returns": null,
@@ -10175,21 +10289,12 @@
                     "attributes": []
                 },
                 {
-                    "name": "findMatchingTicks",
+                    "name": "canOpenAt",
                     "returns": null,
                     "visibility": "private",
-                    "static": false,
+                    "static": true,
                     "abstract": false,
                     "parameters": [
-                        {
-                            "name": "openTickLength",
-                            "type": "int",
-                            "default": null,
-                            "optional": false,
-                            "variadic": false,
-                            "reference": false,
-                            "attributes": []
-                        },
                         {
                             "name": "cursor",
                             "type": "League\\CommonMark\\Parser\\Cursor",
@@ -10201,56 +10306,22 @@
                         }
                     ],
                     "return": "bool",
-                    "doc": "/**\n     * Locates the matching closer for a backtick code span.\n     *\n     * Leverages some caching to avoid traversing the same cursor multiple times when\n     * we've already seen all the potential backtick closers.\n     *\n     * @see https://github.com/commonmark/cmark/commit/8ed5c9d\n     *\n     * @param int    $openTickLength Number of backticks in the opening sequence\n     * @param Cursor $cursor         Cursor to scan\n     *\n     * @return bool True if a matching closer was found, false otherwise\n     */",
+                    "doc": "/**\n     * Partway through a run, a code span can only open if the backtick before it was escaped\n     */",
                     "attributes": []
                 }
             ],
             "properties": [
                 {
-                    "name": "lastCursor",
+                    "name": "scanner",
                     "visibility": "private",
                     "static": false,
                     "readonly": false,
-                    "type": "?WeakReference",
+                    "type": "League\\CommonMark\\Parser\\Inline\\CodeSpanScanner",
                     "attributes": [],
-                    "default": [
-                        "null"
-                    ]
-                },
-                {
-                    "name": "lastCursorScanned",
-                    "visibility": "private",
-                    "static": false,
-                    "readonly": false,
-                    "type": "bool",
-                    "attributes": [],
-                    "default": [
-                        "bool",
-                        false
-                    ]
-                },
-                {
-                    "name": "seenBackticks",
-                    "visibility": "private",
-                    "static": false,
-                    "readonly": false,
-                    "type": "array",
-                    "attributes": [],
-                    "default": [
-                        "array",
-                        []
-                    ]
+                    "default": null
                 }
             ],
-            "constants": [
-                [
-                    "MAX_BACKTICKS",
-                    [
-                        "int",
-                        1000
-                    ]
-                ]
-            ]
+            "constants": []
         },
         {
             "name": "League\\CommonMark\\Extension\\CommonMark\\Parser\\Inline\\BangParser",
@@ -10370,48 +10441,6 @@
                     ],
                     "return": "void",
                     "doc": null,
-                    "attributes": []
-                },
-                {
-                    "name": "tryParseInlineLinkAndTitle",
-                    "returns": null,
-                    "visibility": "private",
-                    "static": false,
-                    "abstract": false,
-                    "parameters": [
-                        {
-                            "name": "cursor",
-                            "type": "League\\CommonMark\\Parser\\Cursor",
-                            "default": null,
-                            "optional": false,
-                            "variadic": false,
-                            "reference": false,
-                            "attributes": []
-                        }
-                    ],
-                    "return": "?array",
-                    "doc": "/**\n     * @return array<string, string>|null\n     */",
-                    "attributes": []
-                },
-                {
-                    "name": "skipSpacesTabsAndNewline",
-                    "returns": null,
-                    "visibility": "private",
-                    "static": true,
-                    "abstract": false,
-                    "parameters": [
-                        {
-                            "name": "cursor",
-                            "type": "League\\CommonMark\\Parser\\Cursor",
-                            "default": null,
-                            "optional": false,
-                            "variadic": false,
-                            "reference": false,
-                            "attributes": []
-                        }
-                    ],
-                    "return": "void",
-                    "doc": "/**\n     * Skips the spaces, tabs, and up to one newline that may separate the components of an inline link\n     */",
                     "attributes": []
                 },
                 {
@@ -12455,6 +12484,7 @@
             "parent": null,
             "interfaces": [
                 "League\\CommonMark\\Delimiter\\Processor\\CacheableDelimiterProcessorInterface",
+                "League\\CommonMark\\Delimiter\\Processor\\TransparentDelimiterProcessorInterface",
                 "League\\CommonMark\\Delimiter\\Processor\\DelimiterProcessorInterface"
             ],
             "traits": [],
@@ -16822,6 +16852,106 @@
             ],
             "properties": [],
             "constants": []
+        },
+        {
+            "name": "League\\CommonMark\\Parser\\Inline\\CodeSpanScanner",
+            "kind": "class",
+            "internal": false,
+            "file": "ROOT/vendor/league/commonmark/src/Parser/Inline/CodeSpanScanner.php",
+            "abstract": false,
+            "final": true,
+            "parent": null,
+            "interfaces": [],
+            "traits": [],
+            "doc": "/**\n * Finds where code spans end\n *\n * The backtick runs of a line are only looked for once, so that any number of searches in any order stays fast.\n *\n * @internal\n */",
+            "attributes": [],
+            "methods": [
+                {
+                    "name": "advancePastCloser",
+                    "returns": null,
+                    "visibility": "public",
+                    "static": false,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "openTickLength",
+                            "type": "int",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        },
+                        {
+                            "name": "cursor",
+                            "type": "League\\CommonMark\\Parser\\Cursor",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "bool",
+                    "doc": "/**\n     * Moves the cursor from just after an opening backtick run to just after the run that closes it\n     *\n     * @param int $openTickLength Number of backticks in the opening run\n     *\n     * @return bool False if nothing closes it, in which case the cursor is not moved\n     */",
+                    "attributes": []
+                },
+                {
+                    "name": "findRuns",
+                    "returns": null,
+                    "visibility": "private",
+                    "static": true,
+                    "abstract": false,
+                    "parameters": [
+                        {
+                            "name": "line",
+                            "type": "string",
+                            "default": null,
+                            "optional": false,
+                            "variadic": false,
+                            "reference": false,
+                            "attributes": []
+                        }
+                    ],
+                    "return": "array",
+                    "doc": "/**\n     * @return array<int, list<int>>\n     */",
+                    "attributes": []
+                }
+            ],
+            "properties": [
+                {
+                    "name": "lastCursor",
+                    "visibility": "private",
+                    "static": false,
+                    "readonly": false,
+                    "type": "?WeakReference",
+                    "attributes": [],
+                    "default": [
+                        "null"
+                    ]
+                },
+                {
+                    "name": "runs",
+                    "visibility": "private",
+                    "static": false,
+                    "readonly": false,
+                    "type": "array",
+                    "attributes": [],
+                    "default": [
+                        "array",
+                        []
+                    ]
+                }
+            ],
+            "constants": [
+                [
+                    "MAX_BACKTICKS",
+                    [
+                        "int",
+                        1000
+                    ]
+                ]
+            ]
         },
         {
             "name": "League\\CommonMark\\Parser\\Inline\\InlineParserInterface",

@@ -1,7 +1,7 @@
 {
     "description": "The Composer install of the kernel recorders (oracle/compose.yaml, service php-kernel; scripts/record.sh installs it in upstream/kernel-vendor): twig/extra-bundle with FrameworkBundle, TwigBundle and league/commonmark, at the versions the Rust ports pin.",
     "require": {
-        "league/commonmark": "2.11.5",
+        "league/commonmark": "2.12.0",
         "symfony/cache": "8.2.2",
         "symfony/cache-contracts": "3.8.1",
         "symfony/config": "8.2.2",
