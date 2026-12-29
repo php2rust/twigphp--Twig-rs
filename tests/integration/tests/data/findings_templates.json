@@ -2085,5 +2085,69 @@
   "templates": {
    "100%.twig": "{% deprecated 0 %}\n{% deprecated 4 %}\n{% deprecated 'The %s template' ~ name package='foo/bar' version='1.1' %}"
   }
+ },
+ {
+  "name": "dump_objects",
+  "debug": true,
+  "debug_extension": true,
+  "context": {
+   "empty": {
+    "(object)": {}
+   },
+   "list": [
+    1,
+    2.5,
+    {
+     "(object)": {
+      "0": "zero",
+      "a b": true
+     }
+    }
+   ],
+   "user": {
+    "(object)": {
+     "address": {
+      "(object)": {
+       "city": "Kyoto",
+       "none": null
+      }
+     },
+     "id": 7,
+     "name": "Ann",
+     "tags": [
+      "a",
+      "b"
+     ]
+    }
+   }
+  },
+  "templates": {
+   "object": "{{ dump(user) }}",
+   "empty": "{{ dump(empty) }}",
+   "in_a_list": "{{ dump(list) }}",
+   "several": "{{ dump(user.address, 'x', empty) }}",
+   "context": "{{ dump() }}",
+   "twice": "{{ dump([empty, empty]) }}"
+  }
+ },
+ {
+  "name": "striptags",
+  "templates": {
+   "comment": "{{ 'a<!-- b > c -->d'|striptags }}",
+   "comment_in_quotes": "{{ 'a<!-- \"b\" -- -->d'|striptags }}",
+   "less_than": "{{ '1 < 2 and 3 > 2 <3 a'|striptags }}",
+   "php_code": "{{ 'a<?php echo \"?>\"; ?>b<? x ?>c'|striptags }}",
+   "allowed_text": "{{ '<p>a<br/>b<BR class=\"x\">c</p><em>d</em>'|striptags('<br><p>') }}",
+   "allowed_list": "{{ '<p>a<br/>b<BR class=\"x\">c</p><em>d</em>'|striptags(['br', 'em']) }}",
+   "allowed_upper_case": "{{ '<P>a</P><i>b</i>'|striptags('<p>') }}{{ '<p>a</p>'|striptags('<P>') }}",
+   "allowed_without_brackets": "{{ '<p>a</p>'|striptags('p') }}",
+   "allowed_empty_list": "{{ '<p>a</p>'|striptags([]) }}",
+   "quoted_end": "{{ '<a title=\"x>y\">b</a>c'|striptags }}",
+   "open_quote": "{{ '<a title=\"x>y</a>c'|striptags }}",
+   "nested": "{{ 'a<b<c>d>e'|striptags }}",
+   "not_closed": "{{ 'a<b c'|striptags }}",
+   "doctype": "{{ '<!DOCTYPE html><p>a</p>'|striptags }}",
+   "null": "{{ nothing|striptags }}"
+  }
  }
 ]

@@ -65,12 +65,10 @@ impl ClockExtension {
         let next_midnight = midnight + DAY;
 
         // IANA offsets are less than a day, so the first instant must fall
-        // within this window. The zones whose transitions are refused have
-        // none at midnight: setTime() gives their start of the day.
+        // within this window. The zones without transitions (an offset, an
+        // abbreviation) have none at midnight: setTime() gives the start.
         let transitions = zone
             .get_transitions(midnight - DAY, next_midnight)
-            .ok()
-            .flatten()
             .unwrap_or_default();
         for (i, transition) in transitions.iter().enumerate() {
             let offset = i64::from(transition.offset);

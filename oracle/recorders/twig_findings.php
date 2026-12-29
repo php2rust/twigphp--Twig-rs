@@ -569,6 +569,9 @@ foreach ($sets as $set) {
         // StringLoaderExtensionTest
         $twig->addExtension(new \Twig\Extension\StringLoaderExtension());
     }
+    if ($set['debug_extension'] ?? false) {
+        $twig->addExtension(new \Twig\Extension\DebugExtension());
+    }
     if ($set['runtime_loader'] ?? false) {
         // EnvironmentTest::testAddRuntimeLoader()
         $twig->addRuntimeLoader(new FactoryRuntimeLoader([

@@ -43,6 +43,7 @@ use php2rs_compatibility_tools::value::date_interval::DateInterval;
 use php2rs_compatibility_tools::value::iteration::Keys;
 use php2rs_compatibility_tools::value::json::EncodeFailure;
 use php2rs_compatibility_tools::value::object::{self, ArrayObject};
+use php2rs_compatibility_tools::value::strip_tags::strip_tags;
 use php2rs_compatibility_tools::value::url::QueryEncoding;
 use php2rs_compatibility_tools::value::{
     Key, Number, Object, PhpArray, PhpObject, PhpString, Thrown, Value, args, compare, json,
@@ -894,80 +895,6 @@ pub fn lower(call: &Call<'_>, args: Vec<Value>) -> R {
     ))))
 }
 
-/// PHP's `strip_tags($string, $allowed)`: removes tags, comments and PHP
-/// code; the allowed tags (`<a><b>` or a list of names) are kept.
-pub fn strip_tags(s: &[u8], allowed: &[Vec<u8>]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(s.len());
-    let mut i = 0;
-    while i < s.len() {
-        let c = s[i];
-        if c != b'<' {
-            out.push(c);
-            i += 1;
-            continue;
-        }
-        let next = s.get(i + 1).copied();
-        // a "<" followed by a space or the end is text
-        if next.is_none_or(|n| n.is_ascii_whitespace()) {
-            out.push(c);
-            i += 1;
-            continue;
-        }
-        // a comment
-        if s[i..].starts_with(b"<!--") {
-            match find(&s[i + 4..], b"-->") {
-                Some(end) => i += 4 + end + 3,
-                None => i = s.len(),
-            }
-            continue;
-        }
-        // a tag: up to the matching '>' outside quotes
-        let mut j = i + 1;
-        let mut quote: Option<u8> = None;
-        let mut depth = 1;
-        while j < s.len() {
-            let d = s[j];
-            match quote {
-                Some(q) if d == q => quote = None,
-                Some(_) => {}
-                None => match d {
-                    b'"' | b'\'' => quote = Some(d),
-                    b'<' => depth += 1,
-                    b'>' => {
-                        depth -= 1;
-                        if depth == 0 {
-                            break;
-                        }
-                    }
-                    _ => {}
-                },
-            }
-            j += 1;
-        }
-        let tag = &s[i..j.min(s.len())];
-        if !allowed.is_empty() {
-            let name: Vec<u8> = tag[1..]
-                .iter()
-                .skip_while(|b| **b == b'/')
-                .take_while(|b| b.is_ascii_alphanumeric())
-                .map(u8::to_ascii_lowercase)
-                .collect();
-            if allowed.contains(&name) {
-                out.extend_from_slice(tag);
-                if j < s.len() {
-                    out.push(b'>');
-                }
-            }
-        }
-        i = j + 1;
-    }
-    out
-}
-
-fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    haystack.windows(needle.len()).position(|w| w == needle)
-}
-
 /// `convert_encoding`: `iconv($from, $to, $string ?? '')`.
 ///
 /// php2rs-ext-iconv converts as glibc does; PHP's `false` from `iconv()` is
@@ -1025,21 +952,18 @@ fn from_utf8(s: Vec<u8>, to: Option<&[u8]>) -> Result<Vec<u8>, Error> {
     }
 }
 
+/// `striptags`: `strip_tags($string ?? '', $allowableTags)`; an array is a
+/// list of tag names.
 pub fn striptags(_: &Call<'_>, args: Vec<Value>) -> R {
     let s = string_or_empty(&arg(&args, 0))?;
-    let allowed: Vec<Vec<u8>> = match arg(&args, 1) {
+    let allowed = match arg(&args, 1) {
         Value::Null => Vec::new(),
-        Value::Array(a) => a
+        Value::Array(tags) => tags
             .values()
-            .map(|v| string_of(v).map(|b| b.to_ascii_lowercase()))
-            .collect::<R<_>>()?,
-        v => {
-            let list = string_of(&v)?.to_ascii_lowercase();
-            list.split(|b| *b == b'<' || *b == b'>')
-                .filter(|p| !p.is_empty())
-                .map(<[u8]>::to_vec)
-                .collect()
-        }
+            .map(|tag| Ok([b"<", string_of(tag)?.as_slice(), b">"].concat()))
+            .collect::<R<Vec<_>>>()?
+            .concat(),
+        tags => string_of(&tags)?,
     };
     Ok(Value::String(PhpString::from(strip_tags(&s, &allowed))))
 }

@@ -64,27 +64,12 @@ fn testIntegration() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Templates whose output differs from PHP's (docs/differences.md): the
-/// MIME type symfony-mime's rules give for these bytes is not the one PHP's
-/// libmagic gives.
-const KNOWN_DIFFERENCES: &[&str] = &[r#"{{ "\x00\x01\x02\x03\xff\xfe"|data_uri }}"#];
-
 #[test]
 fn edge_case_templates_render_as_in_php() {
     let data = data();
     let failures = differences(data["templates"].as_array().unwrap(), TEMPLATES, |case| {
         text(&case["template"])
     });
-    let (known, failures): (Vec<_>, Vec<_>) = failures.into_iter().partition(|f| {
-        KNOWN_DIFFERENCES
-            .iter()
-            .any(|k| f.starts_with(&format!("{k}\n")))
-    });
-    assert_eq!(
-        KNOWN_DIFFERENCES.len(),
-        known.len(),
-        "a known difference is gone: update README.md"
-    );
     assert!(
         failures.is_empty(),
         "{} differ:\n{}",

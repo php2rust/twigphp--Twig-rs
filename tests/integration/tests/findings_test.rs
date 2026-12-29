@@ -20,6 +20,7 @@ use php2rs_compatibility_tools::value::value::Value;
 use serde_json::Value as Json;
 use symfony_deprecation_contracts::{Deprecation, collect};
 use twig::extension::Extension;
+use twig::extension::debug::DebugExtension;
 use twig::extension::sandbox::SandboxExtension;
 use twig::extension::sandbox_bridge::{
     RUNTIME_CLASS, SandboxBridgeExtension, SandboxBridgeRuntime,
@@ -102,6 +103,9 @@ pub fn environment_with(set: &Json, extensions: Vec<Rc<dyn Extension>>) -> Envir
     all.extend(extensions);
     if set["string_loader"].as_bool().unwrap_or(false) {
         all.push(Rc::new(StringLoaderExtension));
+    }
+    if set["debug_extension"].as_bool().unwrap_or(false) {
+        all.push(Rc::new(DebugExtension::new(true)));
     }
     let bridge = set["sandbox_bridge"].as_str();
     if bridge.is_some() {
@@ -207,6 +211,19 @@ pub fn json_value(json: &Json) -> Value {
     }
 }
 
+/// The text of `var_dump()` with `#N` for the number of each object
+/// (`object(stdClass)#12 (1)`): the numbers depend on every object that
+/// the process made before.
+fn without_object_numbers(dump: &str) -> String {
+    let mut parts = dump.split(")#");
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        out.push_str(")#N");
+        out.push_str(part.trim_start_matches(|c: char| c.is_ascii_digit()));
+    }
+    out
+}
+
 /// PHP's `TypeError` text names the PHP file and line of the call
 /// (`, called in <file> on line <n>`), which compiled templates do not
 /// have: the outcome without it.
@@ -290,11 +307,15 @@ pub fn render_difference(
             actual.push_str(&String::from_utf8_lossy(&deprecation.message));
         }
     }
-    let expected = without_php_call_site(
+    let mut expected = without_php_call_site(
         recorded["renders"][set_name][name]
             .as_str()
             .unwrap_or_else(|| panic!("no recorded outcome for {set_name}/{name}")),
     );
+    if set["debug_extension"].as_bool().unwrap_or(false) {
+        actual = without_object_numbers(&actual);
+        expected = without_object_numbers(&expected);
+    }
     (actual != expected).then(|| format!("{set_name}/{name}: PHP {expected:?}, Rust {actual:?}"))
 }
 

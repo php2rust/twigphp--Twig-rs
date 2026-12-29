@@ -62,13 +62,8 @@ fn testIntegration() {
 
 /// Templates whose output differs from PHP's (docs/differences.md): an
 /// encoding PHP's `iconv()` refuses with a warning, which symfony-string
-/// refuses with an exception, and patterns with named groups, which
-/// symfony-string does not support.
-const KNOWN_DIFFERENCES: &[&str] = &[
-    r#"{{ "é"|u.toByteString("x-unknown") }}"#,
-    r#"{{ "ab ac"|u.replaceMatches("/a(?<x>b)?(c)?/", m => m|json_encode) }}"#,
-    r#"{{ "ab ac"|u.replaceMatches("/(?<first>[a-z])(?<second>[a-z])/", m => m.second ~ m.first) }}"#,
-];
+/// refuses with an exception.
+const KNOWN_DIFFERENCES: &[&str] = &[r#"{{ "é"|u.toByteString("x-unknown") }}"#];
 
 #[test]
 fn edge_case_templates_render_as_in_php() {
