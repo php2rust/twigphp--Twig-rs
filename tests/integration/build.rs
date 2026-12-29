@@ -26,6 +26,7 @@ use std::{env, fs};
 use php2rs_compatibility_tools::value::base64;
 use serde_json::Value as Json;
 use twig::extension::Extension;
+use twig::extension::debug::DebugExtension;
 use twig::extension::profiler::ProfilerExtension;
 use twig::extension::sandbox::SandboxExtension;
 use twig::extension::sandbox_bridge::SandboxBridgeExtension;
@@ -461,6 +462,9 @@ fn set_extensions(set: &Json, kind: Kind) -> Vec<Rc<dyn Extension>> {
     };
     if set["string_loader"].as_bool().unwrap_or(false) {
         extensions.push(Rc::new(StringLoaderExtension));
+    }
+    if set["debug_extension"].as_bool().unwrap_or(false) {
+        extensions.push(Rc::new(DebugExtension::new(true)));
     }
     if set["profiler"].as_bool().unwrap_or(false) {
         extensions.push(Rc::new(ProfilerExtension::new(Rc::new(Profile::root()))));

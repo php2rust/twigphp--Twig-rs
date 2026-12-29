@@ -12,8 +12,10 @@ use crate::template::TemplateWrapper;
 /// `DebugExtension::dump($env, $context, ...$vars)`.
 ///
 /// `var_dump()` of the arguments, or of the context without its templates;
-/// null when the environment is not in debug mode. An object is refused (a
-/// logic error): compatibility-tools' `value`'s `var_dump()` cannot print object handles.
+/// null when the environment is not in debug mode. An object shows its
+/// `debug_info()`, or its properties, and its number, which follows the order
+/// of the first dumps and not of the creation. A closure and a generator are
+/// refused (a logic error): PHP shows the file and the line that made them.
 pub fn dump(call: &Call<'_>, vars: Vec<Value>) -> R {
     if !call.env.is_debug() {
         return Ok(Value::Null);

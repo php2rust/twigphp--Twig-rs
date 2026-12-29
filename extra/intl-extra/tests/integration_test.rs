@@ -27,12 +27,6 @@ use crate::{data, environment, error_text, text, without_php_call_site};
 /// The texts of this port's refusals (and compatibility-tools' `date`'s), lower case.
 const REFUSALS: [&str; 2] = ["is not available yet", "not supported by this port"];
 
-/// Templates whose output differs from PHP's (docs/differences.md):
-/// compatibility-tools' `date` does not know the `GMT+hh:mm` zone names
-/// PHP's `DateTimeZone` accepts.
-const KNOWN_DIFFERENCES: &[&str] =
-    &["{{ '2019-08-07 23:39:12'|format_datetime('short', 'full', timezone='GMT+03:00') }}"];
-
 /// A fixture's `--DATA--`: arrays and strings.
 fn php_value(json: &Json) -> Value {
     match json {
@@ -124,14 +118,6 @@ fn edge_case_templates_render_as_in_php() {
     let cases = data["templates"].as_array().unwrap();
     let (refused, failures) = differences(cases, TEMPLATES, |case| text(&case["template"]));
     report("templates", cases.len(), &refused, &failures);
-    let (known, failures): (Vec<_>, Vec<_>) = failures
-        .into_iter()
-        .partition(|f| KNOWN_DIFFERENCES.iter().any(|k| f.starts_with(k)));
-    assert_eq!(
-        KNOWN_DIFFERENCES.len(),
-        known.len(),
-        "a known difference is gone: update README.md"
-    );
     assert!(
         failures.is_empty(),
         "{} differ:\n{}",
