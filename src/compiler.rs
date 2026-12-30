@@ -1566,8 +1566,7 @@ impl<'a> Compiler<'a> {
                 node.line()
             )
         };
-        let macro_var = var.get_node("var")?;
-        let name = name_of(&macro_var);
+        let name = self.macro_variable_name(&var.get_node("var")?);
         self.line("{");
         self.indent();
         self.line(&format!("let __ns = {namespace};"));
@@ -2019,9 +2018,10 @@ impl<'a> Compiler<'a> {
             C::ArrowFunctionExpression => self.arrow(node)?,
             C::MacroReferenceExpression => self.macro_reference(node)?,
             C::MethodCallExpression => {
+                let name = self.macro_variable_name(&node.get_node("node")?);
                 let namespace = format!(
                     "rt::macro_namespace(&macros, {}, this, {})?",
-                    byte_lit(&name_of(&node.get_node("node")?)),
+                    byte_lit(&name),
                     node.line()
                 );
                 let method = node.attr_bytes("method").unwrap_or_default();
@@ -2040,7 +2040,7 @@ impl<'a> Compiler<'a> {
                     )
                 }
             }
-            C::MacroVariable => Self::macro_variable(node),
+            C::MacroVariable => self.macro_variable(node),
             C::BlockReferenceExpression => self.block_reference(node)?,
             C::ParentExpression => format!(
                 "rt::Value::String(rt::PhpString::from(this.render_parent_block(env, {}, context.clone(), blocks)?))",
@@ -2262,8 +2262,18 @@ impl<'a> Compiler<'a> {
         name
     }
 
-    fn macro_variable(node: &Node) -> String {
-        let name = name_of(node);
+    /// `MacroVariable::getName()`: the `from` tag has no name for its
+    /// template, so each tag gets a name of its own.
+    fn macro_variable_name(&mut self, node: &Node) -> Vec<u8> {
+        if matches!(node.attr("name"), None | Some(Attr::Null)) {
+            let name = self.var_name();
+            node.set_attr("name", Attr::Str(name.into_bytes()));
+        }
+        name_of(node)
+    }
+
+    fn macro_variable(&mut self, node: &Node) -> String {
+        let name = self.macro_variable_name(node);
         if name == b"_self" {
             return "this.macro_namespace()".to_owned();
         }
@@ -2275,7 +2285,7 @@ impl<'a> Compiler<'a> {
     }
 
     fn macro_reference(&mut self, node: &Node) -> R {
-        let namespace = Self::macro_variable(&node.get_node("template")?);
+        let namespace = self.macro_variable(&node.get_node("template")?);
         let name = match node.node("name") {
             Some(n) => {
                 let code = self.expr(&n)?;

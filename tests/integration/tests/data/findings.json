@@ -1758,6 +1758,18 @@
             "not_closed": "a",
             "doctype": "a",
             "null": ""
+        },
+        "macros_of_two_templates": {
+            "one.twig": "",
+            "two.twig": "",
+            "body": "one 1|two 2|row|yes",
+            "blocks": "one 1|two 2",
+            "in_a_block": "one 1|two 2",
+            "in_a_macro": "one 1|two 2",
+            "box": "",
+            "embeds": "two 1one 2two 3",
+            "same_name": "one 1|two 2",
+            "with_import": "one 1|two 2|row"
         }
     }
 }

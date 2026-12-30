@@ -2149,5 +2149,21 @@
    "doctype": "{{ '<!DOCTYPE html><p>a</p>'|striptags }}",
    "null": "{{ nothing|striptags }}"
   }
+ },
+ {
+  "name": "macros_of_two_templates",
+  "autoescape": "html",
+  "templates": {
+   "one.twig": "{% macro label(text) %}one {{ text }}{% endmacro %}{% macro row() %}row{% endmacro %}",
+   "two.twig": "{% macro mark(text) %}two {{ text }}{% endmacro %}",
+   "body": "{% from \"one.twig\" import label, row as line %}{% from \"two.twig\" import mark %}{{ label(1) }}|{{ mark(2) }}|{{ line() }}|{{ label is defined ? 'yes' : 'no' }}",
+   "blocks": "{% from \"one.twig\" import label %}{% from \"two.twig\" import mark %}{% block a %}{{ label(1) }}|{{ mark(2) }}{% endblock %}",
+   "in_a_block": "{% block a %}{% from \"one.twig\" import label %}{% from \"two.twig\" import mark %}{{ label(1) }}|{{ mark(2) }}{% endblock %}",
+   "in_a_macro": "{% macro all() %}{% from \"one.twig\" import label %}{% from \"two.twig\" import mark %}{{ label(1) }}|{{ mark(2) }}{% endmacro %}{{ _self.all() }}",
+   "box": "{% block title %}{% endblock %}{% block body %}{% endblock %}",
+   "embeds": "{% embed \"box\" %}{% from \"one.twig\" import label %}{% from \"two.twig\" import mark %}{% block title %}{{ mark(1) }}{% endblock %}{% block body %}{{ label(2) }}{% endblock %}{% endembed %}{% embed \"box\" %}{% from \"two.twig\" import mark %}{% block body %}{{ mark(3) }}{% endblock %}{% endembed %}",
+   "same_name": "{% from \"one.twig\" import label %}{{ label(1) }}|{% from \"two.twig\" import mark as label %}{{ label(2) }}",
+   "with_import": "{% import \"one.twig\" as one %}{% from \"two.twig\" import mark %}{{ one.label(1) }}|{{ mark(2) }}|{{ one.row() }}"
+  }
  }
 ]
