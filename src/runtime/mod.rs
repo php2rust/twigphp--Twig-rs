@@ -107,10 +107,7 @@ pub fn s(bytes: &[u8]) -> Value {
 /// `$context['name'] ?? null`.
 #[must_use]
 pub fn get(context: &Context, name: &[u8]) -> Value {
-    context
-        .get(&Key::from_bytes(name))
-        .cloned()
-        .unwrap_or(Value::Null)
+    context.get_bytes(name).cloned().unwrap_or(Value::Null)
 }
 
 /// A variable in strict mode: `isset($context[$name]) ||

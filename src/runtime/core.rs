@@ -25,6 +25,7 @@
 
 use std::cell::RefCell;
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::collections::hash_map::RandomState;
 use std::f64::consts::PI;
 use std::fmt::Write as _;
@@ -1228,7 +1229,11 @@ pub fn merge(call: &Call<'_>, args: Vec<Value>) -> R {
 
 /// `CoreExtension::merge(...$arrays)`.
 pub fn merge_arrays(env: &Environment, arrays: &[Value]) -> R<PhpArray> {
-    let mut result = PhpArray::new();
+    let known = |array: &Value| match array {
+        Value::Array(array) => array.len(),
+        _ => 0,
+    };
+    let mut result = PhpArray::with_capacity(arrays.iter().map(known).sum());
     for (n, array) in arrays.iter().enumerate() {
         if !is_iterable_value(array) {
             return Err(runtime(format!(
@@ -2428,6 +2433,25 @@ pub fn php_constant(env: &Environment, name: &[u8]) -> Option<Value> {
         })
 }
 
+/// [`php_constant`] for `$class::$name`. The usual answer is that there is no
+/// such constant, and it makes no name.
+fn class_constant(env: &Environment, class: &str, name: &[u8]) -> Option<Value> {
+    let options = env.core_options();
+    let is_name = |held: &[u8]| {
+        held.strip_prefix(class.trim_prefix('\\').as_bytes())
+            .and_then(|rest| rest.strip_prefix(b"::"))
+            == Some(name)
+    };
+    let can_be_known = class == "ArrayObject"
+        || !options.enums.is_empty()
+        || options.constants.iter().any(|(held, _)| is_name(held));
+    if !can_be_known {
+        return None;
+    }
+    let constant = [class.as_bytes(), b"::", name].concat();
+    php_constant(env, &constant)
+}
+
 /// `Class::CASE` for an enum case the compiler checked.
 pub fn enum_constant(env: &Environment, name: &[u8]) -> R {
     php_constant(env, name).ok_or_else(|| {
@@ -2692,7 +2716,12 @@ pub fn escape(call: &Call<'_>, args: Vec<Value>) -> R {
 /// class name. Objects of one class name can have different methods here (a
 /// converted application gives an entity the getters that a page needs), so
 /// there is no table: [`ClassMethods::find`] compares the names in place.
-pub(crate) struct ClassMethods(Vec<String>);
+pub(crate) struct ClassMethods {
+    methods: Vec<String>,
+    /// What [`ClassMethods::find`] gave before, by name: the position of the
+    /// method.
+    found: RefCell<Vec<(Box<str>, Option<usize>)>>,
+}
 
 impl ClassMethods {
     /// `get_class_methods($object)`.
@@ -2701,15 +2730,34 @@ impl ClassMethods {
         if object.class() == "Closure" {
             methods.push("__invoke".to_owned());
         }
-        Self(methods)
+        Self {
+            methods,
+            found: RefCell::default(),
+        }
     }
 
     /// `$cache[$class][$name]`: the method with this name (as written, or in
     /// lower case); else the first one in the sorted order whose name after
     /// `get`, `is` or `has` it is.
     fn find(&self, name: &str) -> Option<&str> {
+        let mut found = self.found.borrow_mut();
+        let known = found.iter().find(|(known, _)| **known == *name);
+        let position = if let Some((_, position)) = known {
+            *position
+        } else {
+            let method = self.search(name);
+            let position = method.and_then(|m| self.methods.iter().position(|held| held == m));
+            if found.len() < KNOWN_NAMES {
+                found.push((name.into(), position));
+            }
+            position
+        };
+        position.map(|position| self.methods[position].as_str())
+    }
+
+    fn search(&self, name: &str) -> Option<&str> {
         let name = name.as_bytes();
-        let methods = || self.0.iter().map(String::as_str);
+        let methods = || self.methods.iter().map(String::as_str);
         // a later method replaces an earlier one under its own name
         methods()
             .filter(|method| method.as_bytes() == name || is_lower_case_of(name, method.as_bytes()))
@@ -2751,7 +2799,7 @@ impl ClassMethods {
             return false;
         }
         !is_has
-            || !self.0.iter().any(|other| {
+            || !self.methods.iter().any(|other| {
                 let other = other.as_bytes();
                 other.len() == short.len() + 2
                     && other[..2].eq_ignore_ascii_case(b"is")
@@ -2759,6 +2807,9 @@ impl ClassMethods {
             })
     }
 }
+
+/// How many names [`ClassMethods`] keeps the method of.
+const KNOWN_NAMES: usize = 32;
 
 /// How many objects [`KnownMethods`] keeps the methods of.
 const KNOWN_OBJECTS: usize = 8;
@@ -2768,7 +2819,12 @@ const KNOWN_OBJECTS: usize = 8;
 /// variable of a loop), and [`PhpObject::methods`] makes a new list for
 /// each call.
 #[derive(Default)]
-pub(crate) struct KnownMethods(RefCell<Vec<KnownObject>>);
+pub(crate) struct KnownMethods {
+    objects: RefCell<Vec<KnownObject>>,
+    /// The methods of the classes whose objects all have the same ones
+    /// ([`PhpObject::methods_are_of_class`]).
+    classes: RefCell<HashMap<String, Rc<ClassMethods>>>,
+}
 
 /// An object with its methods. The weak handle lets the object go, but
 /// keeps its address from another object.
@@ -2780,9 +2836,19 @@ impl KnownMethods {
         reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
     )]
     fn of(&self, object: &Object) -> Rc<ClassMethods> {
+        if object.methods_are_of_class() {
+            if let Some(methods) = self.classes.borrow().get(object.class()) {
+                return Rc::clone(methods);
+            }
+            let methods = Rc::new(ClassMethods::of(&**object));
+            self.classes
+                .borrow_mut()
+                .insert(object.class().to_owned(), Rc::clone(&methods));
+            return methods;
+        }
         let known = |(held, _): &KnownObject| ptr::addr_eq(held.as_ptr(), Arc::as_ptr(object));
         {
-            let mut objects = self.0.borrow_mut();
+            let mut objects = self.objects.borrow_mut();
             if let Some(position) = objects.iter().rposition(known) {
                 objects[position..].rotate_left(1);
                 if let Some((_, methods)) = objects.last() {
@@ -2791,7 +2857,7 @@ impl KnownMethods {
             }
         }
         let methods = Rc::new(ClassMethods::of(&**object));
-        let mut objects = self.0.borrow_mut();
+        let mut objects = self.objects.borrow_mut();
         if objects.len() == KNOWN_OBJECTS {
             objects.remove(0);
         }
@@ -3019,16 +3085,13 @@ pub fn get_attribute(
         }
         // A property that only `property()` gives is not public: a method
         // answers for it.
-        if o.properties().contains_key(&Key::from_bytes(&item)) && o.property(&item).is_none() {
+        if o.has_property(&item) && o.property(&item).is_none() {
             if is_defined_test {
                 return Ok(Value::Bool(true));
             }
             return Ok(Value::Null);
         }
-        let mut constant = o.class().as_bytes().to_vec();
-        constant.extend_from_slice(b"::");
-        constant.extend_from_slice(&item);
-        if let Some(value) = php_constant(env, &constant) {
+        if let Some(value) = class_constant(env, o.class(), &item) {
             if is_defined_test {
                 return Ok(Value::Bool(true));
             }
@@ -3191,7 +3254,7 @@ mod tests {
             let _ = known.of(&object("App\\Post", vec![]));
         }
         assert!(!Rc::ptr_eq(&first, &known.of(&post)));
-        assert_eq!(known.0.borrow().len(), KNOWN_OBJECTS);
+        assert_eq!(known.objects.borrow().len(), KNOWN_OBJECTS);
     }
 
     #[rstest]
