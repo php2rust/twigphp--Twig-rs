@@ -36,6 +36,7 @@ mod string_loader_extension_test;
 mod template_array_access_test;
 mod template_attribute_test;
 mod template_escape_strategy_test;
+mod template_release_test;
 mod template_test;
 mod template_wrapper_test;
 mod twig_macro_test;

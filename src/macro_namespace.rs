@@ -26,7 +26,7 @@ type NamePair = (Vec<u8>, Vec<u8>);
 /// `Twig\MacroNamespace`.
 pub struct MacroNamespace {
     template: Rc<Template>,
-    macros: Vec<TwigMacro>,
+    macros: Rc<[TwigMacro]>,
 }
 
 impl fmt::Debug for MacroNamespace {
@@ -42,7 +42,7 @@ fn text(bytes: &[u8]) -> String {
 }
 
 impl MacroNamespace {
-    pub const fn new(template: Rc<Template>, macros: Vec<TwigMacro>) -> Self {
+    pub const fn new(template: Rc<Template>, macros: Rc<[TwigMacro]>) -> Self {
         Self { template, macros }
     }
 

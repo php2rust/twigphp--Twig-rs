@@ -21,7 +21,7 @@
 //!
 //! Upstream: twig/twig src/Template.php src/TemplateWrapper.php
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 #[expect(
@@ -189,6 +189,78 @@ impl Blocks {
     }
 }
 
+/// The `$blocks` or `$traits` property of a template.
+///
+/// A block of the template itself is held without its template: PHP's
+/// garbage collector frees the cycle of a `Template` whose blocks hold
+/// `[$this, ...]`, but an [`Rc`] that holds itself is never freed.
+#[derive(Default)]
+struct HeldBlocks(Vec<(Vec<u8>, HeldBlock)>);
+
+/// A block of [`HeldBlocks`]: a [`BlockRef`], with `None` for the template
+/// that holds it.
+struct HeldBlock {
+    template: Option<Rc<Template>>,
+    name: Vec<u8>,
+}
+
+impl HeldBlock {
+    /// The block, with `this` as the template that holds it.
+    fn resolve(&self, this: &Rc<Template>) -> BlockRef {
+        BlockRef {
+            template: Rc::clone(self.template.as_ref().unwrap_or(this)),
+            name: self.name.clone(),
+        }
+    }
+}
+
+impl HeldBlocks {
+    /// The blocks as `this` holds them.
+    fn new(blocks: Blocks, this: &Rc<Template>) -> Self {
+        Self(
+            blocks
+                .0
+                .into_iter()
+                .map(|(name, block)| {
+                    let held = HeldBlock {
+                        template: (!Rc::ptr_eq(&block.template, this)).then_some(block.template),
+                        name: block.name,
+                    };
+                    (name, held)
+                })
+                .collect(),
+        )
+    }
+
+    /// `isset($blocks[$name])`.
+    fn contains(&self, name: &[u8]) -> bool {
+        self.0.iter().any(|(n, _)| n == name)
+    }
+
+    /// `$blocks[$name]`.
+    fn get(&self, name: &[u8], this: &Rc<Template>) -> Option<BlockRef> {
+        self.0
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, block)| block.resolve(this))
+    }
+
+    /// The whole array.
+    fn resolve(&self, this: &Rc<Template>) -> Blocks {
+        Blocks(
+            self.0
+                .iter()
+                .map(|(name, block)| (name.clone(), block.resolve(this)))
+                .collect(),
+        )
+    }
+
+    /// `array_keys($blocks)`.
+    fn names(&self) -> impl Iterator<Item = Vec<u8>> {
+        self.0.iter().map(|(name, _)| name.clone())
+    }
+}
+
 /// The macro namespaces of a template, `$this->macros` and the `$macros`
 /// local variable: name => `MacroNamespace`.
 pub type Macros = HashMap<Vec<u8>, Rc<MacroNamespace>>;
@@ -293,8 +365,8 @@ pub struct Template {
     #[allow(clippy::option_option)]
     parent: RefCell<Option<Option<Rc<Self>>>>,
     parents: RefCell<Vec<(Vec<u8>, Rc<Self>)>>,
-    blocks: RefCell<Blocks>,
-    traits: RefCell<Blocks>,
+    blocks: RefCell<HeldBlocks>,
+    traits: RefCell<HeldBlocks>,
     trait_aliases: RefCell<HashMap<Vec<u8>, Vec<u8>>>,
     macros: RefCell<Macros>,
     /// `$this->activeRenders`: the renders in progress of a template that
@@ -303,7 +375,11 @@ pub struct Template {
     /// `$this->loader`: the loader of the environment when the template
     /// was made.
     loader: Option<Rc<dyn TemplateLoader>>,
-    macro_namespace: RefCell<Option<Rc<MacroNamespace>>>,
+    /// `$this->macroNamespace`: weak, because the namespace holds the
+    /// template.
+    macro_namespace: RefCell<Weak<MacroNamespace>>,
+    /// The macros of the namespace, kept when the namespace is freed.
+    declared_macros: OnceCell<Rc<[TwigMacro]>>,
 }
 
 /// A render in progress of a template that imports macros in its body:
@@ -348,13 +424,14 @@ impl Template {
             this: this.clone(),
             parent: RefCell::new(None),
             parents: RefCell::new(Vec::new()),
-            blocks: RefCell::new(Blocks::new()),
-            traits: RefCell::new(Blocks::new()),
+            blocks: RefCell::default(),
+            traits: RefCell::default(),
             trait_aliases: RefCell::new(HashMap::new()),
             macros: RefCell::new(Macros::new()),
             active_renders: Cell::new(0),
             loader: env.loader(),
-            macro_namespace: RefCell::new(None),
+            macro_namespace: RefCell::default(),
+            declared_macros: OnceCell::new(),
         });
         compiled.construct(&template, env)?;
         Ok(template)
@@ -446,17 +523,17 @@ impl Template {
 
     /// `getBlocks()`.
     pub fn blocks(&self) -> Blocks {
-        self.blocks.borrow().clone()
+        self.blocks.borrow().resolve(&self.rc())
     }
 
     /// `$this->blocks = ...` (constructor).
     pub fn set_blocks(&self, blocks: Blocks) {
-        *self.blocks.borrow_mut() = blocks;
+        *self.blocks.borrow_mut() = HeldBlocks::new(blocks, &self.rc());
     }
 
     /// `$this->traits = ...` (constructor).
     pub fn set_traits(&self, traits: Blocks) {
-        *self.traits.borrow_mut() = traits;
+        *self.traits.borrow_mut() = HeldBlocks::new(traits, &self.rc());
     }
 
     /// `$this->traitAliases[$alias] = $name` (constructor).
@@ -638,7 +715,7 @@ impl Template {
         out: &mut Vec<u8>,
     ) -> Result<(), Error> {
         context.union(&env.globals());
-        let blocks = self.blocks.borrow().merge(blocks);
+        let blocks = self.blocks().merge(blocks);
         let this = self.rc();
         let _frame = Frame::enter(Rc::clone(&this));
         self.compiled
@@ -663,13 +740,14 @@ impl Template {
         template_context: Option<&Self>,
         out: &mut Vec<u8>,
     ) -> Result<(), Error> {
-        let _frame = Frame::enter(self.rc());
-        let own = self.blocks.borrow().get(name).cloned();
+        let this = self.rc();
+        let _frame = Frame::enter(Rc::clone(&this));
+        let own = self.blocks.borrow().get(name, &this);
         let (block, blocks) = if use_blocks && let Some(block) = blocks.get(name) {
             (Some(block.clone()), blocks.clone())
         } else if let Some(block) = own {
             // expose this template's own blocks so nested block() calls resolve against them
-            (Some(block), self.blocks.borrow().merge(blocks))
+            (Some(block), self.blocks().merge(blocks))
         } else {
             (None, blocks.clone())
         };
@@ -687,7 +765,7 @@ impl Template {
                 .map_err(|e| template.handle_exception(e, -1));
         }
         if let Some(parent) = self.get_parent(env, &context)? {
-            let merged = self.blocks.borrow().merge(&blocks);
+            let merged = self.blocks().merge(&blocks);
             return parent.display_block(
                 env,
                 name,
@@ -748,8 +826,9 @@ impl Template {
         blocks: &Blocks,
         out: &mut Vec<u8>,
     ) -> Result<(), Error> {
-        let _frame = Frame::enter(self.rc());
-        let trait_block = self.traits.borrow().get(name).cloned();
+        let this = self.rc();
+        let _frame = Frame::enter(Rc::clone(&this));
+        let trait_block = self.traits.borrow().get(name, &this);
         if let Some(block) = trait_block {
             let alias = self
                 .trait_aliases
@@ -789,14 +868,14 @@ impl Template {
 
     /// `getMacroNamespace()`.
     pub fn macro_namespace(&self) -> Rc<MacroNamespace> {
-        if let Some(namespace) = self.macro_namespace.borrow().clone() {
+        if let Some(namespace) = self.macro_namespace.borrow().upgrade() {
             return namespace;
         }
-        let namespace = Rc::new(MacroNamespace::new(
-            self.rc(),
-            self.compiled.load_declared_macros(),
-        ));
-        *self.macro_namespace.borrow_mut() = Some(Rc::clone(&namespace));
+        let macros = self
+            .declared_macros
+            .get_or_init(|| self.compiled.load_declared_macros().into());
+        let namespace = Rc::new(MacroNamespace::new(self.rc(), Rc::clone(macros)));
+        *self.macro_namespace.borrow_mut() = Rc::downgrade(&namespace);
         namespace
     }
 
