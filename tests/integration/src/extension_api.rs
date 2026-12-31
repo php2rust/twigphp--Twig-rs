@@ -50,6 +50,10 @@ pub fn template_line(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
 
 /// `repeat()`: the text with a suffix, some times, then the end. It reads
 /// one argument for each parameter, because `with_defaults()` declares it.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the signature of a Twig function"
+)]
 pub fn repeat(_call: &Call<'_>, arguments: Vec<Value>) -> R {
     let [text, suffix, times, end] = arguments.as_slice() else {
         return Err(twig::Error::logic("The defaults are missing."));
