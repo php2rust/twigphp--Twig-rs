@@ -57,7 +57,13 @@ use Twig\Template;
 use Twig\Token;
 use Twig\TokenParser\AbstractTokenParser;
 use Twig\TokenStream;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
+
+function repeat(string $text, string $suffix = '!', int $times = 2, ?string $end = null): string
+{
+    return str_repeat($text.$suffix, $times).($end ?? '.');
+}
 
 #[YieldReady]
 final class ShoutNode extends Node implements NodeOutputInterface
@@ -265,6 +271,11 @@ final class FrameLexer extends Lexer
 
 final class ExtensionApiExtension extends AbstractExtension
 {
+    public function getFilters(): array
+    {
+        return [new TwigFilter('repeat', repeat(...))];
+    }
+
     public function getTokenParsers(): array
     {
         return [new ShoutTokenParser(), new DefaultsTokenParser(), new FrameTokenParser()];
@@ -272,7 +283,7 @@ final class ExtensionApiExtension extends AbstractExtension
 
     public function getFunctions(): array
     {
-        return [new TwigFunction('backtrace', static function (): string {
+        return [new TwigFunction('repeat', repeat(...)), new TwigFunction('backtrace', static function (): string {
             $frames = [];
             foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS | \DEBUG_BACKTRACE_PROVIDE_OBJECT) as $trace) {
                 if (!isset($trace['object']) || !$trace['object'] instanceof Template) {

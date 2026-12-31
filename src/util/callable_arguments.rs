@@ -242,7 +242,9 @@ pub fn extract_arguments(
         return Ok(extracted.into_iter().map(|(_, n)| n).collect());
     }
 
-    let Some(php_callable) = callable.callable() else {
+    // A callable with only a Rust function has parameters too.
+    let rust_path = || callable.rust_callable().map(|rust| rust.path.as_str());
+    let Some(php_callable) = callable.callable().or_else(rust_path) else {
         let message = if named {
             format!("Named arguments are not supported for {kind} \"{call_name}\".")
         } else {

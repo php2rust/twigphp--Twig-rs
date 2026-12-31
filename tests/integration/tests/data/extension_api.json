@@ -40,5 +40,10 @@
     "template_line_extends": "<\n[index-3]base-2\nbase-3>",
     "template_line_macro": "\n[m-3]\nindex-3",
     "template_line_loop": "1:index-2\n2:index-2\nindex-5",
-    "template_line_frame": "\n(\n[index-3])index-4"
+    "template_line_frame": "\n(\n[index-3])index-4",
+    "defaults_function": "a!a!. a?a?. a?a?a?. a?;",
+    "defaults_filter": "a!a!. a?a?. a?a?a?. a?;",
+    "defaults_named": "a!a!a!. a!a!; b!b!;",
+    "defaults_spread": "a!a!. a?. a?a?.",
+    "defaults_unknown_name": "Twig\\Error\\SyntaxError: Unknown argument \"count\" for function \"repeat(text, suffix, times, end)\" in \"index\" at line 1."
 }

@@ -4,7 +4,8 @@
 //! Upstream: none
 
 use php2rs_compatibility_tools::value::Value;
-use twig::runtime::{Call, R};
+use php2rs_compatibility_tools::value::ops::to_int;
+use twig::runtime::{Call, R, to_php_string};
 use twig::template;
 
 /// `backtrace()`: the templates on the call stack, innermost first.
@@ -45,4 +46,25 @@ pub fn template_line(_call: &Call<'_>, _arguments: Vec<Value>) -> R {
     Ok(Value::from(
         format!("{}-{line}", String::from_utf8_lossy(template.name())).as_str(),
     ))
+}
+
+/// `repeat()`: the text with a suffix, some times, then the end. It reads
+/// one argument for each parameter, because `with_defaults()` declares it.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the signature of a Twig function"
+)]
+pub fn repeat(_call: &Call<'_>, arguments: Vec<Value>) -> R {
+    let [text, suffix, times, end] = arguments.as_slice() else {
+        return Err(twig::Error::logic("The defaults are missing."));
+    };
+    let text = [to_php_string(text)?, to_php_string(suffix)?]
+        .map(|part| part.to_string_lossy().into_owned())
+        .concat();
+    let mut out = text.repeat(usize::try_from(to_int(times)).unwrap_or(0));
+    match end {
+        Value::Null => out.push('.'),
+        end => out.push_str(&to_php_string(end)?.to_string_lossy()),
+    }
+    Ok(Value::from(out.as_str()))
 }

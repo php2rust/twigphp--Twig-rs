@@ -92,7 +92,7 @@ use crate::node::{Attr, Key, Node, NodeClass};
 use crate::runtime::string_loader;
 use crate::runtime::string_loader::CALLABLE;
 use crate::source::Source;
-use crate::util::callable_arguments::{Parameter, extract_arguments};
+use crate::util::callable_arguments::{Parameter, extract_arguments, twig_parameters};
 
 type R<T = String> = Result<T, Error>;
 
@@ -2441,6 +2441,30 @@ impl<'a> Compiler<'a> {
         compiled
     }
 
+    /// The statements that add the default values of the parameters that a
+    /// call leaves out, for [`TwigCallable::with_defaults`]. They count the
+    /// arguments at run time, because a call can have a `...`.
+    fn missing_defaults(
+        &mut self,
+        node: &Node,
+        callable: &TwigCallable,
+    ) -> Result<Vec<String>, Error> {
+        let Some(rust) = callable.rust_callable().filter(|rust| rust.fills_defaults) else {
+            return Ok(Vec::new());
+        };
+        let has_input = node.has_node("node");
+        let first = callable.arguments().len() + usize::from(has_input);
+        twig_parameters(callable, &rust.parameters, has_input)
+            .iter()
+            .enumerate()
+            .filter_map(|(index, parameter)| Some((first + index, parameter.default.clone()?)))
+            .map(|(index, default)| {
+                let code = self.expr(&constant(default, node.line()))?;
+                Ok(format!("if __a.len() <= {index} {{ __a.push({code}); }}"))
+            })
+            .collect()
+    }
+
     fn call_expr(&mut self, node: &Node) -> R {
         let Some(Attr::Callable(callable)) = node.attr("twig_callable") else {
             return Err(Error::logic("A call node has a callable."));
@@ -2495,6 +2519,7 @@ impl<'a> Compiler<'a> {
                 }
             }
         }
+        pushes.extend(self.missing_defaults(node, &callable)?);
         Ok(format!(
             "{{ let mut __a: Vec<rt::Value> = Vec::new(); {} {}{path}(&rt::Call::new(env, this, &context, {}), __a)? }}",
             pushes.join(" "),

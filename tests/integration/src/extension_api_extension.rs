@@ -26,6 +26,7 @@ use twig::parser::{EndTest, Parser};
 use twig::token::{Token, TokenType};
 use twig::token_parser::{TokenParser, line_of};
 use twig::token_stream::TokenStream;
+use twig::util::callable_arguments::Parameter;
 use twig::{Attr, Error, Key, Node, Source, TwigCallable};
 
 /// The extension's PHP class.
@@ -58,6 +59,24 @@ impl Extension for ExtensionApiExtension {
                 "::twig_integration::extension_api::template_line",
                 Vec::new(),
             ),
+            // Without the name of a PHP callable.
+            TwigCallable::function("repeat", None)
+                .rust(
+                    "::twig_integration::extension_api::repeat",
+                    repeat_parameters(),
+                )
+                .with_defaults(),
+        ]
+    }
+
+    fn filters(&self) -> Vec<TwigCallable> {
+        vec![
+            TwigCallable::filter("repeat", None)
+                .rust(
+                    "::twig_integration::extension_api::repeat",
+                    repeat_parameters(),
+                )
+                .with_defaults(),
         ]
     }
 
@@ -69,6 +88,16 @@ impl Extension for ExtensionApiExtension {
             _ => Err(Error::logic("Not a node of ExtensionApiExtension.")),
         }
     }
+}
+
+/// `string $text, string $suffix = '!', int $times = 2, ?string $end = null`.
+fn repeat_parameters() -> Vec<Parameter> {
+    vec![
+        Parameter::required("text"),
+        Parameter::with_default("suffix", Attr::Str(b"!".to_vec())),
+        Parameter::with_default("times", Attr::Int(2)),
+        Parameter::optional_null("end"),
+    ]
 }
 
 /// `ShoutTokenParser`: `{% shout %}...{% endshout %}`.
