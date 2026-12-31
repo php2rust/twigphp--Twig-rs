@@ -48,6 +48,8 @@ impl Extension for ExtensionApiExtension {
             Rc::new(ShoutTokenParser),
             Rc::new(DefaultsTokenParser),
             self.frame.clone(),
+            Rc::new(LeaveTokenParser("leave")),
+            Rc::new(LeaveTokenParser("skip")),
         ]
     }
 
@@ -85,6 +87,7 @@ impl Extension for ExtensionApiExtension {
             Some(b"ShoutNode") => compile_shout(compiler, node),
             Some(b"DefaultsNode") => compile_defaults(compiler, node),
             Some(b"FrameNode") => compile_frame(compiler, node),
+            Some(b"LeaveNode") => compile_leave(compiler, node),
             _ => Err(Error::logic("Not a node of ExtensionApiExtension.")),
         }
     }
@@ -134,6 +137,48 @@ fn compile_shout(compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> 
         "{{ let __shout = rt::bytes(&{body})?; out.extend_from_slice(&__shout.to_ascii_uppercase()); }}"
     ));
     Ok(())
+}
+
+/// `LeaveTokenParser`: `{% leave 2 %}` is PHP's `break 2`, `{% skip %}` its
+/// `continue`, as in `squirrelphp/twig-php-syntax`.
+pub struct LeaveTokenParser(pub &'static str);
+
+impl TokenParser for LeaveTokenParser {
+    fn parse(&self, parser: &mut Parser<'_>, token: &Token) -> Result<Node, Error> {
+        let levels = parser.stream_mut().next_if(TokenType::Number)?;
+        let levels = levels.map_or(1, |levels| {
+            let levels = String::from_utf8_lossy(&levels.value_bytes()).into_owned();
+            levels.parse().unwrap_or(1)
+        });
+        parser.stream_mut().expect(TokenType::BlockEnd)?;
+        let attributes = vec![
+            ("levels", Attr::Int(levels)),
+            ("skip", Attr::Bool(self.0 == "skip")),
+        ];
+        Ok(extension_node(
+            EXTENSION,
+            "LeaveNode",
+            Vec::new(),
+            attributes,
+            line(token),
+        ))
+    }
+
+    fn tag(&self) -> &'static str {
+        self.0
+    }
+}
+
+/// `LeaveNode::compile()`.
+fn compile_leave(compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> {
+    compiler.add_debug_info(node);
+    let levels = node.attr("levels").and_then(|levels| levels.as_int());
+    let levels = usize::try_from(levels.unwrap_or(1)).unwrap_or(1);
+    if node.attr_true("skip") {
+        compiler.write_line("rt::loop_next(&mut context);");
+        return compiler.continue_loop(levels);
+    }
+    compiler.break_loop(levels)
 }
 
 /// `DefaultsTokenParser`: `{% defaults a = expr, b %}`.
