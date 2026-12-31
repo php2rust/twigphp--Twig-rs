@@ -13,6 +13,9 @@
 // - `{% defaults a = expr, b %}`: DefaultsNode, a statement node (as
 //   ux-twig-component's PropsNode) that sets each variable the context
 //   does not have.
+// - `{% leave 2 %}` and `{% skip %}`: LeaveNode, a statement node that is
+//   PHP's `break 2` and `continue` in the loop that ForNode writes (as
+//   squirrelphp/twig-php-syntax's BreakNode and ContinueNode).
 // - `{% frame 'name' with vars %}...{% endframe %}`: FrameNode, an
 //   embedded template that extends `__parent__` (as ux-twig-component's
 //   ComponentTokenParser and ComponentNode): the parser injects tokens,
@@ -84,6 +87,60 @@ final class ShoutNode extends Node implements NodeOutputInterface
             ->outdent()
             ->write("})(), false));\n")
             ->write("yield strtoupper('' === \$tmp ? '' : new \\Twig\\Markup(\$tmp, \$this->env->getCharset()));\n");
+    }
+}
+
+#[YieldReady]
+final class LeaveNode extends Node
+{
+    public function __construct(int $levels, bool $skip, int $lineno)
+    {
+        parent::__construct([], ['levels' => $levels, 'skip' => $skip], $lineno);
+    }
+
+    public function compile(Compiler $compiler): void
+    {
+        $compiler->addDebugInfo($this);
+        $levels = $this->getAttribute('levels');
+        if (!$this->getAttribute('skip')) {
+            $compiler->write("break {$levels};\n");
+
+            return;
+        }
+        // The end of an iteration, as ForLoopNode writes it.
+        $compiler
+            ->write("if (isset(\$context['loop'])) {\n")
+            ->write("++\$context['loop']['index0'];\n")
+            ->write("++\$context['loop']['index'];\n")
+            ->write("\$context['loop']['first'] = false;\n")
+            ->write("if (isset(\$context['loop']['revindex0'], \$context['loop']['revindex'])) {\n")
+            ->write("--\$context['loop']['revindex0'];\n")
+            ->write("--\$context['loop']['revindex'];\n")
+            ->write("\$context['loop']['last'] = 0 === \$context['loop']['revindex0'];\n")
+            ->write("}\n")
+            ->write("}\n")
+            ->write("continue {$levels};\n");
+    }
+}
+
+final class LeaveTokenParser extends AbstractTokenParser
+{
+    public function __construct(private string $tag)
+    {
+    }
+
+    public function parse(Token $token): Node
+    {
+        $stream = $this->parser->getStream();
+        $levels = $stream->nextIf(Token::NUMBER_TYPE)?->getValue() ?? 1;
+        $stream->expect(Token::BLOCK_END_TYPE);
+
+        return new LeaveNode((int) $levels, 'skip' === $this->tag, $token->getLine());
+    }
+
+    public function getTag(): string
+    {
+        return $this->tag;
     }
 }
 
@@ -278,7 +335,7 @@ final class ExtensionApiExtension extends AbstractExtension
 
     public function getTokenParsers(): array
     {
-        return [new ShoutTokenParser(), new DefaultsTokenParser(), new FrameTokenParser()];
+        return [new ShoutTokenParser(), new DefaultsTokenParser(), new FrameTokenParser(), new LeaveTokenParser('leave'), new LeaveTokenParser('skip')];
     }
 
     public function getFunctions(): array

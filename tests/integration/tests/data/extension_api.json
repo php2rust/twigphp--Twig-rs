@@ -45,5 +45,15 @@
     "defaults_filter": "a!a!. a?a?. a?a?a?. a?;",
     "defaults_named": "a!a!a!. a!a!; b!b!;",
     "defaults_spread": "a!a!. a?. a?a?.",
-    "defaults_unknown_name": "Twig\\Error\\SyntaxError: Unknown argument \"count\" for function \"repeat(text, suffix, times, end)\" in \"index\" at line 1."
+    "defaults_unknown_name": "Twig\\Error\\SyntaxError: Unknown argument \"count\" for function \"repeat(text, suffix, times, end)\" in \"index\" at line 1.",
+    "leave": "12|gone",
+    "leave_keeps_outer": "o3",
+    "leave_two": "11 12 13 /21 end",
+    "leave_middle": "111 /211 /",
+    "leave_in_else": "e",
+    "leave_first_with_else": "else",
+    "skip": "22 44L ",
+    "skip_all_with_else": "else",
+    "skip_inner_moves_outer_loop": "13 46 79 ",
+    "skip_two": "11 21 31 "
 }

@@ -580,6 +580,9 @@ pub struct Compiler<'a> {
     /// The null-safe variables (`GetAttrExpression::getVarName()`) the
     /// outermost expression being compiled uses, declared around it.
     null_safe_vars: Vec<String>,
+    /// The `for` loops around the running statement: whether a statement
+    /// inside names the label of the loop.
+    loops: Vec<bool>,
 }
 
 const LINE_MARK: char = '\u{1}';
@@ -599,6 +602,7 @@ impl<'a> Compiler<'a> {
             functions: Vec::new(),
             expr_depth: 0,
             null_safe_vars: Vec::new(),
+            loops: Vec::new(),
         }
     }
 
@@ -642,6 +646,37 @@ impl<'a> Compiler<'a> {
     /// `outdent()`.
     pub const fn outdent(&mut self) {
         self.indentation = self.indentation.saturating_sub(1);
+    }
+
+    /// PHP's `break $levels;` inside a `for` loop: leaves that number of
+    /// loops, for
+    /// [`crate::extension::Extension::compile_statement`].
+    pub fn break_loop(&mut self, levels: usize) -> R<()> {
+        self.leave_loop("break", levels)
+    }
+
+    /// PHP's `continue $levels;` inside a `for` loop: goes on with the next
+    /// iteration of the loop at that level. It does not move the variable
+    /// `loop`, which `rt::loop_next(&mut context)` does.
+    pub fn continue_loop(&mut self, levels: usize) -> R<()> {
+        self.leave_loop("continue", levels)
+    }
+
+    fn leave_loop(&mut self, statement: &str, levels: usize) -> R<()> {
+        let depth = self.loops.len();
+        // PHP reads `break 0` as an error too.
+        let index = depth
+            .checked_sub(levels)
+            .filter(|&index| index < depth)
+            .ok_or_else(|| {
+                let plural = if levels == 1 { "" } else { "s" };
+                Error::logic(format!("Cannot '{statement}' {levels} level{plural}"))
+            })?;
+        if let Some(is_named) = self.loops.get_mut(index) {
+            *is_named = true;
+        }
+        self.line(&format!("{statement} 'loop_{index};"));
+        Ok(())
     }
 
     /// `subcompile()` of a statement node (the body of an extension's
@@ -1421,7 +1456,12 @@ impl<'a> Compiler<'a> {
         if with_loop {
             self.line("rt::loop_start(&mut context, &__seq)?;");
         }
-        self.line("for __pair in rt::iterate(env, &__seq)? {");
+        self.write("");
+        let start = self.source.len();
+        self.source
+            .push_str("for __pair in rt::iterate(env, &__seq)? {\n");
+        let label = format!("'loop_{}: ", self.loops.len());
+        self.loops.push(false);
         self.indent();
         self.line("let (__k, __v) = __pair?;");
         self.line(&format!(
@@ -1433,6 +1473,9 @@ impl<'a> Compiler<'a> {
             byte_lit(&value_name)
         ));
         self.compile_statement(&body)?;
+        if self.loops.pop() == Some(true) {
+            self.source.insert_str(start, &label);
+        }
         self.outdent();
         self.line("}");
         if let Some(else_node) = node.node("else") {
