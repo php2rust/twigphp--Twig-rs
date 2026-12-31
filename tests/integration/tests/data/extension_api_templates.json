@@ -301,5 +301,35 @@
    "index": "\n{% frame 'f' %}{% block body %}\n[{{ template_line() }}]{% endblock %}{% endframe %}\n{{ template_line() }}",
    "f": "(\n{% block body %}{% endblock %})"
   }
+ },
+ {
+  "name": "defaults_function",
+  "templates": {
+   "index": "{{ repeat('a') }} {{ repeat('a', '?') }} {{ repeat('a', '?', 3) }} {{ repeat('a', '?', 1, ';') }}"
+  }
+ },
+ {
+  "name": "defaults_filter",
+  "templates": {
+   "index": "{{ 'a'|repeat }} {{ 'a'|repeat('?') }} {{ 'a'|repeat('?', 3) }} {{ 'a'|repeat('?', 1, ';') }}"
+  }
+ },
+ {
+  "name": "defaults_named",
+  "templates": {
+   "index": "{{ repeat('a', times: 3) }} {{ 'a'|repeat(end: ';') }} {{ repeat(end=';', text='b') }}"
+  }
+ },
+ {
+  "name": "defaults_spread",
+  "templates": {
+   "index": "{{ repeat(...['a']) }} {{ repeat(...['a', '?', 1]) }} {{ 'a'|repeat(...['?']) }}"
+  }
+ },
+ {
+  "name": "defaults_unknown_name",
+  "templates": {
+   "index": "{{ repeat('a', count: 3) }}"
+  }
  }
 ]

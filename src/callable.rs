@@ -170,6 +170,9 @@ pub struct TwigCallable {
 pub struct RustCallable {
     pub path: String,
     pub parameters: Vec<Parameter>,
+    /// Whether a compiled call also passes the default values of the
+    /// parameters that the template leaves out.
+    pub fills_defaults: bool,
 }
 
 impl TwigCallable {
@@ -209,7 +212,20 @@ impl TwigCallable {
         self.rust = Some(Rc::new(RustCallable {
             path: path.to_owned(),
             parameters,
+            fills_defaults: false,
         }));
+        self
+    }
+
+    /// Makes a compiled call pass the default value of each parameter that
+    /// the template leaves out, as PHP does when it calls the function. So
+    /// the Rust function gets one value for each parameter, and does not
+    /// need to know the defaults that [`Self::rust`] declares.
+    #[must_use]
+    pub fn with_defaults(mut self) -> Self {
+        if let Some(rust) = &mut self.rust {
+            Rc::make_mut(rust).fills_defaults = true;
+        }
         self
     }
 
