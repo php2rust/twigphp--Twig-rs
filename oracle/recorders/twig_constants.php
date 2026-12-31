@@ -5,11 +5,13 @@
 // twig-constants).
 //
 // Every E_* constant of PHP is recorded except E_STRICT, which is
-// deprecated since PHP 8.4: reading it triggers a deprecation.
+// deprecated since PHP 8.4: reading it triggers a deprecation. So are the
+// flags of json_encode() and of htmlspecialchars(), which templates give to
+// filters.
 
 $names = array_filter(
     array_keys(get_defined_constants()),
-    fn (string $name): bool => str_starts_with($name, 'E_') && 'E_STRICT' !== $name,
+    fn (string $name): bool => 1 === preg_match('/^(E|ENT|JSON)_(?!ERROR_|STRICT$)/', $name),
 );
 array_push(
     $names,
@@ -22,12 +24,6 @@ array_push(
     'DATE_W3C',
     'DATE_ATOM',
     'DATE_RFC3339',
-    'ENT_QUOTES',
-    'JSON_PRETTY_PRINT',
-    'JSON_UNESCAPED_SLASHES',
-    'JSON_UNESCAPED_UNICODE',
-    'JSON_THROW_ON_ERROR',
-    'JSON_HEX_TAG',
     'ArrayObject::STD_PROP_LIST',
     'ArrayObject::ARRAY_AS_PROPS',
 );
