@@ -391,5 +391,150 @@
   "templates": {
    "index": "{% for a in 1..3 %}{% for b in 1..3 %}{% if b == 2 %}{% skip 2 %}{% endif %}{{ a }}{{ b }} {% endfor %}/{% endfor %}"
   }
+ },
+ {
+  "name": "by_name_function",
+  "autoescape": "html",
+  "templates": {
+   "index": "{{ step() }} {{ step(2) }} {{ step(prefix='<') }} {{ step(3, 'z') }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "by_name_filter",
+  "autoescape": "html",
+  "templates": {
+   "index": "{{ 'a'|step }}{{ 'b'|step(by=4) }}{{ step(0) }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "by_name_test",
+  "autoescape": "html",
+  "templates": {
+   "index": "{{ 0 is steps ? 'yes' : 'no' }}{{ step() }}{{ 0 is steps ? 'yes' : 'no' }}{{ 1 is not steps ? 'yes' : 'no' }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "by_name_variadic",
+  "autoescape": "html",
+  "templates": {
+   "index": "{{ step_all('p') }} {{ step_all('p', 1, 2) }} {{ step_all('q', 1, last=5) }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "by_name_dynamic_with_context",
+  "autoescape": "html",
+  "templates": {
+   "index": "{% set x = '<x>' %}{{ step() }}{{ tag_b() }}{{ tag_em('t') }}{{ tag_i(text='&') }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "by_name_in_arrow_function",
+  "autoescape": "html",
+  "templates": {
+   "index": "{{ [1, 2]|map(v => step(v))|join(' ') }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "by_name_in_macro_and_block",
+  "autoescape": "html",
+  "templates": {
+   "index": "{% macro m() %}{{ step() }}{% endmacro %}{{ _self.m() }}{% block b %}{{ step() }}{% endblock %}{{ block('b') }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "by_name_unknown_argument",
+  "autoescape": "html",
+  "templates": {
+   "index": "{{ step(nope=1) }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "by_name_missing_argument",
+  "autoescape": "html",
+  "templates": {
+   "index": "{{ step_all() }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "thrown_own_error",
+  "templates": {
+   "index": "a\n{{ fail('own') }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "thrown_own_error_with_a_line",
+  "templates": {
+   "index": "a\n{{ fail('own_line') }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "thrown_with_a_previous",
+  "templates": {
+   "index": "{{ fail('previous') }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "thrown_in_a_nested_template",
+  "templates": {
+   "index": "a\n\n{{ nested('inner') }}",
+   "inner": "b\n{{ fail('previous') }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "thrown_own_error_in_a_nested_template",
+  "templates": {
+   "index": "a\n\n{{ nested('inner') }}",
+   "inner": "b\n{{ fail('own') }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "thrown_syntax_error_in_a_nested_template",
+  "templates": {
+   "index": "a\n\n{{ nested('inner') }}",
+   "inner": "b\n{{ 1 + }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "caught_own_error",
+  "templates": {
+   "index": "{{ caught(\"\\n{{ fail('own') }}\") }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "caught_own_error_with_a_line",
+  "templates": {
+   "index": "{{ caught(\"\\n{{ fail('own_line') }}\") }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "caught_exception_with_a_previous",
+  "templates": {
+   "index": "{{ caught(\"\\n{{ fail('previous') }}\") }}"
+  },
+  "context": {}
+ },
+ {
+  "name": "caught_twice",
+  "templates": {
+   "index": "{{ caught(\"{{ caught('{{ x.y.z }}') }}{{ fail('own') }}\") }}"
+  },
+  "context": {}
  }
 ]

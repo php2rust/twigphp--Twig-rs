@@ -120,7 +120,8 @@ impl ErrorKind {
 )]
 pub struct Error {
     kind: ErrorKind,
-    /// The class of an `ErrorKind::Exception`.
+    /// The class of an `ErrorKind::Exception`, or that of an application's
+    /// own class below one of Twig's.
     class: Option<String>,
     raw_message: Vec<u8>,
     lineno: i64,
@@ -139,6 +140,8 @@ struct Details {
     security: Option<Refused>,
     /// `getPrevious()`: the exception this error wraps.
     previous: Option<Error>,
+    /// What PHP code threw, when the error comes from there.
+    thrown: Option<Thrown>,
 }
 
 /// The name (`getTagName()`, `getFilterName()`, ..., `getMethodName()`,
@@ -187,6 +190,20 @@ impl Error {
     #[must_use]
     pub fn previous(&self) -> Option<&Self> {
         self.details.as_ref().and_then(|d| d.previous.as_ref())
+    }
+
+    /// The same error as the one that PHP code threw with `thrown`.
+    pub(crate) fn with_thrown(mut self, thrown: Thrown) -> Self {
+        self.class = Some(thrown.class.clone());
+        self.details.get_or_insert_default().thrown = Some(thrown);
+        self
+    }
+
+    /// What PHP code threw, with its object, when the error comes from
+    /// there.
+    #[must_use]
+    pub fn thrown(&self) -> Option<&Thrown> {
+        self.details.as_ref().and_then(|d| d.thrown.as_ref())
     }
 
     /// `new SyntaxError($message, $lineno, $source)`.
@@ -284,10 +301,7 @@ impl Error {
     /// The PHP class (`$e::class`).
     #[must_use]
     pub fn class(&self) -> &str {
-        match (&self.class, self.kind) {
-            (Some(class), ErrorKind::Exception) => class,
-            (_, kind) => kind.class(),
-        }
+        self.class.as_deref().unwrap_or_else(|| self.kind.class())
     }
 
     /// `Template::handleException()`: a Twig error gets the template's
@@ -491,12 +505,6 @@ impl fmt::Display for Error {
 }
 
 impl error::Error for Error {}
-
-impl From<Thrown> for Error {
-    fn from(thrown: Thrown) -> Self {
-        Self::exception(thrown.class, thrown.message.as_bytes().to_vec())
-    }
-}
 
 #[cfg(test)]
 mod tests {

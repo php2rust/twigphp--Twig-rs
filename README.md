@@ -254,6 +254,11 @@ node classes of its own implements `Extension::interpret_node()` or
 build script also includes the file of the extension, the program can give
 the code of a tag to `twig::interpreter::tags::add()` instead.
 
+A closure or a method of an object has no path. `TwigCallable::by_name()`
+takes it with its parameters. Each call finds it in the environment that
+renders the template, so it needs no list, and compiled templates can call
+it too.
+
 For code that a user writes, use the sandbox (`twig::sandbox::Sandbox`),
 as in PHP.
 

@@ -18,7 +18,7 @@ use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value, ops};
 use super::frame::{Expression, Frame, Statement};
 use super::{Interpreter, R, Scope};
 use crate::call_stack::with_room;
-use crate::callable::TwigCallable;
+use crate::callable::{CallableType, TwigCallable};
 use crate::compiler::{core_function, name_of, unsupported};
 use crate::environment::Environment;
 use crate::error::Error;
@@ -1100,7 +1100,7 @@ impl Interpreter<'_> {
             && matches!(node.attr("template_escaper"), Some(Attr::Bool(true)))
         {
             core_function("Twig\\Runtime\\EscaperRuntime::escape")
-                .map(|((_, function), parameters)| (function, parameters))
+                .map(|((_, function), parameters)| (Function::Known(function), parameters))
                 .ok_or_else(|| Error::logic("The escaper is known."))?
         } else {
             find_function(&callable)?
@@ -1147,7 +1147,7 @@ impl Interpreter<'_> {
                 frame.set_line(line);
             }
             let call = rt::Call::new(frame.env, frame.this, &frame.context, line);
-            function(&call, values)
+            function.call(&call, values)
         }))
     }
 
@@ -1188,11 +1188,32 @@ impl Interpreter<'_> {
     }
 }
 
+/// The function that a call in a template calls.
+enum Function {
+    Known(Callable),
+    /// A function of the environment that renders the template
+    /// ([`TwigCallable::by_name`]).
+    ByName(CallableType, Vec<u8>),
+}
+
+impl Function {
+    fn call(&self, call: &rt::Call<'_>, arguments: Vec<Value>) -> R {
+        match self {
+            Self::Known(function) => function(call, arguments),
+            Self::ByName(kind, name) => rt::by_name(*kind, name)(call, arguments),
+        }
+    }
+}
+
 /// The Rust function and PHP parameters of a callable.
-fn find_function(callable: &TwigCallable) -> R<(Callable, Vec<Parameter>)> {
+fn find_function(callable: &TwigCallable) -> R<(Function, Vec<Parameter>)> {
     if let Some(rust) = callable.rust_callable() {
+        if rust.run.is_some() {
+            let function = Function::ByName(callable.callable_type(), callable.name().to_vec());
+            return Ok((function, rust.parameters.clone()));
+        }
         return super::functions::find(&rust.path)
-            .map(|function| (function, rust.parameters.clone()))
+            .map(|function| (Function::Known(function), rust.parameters.clone()))
             .ok_or_else(|| {
                 Error::logic(format!(
                     "The {} \"{}\" cannot be used in a template that is read at run time, because its Rust function \"{}\" is not in the functions given to \"twig::interpreter::functions::add()\".",
@@ -1205,11 +1226,7 @@ fn find_function(callable: &TwigCallable) -> R<(Callable, Vec<Parameter>)> {
     if let Some(php) = callable.callable()
         && let Some(((_, function), parameters)) = core_function(php)
     {
-        return Ok((function, parameters));
+        return Ok((Function::Known(function), parameters));
     }
-    Err(Error::logic(format!(
-        "Callback for {} \"{}\" is not callable in the current scope.",
-        callable.callable_type().as_str(),
-        String::from_utf8_lossy(callable.name())
-    )))
+    Err(callable.not_callable())
 }
