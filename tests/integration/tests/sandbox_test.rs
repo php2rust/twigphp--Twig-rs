@@ -821,3 +821,46 @@ fn testMarkupWithContentIsGovernedByThePolicy() {
         r#"Calling "withcontent" method on a "Twig\Markup" object is not allowed"#,
     );
 }
+
+/// `$sandbox->createTemplate($template)->render(['name' => 'fabien'])`.
+fn render_string(sandbox: &Sandbox, template: &str) -> Result<String, Error> {
+    sandbox
+        .create_template(template.as_bytes(), None)?
+        .render(sandbox.environment(), context(&[("name", s("fabien"))]))
+        .map(|output| String::from_utf8_lossy(&output).into_owned())
+}
+
+#[test]
+fn testCreateTemplateIsSandboxed() {
+    let sandbox = sandbox(
+        "testCreateTemplateCanReferenceLoaderTemplates",
+        strict_policy(&Allow {
+            filters: &["upper"],
+            ..Allow::default()
+        }),
+    );
+    assert_eq!(
+        render_string(&sandbox, "{{ name|upper }}").unwrap(),
+        "FABIEN"
+    );
+    assert_error(
+        render_string(&sandbox, "{{ name|lower }}"),
+        ErrorKind::SecurityNotAllowedFilter,
+        "Filter \"lower\" is not allowed",
+    );
+}
+
+#[test]
+fn testCreateTemplateCanReferenceLoaderTemplates() {
+    let sandbox = sandbox(
+        "testCreateTemplateCanReferenceLoaderTemplates",
+        strict_policy(&Allow {
+            functions: &["include"],
+            ..Allow::default()
+        }),
+    );
+    assert_eq!(
+        render_string(&sandbox, "{{ include(\"partial\") }}").unwrap(),
+        "from the loader"
+    );
+}

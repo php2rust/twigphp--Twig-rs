@@ -2,6 +2,8 @@
 
 This repository ports twig/twig to Rust, behaviour for behaviour.
 Templates are compiled to Rust ahead of time; the runtime runs them.
+Strings that are known only at run time go through `src/interpreter/`: a
+change of a node in `src/compiler.rs` needs the same change there.
 
 ## Per-file loop
 

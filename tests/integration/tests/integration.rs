@@ -388,7 +388,7 @@ fn run_with(
         .iter()
         .map(|t| bytes(&t[0]))
         .collect();
-    let (loaded, load_deprecations) = symfony_deprecation_contracts::collect(|| {
+    let (load_result, load_deprecations) = symfony_deprecation_contracts::collect(|| {
         for name in &names {
             env.load(name)?;
         }
@@ -404,7 +404,7 @@ fn run_with(
             expected_load.iter().map(|d| lossy(d)).collect::<Vec<_>>()
         ));
     }
-    if let Err(e) = loaded {
+    if let Err(e) = load_result {
         let got = error_text(&e);
         return match record.get("load_error") {
             Some(expected) if bytes(expected) == got => Outcome::Pass,
@@ -501,7 +501,7 @@ fn testIntegration() {
 
 /// The same cases, with the templates read at run time.
 #[test]
-fn testIntegrationWithTheInterpreter() {
+fn the_interpreter_renders_as_php() {
     run_all(run_interpreted);
 }
 

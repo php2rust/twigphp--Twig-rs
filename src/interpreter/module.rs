@@ -105,7 +105,7 @@ pub struct InterpretedTemplate {
     clippy::disallowed_types,
     reason = "a program is shared by its templates, which can run on more than one thread"
 )]
-pub(crate) struct Program(Arc<Templates>);
+pub struct Program(Arc<Templates>);
 
 struct Templates {
     /// The source that was read.

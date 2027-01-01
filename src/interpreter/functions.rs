@@ -10,7 +10,7 @@
 //! Upstream: none
 
 use std::collections::HashMap;
-use std::sync::{PoisonError, RwLock};
+use std::sync::RwLock;
 
 use crate::runtime::Callable;
 
@@ -25,19 +25,15 @@ static FUNCTIONS: RwLock<Option<HashMap<&'static str, Callable>>> = RwLock::new(
 /// [`crate::compiler::compile_functions`] writes. A second call with the
 /// same list changes nothing.
 pub fn add(functions: &[NamedFunction]) {
-    FUNCTIONS
-        .write()
-        .unwrap_or_else(PoisonError::into_inner)
-        .get_or_insert_default()
-        .extend(functions.iter().copied());
+    // The lock cannot be poisoned: no code under it panics.
+    if let Ok(mut known) = FUNCTIONS.write() {
+        known
+            .get_or_insert_default()
+            .extend(functions.iter().copied());
+    }
 }
 
 /// The function with this path.
 pub(super) fn find(path: &str) -> Option<Callable> {
-    FUNCTIONS
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()?
-        .get(path)
-        .copied()
+    FUNCTIONS.read().ok()?.as_ref()?.get(path).copied()
 }

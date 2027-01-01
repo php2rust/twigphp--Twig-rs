@@ -17,6 +17,7 @@ use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value, ops};
 
 use super::frame::{Expression, Frame, Statement};
 use super::{Interpreter, R, Scope};
+use crate::call_stack::with_room;
 use crate::callable::TwigCallable;
 use crate::compiler::{core_function, name_of, unsupported};
 use crate::environment::Environment;
@@ -224,7 +225,7 @@ impl Interpreter<'_> {
     }
 
     fn expression_of(&mut self, node: &Node) -> R<Expression> {
-        crate::call_stack::with_room(|| self.expression_of_class(node))
+        with_room(|| self.expression_of_class(node))
     }
 
     #[expect(

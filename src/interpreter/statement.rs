@@ -10,6 +10,7 @@ use php2rs_compatibility_tools::value::{PhpArray, Value};
 
 use super::frame::{Expression, Flow, Frame, Statement};
 use super::{Interpreter, R};
+use crate::call_stack::with_room;
 use crate::compiler::{name_of, unsupported};
 use crate::error::Error;
 use crate::node::{Attr, Key, Node, NodeClass};
@@ -73,7 +74,7 @@ impl Interpreter<'_> {
     /// The statement of a node (`subcompile()` of a statement), for
     /// [`crate::extension::Extension::interpret_statement`].
     pub fn statement(&mut self, node: &Node) -> R<Statement> {
-        crate::call_stack::with_room(|| self.statement_of_class(node))
+        with_room(|| self.statement_of_class(node))
     }
 
     /// PHP's `break $levels;` inside a `for` loop, for

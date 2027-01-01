@@ -382,5 +382,13 @@
   "templates": {
    "index": "{{ m.withContent(\"<b>b</b>\") }}"
   }
+ },
+ {
+  "name": "testCreateTemplateCanReferenceLoaderTemplates",
+  "sandbox": true,
+  "autoescape": false,
+  "templates": {
+   "partial": "from the loader"
+  }
  }
 ]

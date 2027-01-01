@@ -93,6 +93,8 @@ def full_commands(bash: str, fmt_toolchain: str | None = None) -> list[tuple[str
         # `--all-features` too; the tests still pass it, for any added later.
         ("cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings"),
         ("cargo", "test", "--locked", "--workspace", "--all-features", "--no-fail-fast"),
+        # The same templates, read at run time.
+        (sys.executable, "scripts/interpreter_check.py"),
         *parity_commands(bash),
     ]
 

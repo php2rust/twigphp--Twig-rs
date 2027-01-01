@@ -19,11 +19,33 @@ use twig::loader::CompiledEntry;
 use crate::generated::{FIXTURES, TEMPLATES};
 use crate::{context, data, environment, error_text, text, without_php_call_site};
 
+/// What runs the templates: their compiled code, or the interpreter that
+/// reads them at run time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Engine {
+    Compiled,
+    Interpreter,
+}
+
 /// What each case renders against what PHP rendered: the differences.
 fn differences(
     cases: &[Json],
     compiled: &[Result<&'static [CompiledEntry], &'static [u8]>],
     trim: bool,
+    id: impl Fn(&Json) -> String,
+) -> Vec<String> {
+    [Engine::Compiled, Engine::Interpreter]
+        .into_iter()
+        .flat_map(|engine| differences_of(cases, compiled, trim, engine, &id))
+        .collect()
+}
+
+/// [`differences`] with one engine.
+fn differences_of(
+    cases: &[Json],
+    compiled: &[Result<&'static [CompiledEntry], &'static [u8]>],
+    trim: bool,
+    engine: Engine,
     id: impl Fn(&Json) -> String,
 ) -> Vec<String> {
     assert_eq!(cases.len(), compiled.len());
@@ -44,6 +66,7 @@ fn differences(
             Err(e) => String::from_utf8_lossy(e).into_owned(),
             Ok(templates) => {
                 let env = environment(templates, true, None);
+                env.interpret_templates(engine == Engine::Interpreter);
                 env.add_global("global", Value::from("global")).unwrap();
                 match env.render(b"index.twig", context(&case["data"])) {
                     Ok(out) => trimmed(String::from_utf8_lossy(&out).into_owned()),
@@ -53,7 +76,7 @@ fn differences(
         };
         if got != expected {
             failures.push(format!(
-                "{}\n  expected: {expected:?}\n  got:      {got:?}",
+                "{} ({engine:?})\n  expected: {expected:?}\n  got:      {got:?}",
                 id(case)
             ));
         }

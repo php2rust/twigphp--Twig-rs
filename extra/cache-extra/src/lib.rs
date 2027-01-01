@@ -5,6 +5,7 @@
 //! Upstream: none
 
 pub mod extension;
+pub mod interpreted;
 pub mod node;
 pub mod runtime;
 pub mod token_parser;

@@ -74,12 +74,12 @@
 
 use std::collections::{HashSet, VecDeque};
 use std::fmt::Write as _;
-use std::mem;
 #[expect(
     clippy::disallowed_types,
     reason = "shared PHP object handles and template sources (see the items that use it)"
 )]
 use std::sync::Arc;
+use std::{iter, mem};
 
 use php2rs_compatibility_tools::value::object::EnumCase;
 
@@ -521,7 +521,7 @@ pub(crate) fn find_class(node: &Node, class: NodeClass) -> Option<Node> {
 /// recursion, because a template can be very deep.
 fn nodes_of(node: &Node) -> impl Iterator<Item = Node> {
     let mut next = vec![node.clone()];
-    std::iter::from_fn(move || {
+    iter::from_fn(move || {
         let node = next.pop()?;
         next.extend(node.child_nodes().into_iter().rev());
         Some(node)
@@ -2826,8 +2826,10 @@ pub fn compile_set_with(
     compile_sources(env, &sources, strings, keep_failures)
 }
 
-/// The Rust functions of the environment's filters, functions and tests,
-/// as a static list named `FUNCTIONS`: an environment that reads templates
+/// The Rust functions of the environment's filters, functions and tests, as
+/// Rust code.
+///
+/// It is a static list named `FUNCTIONS`. An environment that reads templates
 /// at run time finds them there, once the program gave the list to
 /// [`crate::interpreter::functions::add`]. The paths are those of the
 /// compiled templates, so the list goes into the same crate.
@@ -2846,10 +2848,10 @@ pub fn compile_functions(env: &Environment) -> String {
         .collect();
     paths.sort();
     paths.dedup();
-    let entries: String = paths
-        .iter()
-        .map(|path| format!("        ({}, {path}),\n", str_lit(path)))
-        .collect();
+    let mut entries = String::new();
+    for path in &paths {
+        let _ = writeln!(entries, "        ({}, {path}),", str_lit(path));
+    }
     format!(
         "#[allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]\npub static FUNCTIONS: &[::twig::interpreter::functions::NamedFunction] = {{\n    #[allow(unused_imports)]\n    use ::twig::runtime as rt;\n    &[\n{entries}    ]\n}};\n"
     )
