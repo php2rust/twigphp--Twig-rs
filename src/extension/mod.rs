@@ -34,7 +34,7 @@ use crate::compiler::Compiler;
 use crate::environment::Environment;
 use crate::error::Error;
 use crate::expression_parser::{ExpressionParser, ExpressionParsers};
-use crate::interpreter::{Expression, Interpreter, Statement};
+use crate::interpreter::{Expression, Interpreter, Statement, tags};
 use crate::node::Node;
 use crate::node_visitor::NodeVisitor;
 use crate::token_parser::TokenParser;
@@ -164,14 +164,21 @@ pub trait Extension: Any {
     /// ([`crate::interpreter`]). [`Interpreter::debug_info`],
     /// [`Interpreter::expression`], [`Interpreter::capture`] and
     /// [`Interpreter::statement`] read the node's children, in the order in
-    /// which `compile_statement` compiles them.
+    /// which `compile_statement` compiles them. The default uses the
+    /// function that the program gave to [`tags::add`].
     fn interpret_statement(
         &self,
         interpreter: &mut Interpreter<'_>,
         node: &Node,
     ) -> Result<Statement, Error> {
-        let _ = interpreter;
-        Err(not_interpreted(self.name(), node))
+        let class = node.attr_bytes("class").unwrap_or_default();
+        str::from_utf8(&class)
+            .ok()
+            .and_then(tags::find)
+            .map_or_else(
+                || Err(not_interpreted(self.name(), node)),
+                |read| read(interpreter, node),
+            )
     }
 
     /// `$object->$method(...$arguments)` of a template, for a method that

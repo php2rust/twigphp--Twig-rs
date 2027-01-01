@@ -250,7 +250,9 @@ twig::interpreter::functions::add(functions::FUNCTIONS);
 
 Twig's own filters, functions and tests need no list. An extension with
 node classes of its own implements `Extension::interpret_node()` or
-`Extension::interpret_statement()` next to the `compile_*` methods.
+`Extension::interpret_statement()` next to the `compile_*` methods. If the
+build script also includes the file of the extension, the program can give
+the code of a tag to `twig::interpreter::tags::add()` instead.
 
 For code that a user writes, use the sandbox (`twig::sandbox::Sandbox`),
 as in PHP.
