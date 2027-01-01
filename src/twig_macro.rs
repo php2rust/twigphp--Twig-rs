@@ -30,11 +30,27 @@ use crate::template::{Frame, Template};
 pub type MacroBody =
     fn(&Rc<Template>, &Environment, Vec<Option<Value>>, PhpArray) -> Result<Value, Error>;
 
+/// The body of a macro of an interpreted template, as [`MacroBody`].
+type InterpretedBody = dyn Fn(&Rc<Template>, &Environment, Vec<Option<Value>>, PhpArray) -> Result<Value, Error>
+    + Send
+    + Sync;
+
+/// A macro body of both kinds of template.
+#[derive(Clone)]
+#[expect(
+    clippy::disallowed_types,
+    reason = "an interpreted template gives its macros to each of its instances"
+)]
+enum Body {
+    Compiled(MacroBody),
+    Interpreted(Arc<InterpretedBody>),
+}
+
 /// `Twig\TwigMacro`.
 #[derive(Clone)]
 pub struct TwigMacro {
     name: Vec<u8>,
-    body: MacroBody,
+    body: Body,
     /// The declared arguments and whether each has an explicit default.
     arguments: Vec<(Vec<u8>, bool)>,
     variadic: bool,
@@ -52,6 +68,27 @@ impl fmt::Debug for TwigMacro {
 impl TwigMacro {
     /// `new TwigMacro($name, $body, $arguments, $variadic)`.
     pub fn new(name: &[u8], body: MacroBody, arguments: &[(&[u8], bool)], variadic: bool) -> Self {
+        Self::with_body(name, Body::Compiled(body), arguments, variadic)
+    }
+
+    /// [`Self::new`] for a macro of an interpreted template.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "an interpreted template gives its macros to each of its instances"
+    )]
+    pub(crate) fn interpreted(
+        name: &[u8],
+        body: impl Fn(&Rc<Template>, &Environment, Vec<Option<Value>>, PhpArray) -> Result<Value, Error>
+        + Send
+        + Sync
+        + 'static,
+        arguments: &[(&[u8], bool)],
+        variadic: bool,
+    ) -> Self {
+        Self::with_body(name, Body::Interpreted(Arc::new(body)), arguments, variadic)
+    }
+
+    fn with_body(name: &[u8], body: Body, arguments: &[(&[u8], bool)], variadic: bool) -> Self {
         let arguments: Vec<(Vec<u8>, bool)> =
             arguments.iter().map(|(n, d)| (n.to_vec(), *d)).collect();
         let required_count = arguments
@@ -204,7 +241,10 @@ impl TwigMacro {
                 },
             }
         }
-        (self.body)(template, env, slots, bucket)
+        match &self.body {
+            Body::Compiled(body) => body(template, env, slots, bucket),
+            Body::Interpreted(body) => body(template, env, slots, bucket),
+        }
     }
 
     /// `triggerLegacyDeprecations()`.

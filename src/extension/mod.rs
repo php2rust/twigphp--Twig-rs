@@ -34,6 +34,7 @@ use crate::compiler::Compiler;
 use crate::environment::Environment;
 use crate::error::Error;
 use crate::expression_parser::{ExpressionParser, ExpressionParsers};
+use crate::interpreter::{Expression, Interpreter, Statement};
 use crate::node::Node;
 use crate::node_visitor::NodeVisitor;
 use crate::token_parser::TokenParser;
@@ -146,6 +147,33 @@ pub trait Extension: Any {
         )))
     }
 
+    /// [`Self::compile_node`] for a template that is read at run time
+    /// ([`crate::interpreter`]): the expression that does what the compiled
+    /// code does. The default is an error, so a template with the node
+    /// cannot be read at run time.
+    fn interpret_node(
+        &self,
+        interpreter: &mut Interpreter<'_>,
+        node: &Node,
+    ) -> Result<Expression, Error> {
+        let _ = interpreter;
+        Err(not_interpreted(self.name(), node))
+    }
+
+    /// [`Self::compile_statement`] for a template that is read at run time
+    /// ([`crate::interpreter`]). [`Interpreter::debug_info`],
+    /// [`Interpreter::expression`], [`Interpreter::capture`] and
+    /// [`Interpreter::statement`] read the node's children, in the order in
+    /// which `compile_statement` compiles them.
+    fn interpret_statement(
+        &self,
+        interpreter: &mut Interpreter<'_>,
+        node: &Node,
+    ) -> Result<Statement, Error> {
+        let _ = interpreter;
+        Err(not_interpreted(self.name(), node))
+    }
+
     /// `$object->$method(...$arguments)` of a template, for a method that
     /// calls a `\Closure` it is given: a template's arrow function needs its
     /// environment ([`crate::runtime::call_arrow`]), which
@@ -170,6 +198,22 @@ pub trait Extension: Any {
     fn as_any(&self) -> Option<&dyn Any> {
         None
     }
+}
+
+/// The error for a node class that works in compiled templates only.
+fn not_interpreted(extension: &str, node: &Node) -> Error {
+    let class = node
+        .attr("class")
+        .and_then(|a| a.to_php_string())
+        .unwrap_or_default();
+    Error::syntax(
+        format!(
+            "The extension \"{extension}\" does not support the node \"{}\" in a template that is read at run time.",
+            String::from_utf8_lossy(&class)
+        ),
+        node.line(),
+        node.source_context(),
+    )
 }
 
 /// `$array = array_merge($array, $other)`: integer keys are numbered
@@ -230,6 +274,11 @@ impl CallableMap {
             }
         }
         None
+    }
+
+    /// The callables, in order.
+    pub(crate) fn callables(&self) -> impl Iterator<Item = &TwigCallable> {
+        self.items.iter().map(Rc::as_ref)
     }
 
     /// The names, in order (`array_keys()`).

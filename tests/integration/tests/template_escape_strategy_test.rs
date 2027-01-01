@@ -75,7 +75,7 @@ fn testTheStrategyDescribesTheBodyAndNotWhatTheTemplateRenders() {
 
     assert_eq!(
         Some(&b"html"[..]),
-        template.default_escape_strategy(&twig).unwrap()
+        template.default_escape_strategy(&twig).unwrap().as_deref()
     );
     let mut context = PhpArray::new();
     context.insert("value", Value::from("<b>"));

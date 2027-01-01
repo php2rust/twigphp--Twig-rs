@@ -25,6 +25,7 @@ use twig::markup::Markup;
 use twig::sandbox::{Sandbox, SecurityChecker, SecurityPolicy, SecurityPolicyInterface};
 use twig::source::Source;
 use twig::{Autoescape, Environment, EnvironmentOptions};
+use twig_integration::engine;
 use twig_integration::sandbox::{SandboxTestObject, set_trusted_environment};
 use twig_integration::sandbox_extension::SandboxTestExtension;
 
@@ -97,11 +98,12 @@ fn sandbox_with(
     policy: Rc<dyn SecurityPolicyInterface>,
 ) -> Result<Sandbox, Error> {
     let sandbox = Sandbox::new(extensions(), options(autoescape), policy)?;
-    sandbox
-        .environment()
-        .set_loader(Rc::new(CompiledArrayLoader {
+    engine::set_loader(
+        sandbox.environment(),
+        Rc::new(CompiledArrayLoader {
             templates: templates(set),
-        }));
+        }),
+    );
     Ok(sandbox)
 }
 
@@ -112,9 +114,12 @@ fn sandbox(set: &str, policy: Rc<dyn SecurityPolicyInterface>) -> Sandbox {
 /// `self::env($templates)` without a sandbox.
 fn plain_env(set: &str) -> Environment {
     let env = Environment::with_options(extensions(), options(Autoescape::Off)).unwrap();
-    env.set_loader(Rc::new(CompiledArrayLoader {
-        templates: templates(set),
-    }));
+    engine::set_loader(
+        &env,
+        Rc::new(CompiledArrayLoader {
+            templates: templates(set),
+        }),
+    );
     env
 }
 

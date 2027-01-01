@@ -24,7 +24,7 @@ use std::thread::Builder;
 use std::{env, fs};
 
 use php2rs_compatibility_tools::value::base64;
-use serde_json::Value as Json;
+use serde_json::{Value as Json, json};
 use twig::extension::Extension;
 use twig::extension::debug::DebugExtension;
 use twig::extension::profiler::ProfilerExtension;
@@ -183,6 +183,7 @@ fn build() {
     );
     let out = Path::new(&env::var("OUT_DIR").unwrap()).join("cases.rs");
     fs::write(out, code).unwrap();
+    function_lists();
     sandbox_sets();
     legacy_sandbox_sets();
     findings_sets();
@@ -190,6 +191,50 @@ fn build() {
     block_chain_sets();
     profiler_sets();
     filesystem_sets();
+    string_template_sets();
+}
+
+/// The Rust functions of the test extensions, for the templates that are
+/// read at run time (`src/engine.rs`), into `functions.rs`.
+fn function_lists() {
+    // the extension of a legacy set has callables for its variant
+    let legacy = fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/data/legacy_sandbox_templates.json"
+    ));
+    let legacy: Vec<Json> = serde_json::from_str(&legacy.unwrap()).unwrap();
+    let mut variants: Vec<&str> = legacy
+        .iter()
+        .filter_map(|set| set["variant"].as_str())
+        .collect();
+    variants.sort_unstable();
+    variants.dedup();
+    let mut environments = vec![
+        extension::extensions(),
+        set_extensions(&Json::Null, Kind::Sandbox),
+        set_extensions(&Json::Null, Kind::LegacySandbox),
+        set_extensions(&Json::Null, Kind::Findings),
+        set_extensions(&Json::Null, Kind::ExtensionApi),
+    ];
+    environments.extend(
+        variants
+            .iter()
+            .map(|variant| set_extensions(&json!({ "variant": variant }), Kind::LegacySandbox)),
+    );
+    let mut code = String::new();
+    let mut lists = Vec::new();
+    for (i, extensions) in environments.into_iter().enumerate() {
+        let env = Environment::new(extensions).unwrap();
+        let _ = writeln!(code, "mod f{i} {{\n{}}}", compiler::compile_functions(&env));
+        lists.push(format!("f{i}::FUNCTIONS"));
+    }
+    let _ = writeln!(
+        code,
+        "/// The functions of each test extension.\npub static FUNCTION_LISTS: &[&[::twig::interpreter::functions::NamedFunction]] = &[{}];",
+        lists.join(", ")
+    );
+    let out = Path::new(&env::var("OUT_DIR").unwrap()).join("functions.rs");
+    fs::write(out, code).unwrap();
 }
 
 /// The template sets of `tests/data/sandbox_templates.json`.
@@ -255,6 +300,18 @@ fn block_chain_sets() {
 /// `tests/profiler_test.rs`.
 fn profiler_sets() {
     template_sets("profiler", "profiler_sets", "PROFILER_SETS", Kind::Profiler);
+}
+
+/// The templates of the loaders of `tests/data/string_templates.json`, run
+/// by `tests/string_template_test.rs`; the strings of its cases are read
+/// at run time.
+fn string_template_sets() {
+    template_sets(
+        "string_templates",
+        "string_template_sets",
+        "STRING_TEMPLATE_SETS",
+        Kind::StringTemplates,
+    );
 }
 
 /// The fixtures of the loader tests: twig/twig's `tests/` directory.
@@ -436,6 +493,8 @@ enum Kind {
     BlockChain,
     /// The `ProfilerExtension` renderings of tests/data/profiler.json.
     Profiler,
+    /// The templates that load a template of a string.
+    StringTemplates,
 }
 
 /// Compiles the sets of `tests/data/<data>.json` into `<out>.rs`, as the
@@ -457,7 +516,7 @@ fn set_extensions(set: &Json, kind: Kind) -> Vec<Rc<dyn Extension>> {
         Kind::ExtensionApi => vec![Rc::new(
             extension_api_extension::ExtensionApiExtension::default(),
         )],
-        Kind::BlockChain => Vec::new(),
+        Kind::BlockChain | Kind::StringTemplates => Vec::new(),
         Kind::Profiler => vec![Rc::new(ProfilerExtension::new(Rc::new(Profile::root())))],
     };
     if set["string_loader"].as_bool().unwrap_or(false) {
@@ -474,7 +533,11 @@ fn set_extensions(set: &Json, kind: Kind) -> Vec<Rc<dyn Extension>> {
     }
     if set["sandbox"].as_bool().unwrap_or(!matches!(
         kind,
-        Kind::Findings | Kind::ExtensionApi | Kind::BlockChain | Kind::Profiler
+        Kind::Findings
+            | Kind::ExtensionApi
+            | Kind::BlockChain
+            | Kind::Profiler
+            | Kind::StringTemplates
     )) {
         extensions.push(Rc::new(SandboxExtension::new(
             Rc::new(SecurityPolicy::default()),

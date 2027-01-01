@@ -1,0 +1,550 @@
+[
+ {
+  "name": "default",
+  "autoescape": "html",
+  "string_loader": true,
+  "templates": {
+   "layout": "[{% block title %}base{% endblock %}|{% block body %}body of {{ _self }}{% endblock %}]",
+   "blocks": "{% block hello %}hello {{ who }}{% endblock %}{% block bye %}bye {{ who }}{% endblock %}",
+   "no_trait": "{% extends 'layout' %}{% block hello %}{% endblock %}",
+   "macros": "{% macro em(text, level = 1) %}<em{{ level }}>{{ text }}</em>{% endmacro %}{% macro all(...items) %}{{ items|join('+') }}{% endmacro %}",
+   "card": "<card title=\"{{ title }}\">{% block content %}empty{% endblock %}</card>",
+   "calls": "{{ include(template_from_string(code)) }}",
+   "calls_named": "{{ include(template_from_string(code, 'named')) }}",
+   "twice": "{% set t = template_from_string(code) %}{{ include(t) }}{{ include(t, {who: 'two'}) }}",
+   "extends_string": "{% extends template_from_string(code) %}{% block title %}child{% endblock %}",
+   "self_name": "{{ include(template_from_string(code)) }}/{{ _self }}"
+  },
+  "context": {
+   "who": "<World>",
+   "title": "T & t",
+   "items": [
+    "a",
+    "b",
+    "c"
+   ],
+   "map": {
+    "x": 1,
+    "y": {
+     "z": "deep"
+    }
+   },
+   "n": 5,
+   "none": null,
+   "code": "code {{ who }}"
+  },
+  "cases": [
+   {
+    "template": ""
+   },
+   {
+    "template": "plain text"
+   },
+   {
+    "template": "{{ who }}"
+   },
+   {
+    "template": "{{ who|raw }}"
+   },
+   {
+    "template": "{{ who }}",
+    "name": "a name"
+   },
+   {
+    "template": "{{ who }}",
+    "name": "list.html.twig"
+   },
+   {
+    "template": "{{ _self }}"
+   },
+   {
+    "template": "{{ _self }}",
+    "name": "some/path"
+   },
+   {
+    "template": "{% extends 'layout' %}{% block title %}{{ parent() }} + {{ who }}{% endblock %}"
+   },
+   {
+    "template": "{% extends which %}{% block title %}x{% endblock %}",
+    "context": {
+     "which": "layout"
+    }
+   },
+   {
+    "template": "{% extends ['missing', 'layout'] %}{% block title %}{{ parent() }}!{% endblock %}"
+   },
+   {
+    "template": "{% use 'blocks' with hello as greeting %}{{ block('greeting') }} {{ block('bye') }}"
+   },
+   {
+    "template": "{% use 'blocks' %}{% block hello %}<{{ parent() }}>{% endblock %}"
+   },
+   {
+    "template": "{% use 'blocks' with nothing as greeting %}"
+   },
+   {
+    "template": "{% use 'no_trait' %}"
+   },
+   {
+    "template": "{% embed 'card' with {title: 'E'} %}{% block content %}in {{ who }} {{ _self }}{% endblock %}{% endembed %}"
+   },
+   {
+    "template": "{% embed 'card' only %}{% block content %}{{ who }}{% embed 'card' %}{% block content %}2{% endblock %}{% endembed %}{% endblock %}{% endembed %}"
+   },
+   {
+    "template": "{% embed 'missing' ignore missing %}{% endembed %}ok"
+   },
+   {
+    "template": "{% include 'card' %}{% include ['missing', 'card'] with {title: 'inc'} only %}{% include 'missing' ignore missing %}"
+   },
+   {
+    "template": "{% include 'missing' %}"
+   },
+   {
+    "template": "line\n{% include 'missing' %}",
+    "name": "with name"
+   },
+   {
+    "template": "{% if n > 0 %}{{ n }}{% set n = n - 1 %}{% include _self %}{% endif %}",
+    "context": {
+     "n": 3
+    }
+   },
+   {
+    "template": "{% if n > 0 %}{{ n }}{{ include(_self, {n: n - 1}) }}{% endif %}",
+    "context": {
+     "n": 3
+    }
+   },
+   {
+    "template": "{% macro m(a, b = 'B') %}({{ a }},{{ b }},{{ varargs|length }}){% endmacro %}{{ _self.m('1') }}{{ _self.m('1', '2') }}{% import _self as f %}{{ f.m(who) }}"
+   },
+   {
+    "template": "{% macro fact(n) %}{{ n > 1 ? _self.fact(n - 1) ~ n : 1 }}{% endmacro %}{{ _self.fact(5) }}"
+   },
+   {
+    "template": "{% import 'macros' as m %}{{ m.em(who) }}{{ m.em('a', level: 2) }}{{ m.all(1, 2, 3) }}{% from 'macros' import em as strong %}{{ strong('x') }}{{ m.missing() }}"
+   },
+   {
+    "template": "{% import 'macros' as m %}{{ m.em is defined ? 'yes' : 'no' }}{{ m.nope is defined ? 'yes' : 'no' }}"
+   },
+   {
+    "template": "{% for i in items %}{{ loop.index }}/{{ loop.length }}{{ loop.last ? '!' }}:{{ i }} {% else %}none{% endfor %}{{ loop is defined ? 'l' : '-' }}{{ i is defined ? 'i' : '-' }}"
+   },
+   {
+    "template": "{% for k, v in map %}{{ k }}={{ v is iterable ? v.z : v }};{% endfor %}{% for i in [] %}x{% else %}none{% endfor %}"
+   },
+   {
+    "template": "{% for i in 1..3 %}{% for j in 1..i %}{{ loop.parent.loop.index }}{{ j }} {% endfor %}{% endfor %}"
+   },
+   {
+    "template": "{% for i in items if i != 'b' %}{{ i }}{% endfor %}"
+   },
+   {
+    "template": "{{ items|map(i => i ~ who)|join(',') }}{{ items|filter((v, k) => k > 0)|join }}{{ items|reduce((c, v) => c ~ v, 'r') }}{{ items|sort((a, b) => b <=> a)|join }}"
+   },
+   {
+    "template": "{% set f = x => x + n %}{{ [1, 2]|map(f)|join(',') }} {{ [3, 1]|map(x => [x]|map(y => y * x)|first)|join(',') }}"
+   },
+   {
+    "template": "{% set x %}<b>{{ who }}</b>{% endset %}{{ x }}{% set a, b = 1, 2 %}{{ a + b }}{% set y = '<i>' %}{{ y }}"
+   },
+   {
+    "template": "{% set x = 1 %}{% with {x: 2} %}{{ x }}{% set x = 3 %}{{ x }}{% endwith %}{{ x }}{% with {q: 1} only %}{{ who|default('gone') }}{% endwith %}"
+   },
+   {
+    "template": "{% with 'text' %}{% endwith %}"
+   },
+   {
+    "template": "{{ map.y.z }}{{ map['x'] }}{{ map.q|default('d') }}{{ none.x ?? 'nn' }}{{ q ?? 'u' }}{{ map.y.q is defined ? 1 : 0 }}{{ map.y?.z }}{{ none?.a.b }}|"
+   },
+   {
+    "template": "{{ 7 // 2 }} {{ 7 % 4 }} {{ 2 ** 3 }} {{ -2 ** 2 }} {{ 1 + 2 * 3 }} {{ 'a' ~ 1 }} {{ 5 b-and 3 }} {{ 5 b-or 3 }} {{ 5 b-xor 3 }} {{ 1 <=> 2 }} {{ 10 / 4 }}"
+   },
+   {
+    "template": "{{ 'abc' starts with 'a' ? 1 : 0 }}{{ 'abc' ends with 'x' ? 1 : 0 }}{{ 'abc' matches '/b/' ? 1 : 0 }}{{ 2 in [1, 2] ? 1 : 0 }}{{ 2 not in [1, 2] ? 1 : 0 }}{{ items has some v => v == 'b' ? 1 : 0 }}{{ items has every v => v == 'b' ? 1 : 0 }}"
+   },
+   {
+    "template": "{{ not true or (true and n) ? 'y' : 'n' }}{{ true xor true ? 'y' : 'n' }}{{ n is odd ? 'odd' }}{{ n is even ? 'even' }}{{ n is divisible by(5) ? 'five' }}{{ n is same as(5) ? 'same' }}{{ none is null ? 'null' }}{{ n ?: 'z' }}{{ none ?: 'z' }}"
+   },
+   {
+    "template": "{{ {a: 1, 'b': 2, (n): 3}|json_encode }}{{ [1, ...items, 2]|join }}{{ {...map, x: 2}|keys|join }}{{ max(...[1, 9, 3]) }}"
+   },
+   {
+    "template": "{% do 1 + 1 %}{% autoescape 'js' %}{{ who }}{% endautoescape %}{% autoescape false %}{{ who }}{% endautoescape %}{{ who|e('url') }}{{ who|escape }}"
+   },
+   {
+    "template": "{% apply upper|trim %} a {{ who }} {% endapply %}{{ ' x '|trim }}{{ who|lower|title }}{{ 'a-b'|replace({'-': '+'}) }}"
+   },
+   {
+    "template": "{{ block('x') }}{% block x %}X{{ n }}{% endblock %}{{ block('hello', 'blocks') }}{{ block('zz') is defined ? 1 : 0 }}{{ block('hello', 'blocks') is defined ? 1 : 0 }}"
+   },
+   {
+    "template": "{{ block('zz') }}"
+   },
+   {
+    "template": "{{ parent() }}"
+   },
+   {
+    "template": "{% block a %}1{% endblock %}{% block a %}2{% endblock %}"
+   },
+   {
+    "template": "{{ who"
+   },
+   {
+    "template": "{{ who }"
+   },
+   {
+    "template": "line 1\nline 2 {% nope %}"
+   },
+   {
+    "template": "{{ n|nope }}"
+   },
+   {
+    "template": "{{ nope() }}"
+   },
+   {
+    "template": "{{ n is nope }}"
+   },
+   {
+    "template": "{% if n %}"
+   },
+   {
+    "template": "{{ 1 + }}",
+    "name": "bad name"
+   },
+   {
+    "template": "{% extends 'layout' %}text"
+   },
+   {
+    "template": "a\nb\n{{ 1 // 0 }}"
+   },
+   {
+    "template": "a\n\n{{ n.x.y(1) }}"
+   },
+   {
+    "template": "{{ items }}"
+   },
+   {
+    "template": "x\n{{ include('missing') }}"
+   },
+   {
+    "template": "x{{\n'a'\n|date('Y',\n'Nowhere/Zone') }}"
+   },
+   {
+    "template": "{% deprecated 'old thing' %}ok"
+   },
+   {
+    "template": "{% deprecated 'old' package='acme/x' version='1.2' %}ok"
+   },
+   {
+    "template": "{{ source('card') }}{{ source('missing', true) }}"
+   },
+   {
+    "template": "{{ template_from_string('in {{ who }}')|length }}"
+   },
+   {
+    "template": "{{ include(template_from_string('in {{ who }} ' ~ n)) }}"
+   },
+   {
+    "template": "{{ include(template_from_string('a {{ bad', 'inner')) }}"
+   },
+   {
+    "template": "{{ include(template_from_string([])) }}"
+   },
+   {
+    "template": "{% types {who: 'string'} %}{# comment #}{%- if true -%} t {%- endif -%} {% verbatim %}{{ raw }}{% endverbatim %}"
+   },
+   {
+    "template": "{{ random([7]) }}{{ cycle(items, 4) }}{{ range(1, 3)|join }}{{ constant('PHP_INT_SIZE') }}{{ '2024-02-03'|date('d/m') }}{{ 1234.5|number_format(2) }}{{ '%s-%d'|format('a', 3) }}"
+   },
+   {
+    "template": "{% set a = b = 3 %}{{ a }}{{ b }}{% do [p, q] = [1, 2] %}{{ p }}{{ q }}{% do {x: r} = map %}{{ r }}"
+   },
+   {
+    "template": "{{ \"in #{who} and #{1 + n}\" }}{{ who|slice(1, 3) }}{{ items[1:]|join }}{{ items|first }}{{ items|length }}"
+   },
+   {
+    "template": "{{ attribute(map, 'x') }}{{ map.(items[0] ~ '') is defined ? 1 : 0 }}{{ _context|keys|length > 3 ? 'c' }}{{ _charset }}"
+   },
+   {
+    "template": "{% guard function nope %}{{ nope() }}{% else %}no{% endguard %}{% flush %}"
+   },
+   {
+    "load": "calls"
+   },
+   {
+    "load": "calls",
+    "context": {
+     "code": "{{ 1 + n }}{% include 'card' %}"
+    }
+   },
+   {
+    "load": "calls",
+    "context": {
+     "code": "{{ broken"
+    }
+   },
+   {
+    "load": "calls_named",
+    "context": {
+     "code": "{{ _self }}"
+    }
+   },
+   {
+    "load": "calls_named",
+    "context": {
+     "code": "\n{{ nope() }}"
+    }
+   },
+   {
+    "load": "twice",
+    "context": {
+     "code": "{{ who }};"
+    }
+   },
+   {
+    "load": "extends_string",
+    "context": {
+     "code": "<{% block title %}T{% endblock %}>"
+    }
+   },
+   {
+    "load": "self_name",
+    "context": {
+     "code": "{{ _self }}"
+    }
+   },
+   {
+    "load": "calls",
+    "context": {
+     "code": "\n{{ items }}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "by_name",
+  "autoescape": "name",
+  "string_loader": true,
+  "templates": {
+   "layout": "[{% block title %}base{% endblock %}|{% block body %}body of {{ _self }}{% endblock %}]",
+   "blocks": "{% block hello %}hello {{ who }}{% endblock %}{% block bye %}bye {{ who }}{% endblock %}",
+   "no_trait": "{% extends 'layout' %}{% block hello %}{% endblock %}",
+   "macros": "{% macro em(text, level = 1) %}<em{{ level }}>{{ text }}</em>{% endmacro %}{% macro all(...items) %}{{ items|join('+') }}{% endmacro %}",
+   "card": "<card title=\"{{ title }}\">{% block content %}empty{% endblock %}</card>",
+   "calls": "{{ include(template_from_string(code)) }}",
+   "calls_named": "{{ include(template_from_string(code, 'named')) }}",
+   "twice": "{% set t = template_from_string(code) %}{{ include(t) }}{{ include(t, {who: 'two'}) }}",
+   "extends_string": "{% extends template_from_string(code) %}{% block title %}child{% endblock %}",
+   "self_name": "{{ include(template_from_string(code)) }}/{{ _self }}"
+  },
+  "context": {
+   "who": "<World>",
+   "title": "T & t",
+   "items": [
+    "a",
+    "b",
+    "c"
+   ],
+   "map": {
+    "x": 1,
+    "y": {
+     "z": "deep"
+    }
+   },
+   "n": 5,
+   "none": null,
+   "code": "code {{ who }}"
+  },
+  "cases": [
+   {
+    "template": "{{ who }}"
+   },
+   {
+    "template": "{{ who }}",
+    "name": "a.html.twig"
+   },
+   {
+    "template": "{{ who }}",
+    "name": "a.js.twig"
+   },
+   {
+    "template": "{{ who }}",
+    "name": "a.txt.twig"
+   }
+  ]
+ },
+ {
+  "name": "strict",
+  "autoescape": "html",
+  "string_loader": true,
+  "strict_variables": true,
+  "debug": true,
+  "templates": {
+   "card": "<card title=\"{{ title }}\">{% block content %}empty{% endblock %}</card>",
+   "calls": "{{ include(template_from_string(code)) }}"
+  },
+  "context": {
+   "who": "<World>",
+   "title": "T & t",
+   "items": [
+    "a",
+    "b",
+    "c"
+   ],
+   "map": {
+    "x": 1,
+    "y": {
+     "z": "deep"
+    }
+   },
+   "n": 5,
+   "none": null,
+   "code": "code {{ who }}"
+  },
+  "cases": [
+   {
+    "template": "{{ nothing }}"
+   },
+   {
+    "template": "a\n{{ map.nothing }}"
+   },
+   {
+    "template": "{{ nothing|default('d') }}{{ nothing ?? 'e' }}{{ nothing is defined ? 1 : 0 }}{{ map.q.r is defined ? 1 : 0 }}"
+   },
+   {
+    "template": "{{ n.attr }}"
+   },
+   {
+    "template": "{{ items|map(i => i.x)|join }}"
+   },
+   {
+    "template": "\n{{ items\n|map(i => i ~ zz)|join }}",
+    "name": "n"
+   },
+   {
+    "template": "{% set v = nothing %}"
+   },
+   {
+    "template": "{{ map.y?.nope }}"
+   },
+   {
+    "template": "{% for i in nothing %}{% endfor %}"
+   },
+   {
+    "template": "{% include 'card' %}"
+   },
+   {
+    "template": "{% embed 'card' %}{% block content %}\n{{ nothing }}{% endblock %}{% endembed %}"
+   },
+   {
+    "template": "{% macro m() %}{{ who }}{% endmacro %}\n{{ _self.m() }}"
+   },
+   {
+    "load": "calls",
+    "context": {
+     "code": "{{ nothing }}"
+    }
+   }
+  ]
+ },
+ {
+  "name": "sandbox",
+  "autoescape": "html",
+  "string_loader": true,
+  "sandbox": true,
+  "policy": {
+   "tags": [
+    "if",
+    "macro"
+   ],
+   "filters": [
+    "upper",
+    "escape",
+    "join"
+   ],
+   "functions": [
+    "max",
+    "include",
+    "template_from_string"
+   ]
+  },
+  "templates": {
+   "card": "<card title=\"{{ title }}\">{% block content %}empty{% endblock %}</card>",
+   "calls": "{{ include(template_from_string(code)) }}",
+   "blocks": "{% block hello %}hello {{ who }}{% endblock %}{% block bye %}bye {{ who }}{% endblock %}"
+  },
+  "context": {
+   "who": "<World>",
+   "title": "T & t",
+   "items": [
+    "a",
+    "b",
+    "c"
+   ],
+   "map": {
+    "x": 1,
+    "y": {
+     "z": "deep"
+    }
+   },
+   "n": 5,
+   "none": null,
+   "code": "code {{ who }}"
+  },
+  "cases": [
+   {
+    "template": "{{ who }}"
+   },
+   {
+    "template": "{{ who|upper }}"
+   },
+   {
+    "template": "{{ who|lower }}"
+   },
+   {
+    "template": "{% if n %}{{ n }}{% endif %}"
+   },
+   {
+    "template": "{% for i in items %}{{ i }}{% endfor %}"
+   },
+   {
+    "template": "{{ max(1, 2) }}"
+   },
+   {
+    "template": "{{ range(1, 2)|join }}"
+   },
+   {
+    "template": "\n{% include 'card' %}"
+   },
+   {
+    "template": "{% use 'blocks' %}"
+   },
+   {
+    "template": "{{ items|join }}"
+   },
+   {
+    "template": "{{ include(template_from_string('{{ who|lower }}')) }}"
+   },
+   {
+    "load": "calls",
+    "context": {
+     "code": "{{ who|lower }}"
+    }
+   },
+   {
+    "load": "calls",
+    "context": {
+     "code": "{{ who|upper }}"
+    }
+   },
+   {
+    "template": "{{ [1, who] }}"
+   },
+   {
+    "template": "{% macro m(a) %}{{ a|lower }}{% endmacro %}{{ _self.m('A') }}"
+   }
+  ]
+ }
+]

@@ -19,6 +19,7 @@ use std::sync::Arc;
 use php2rs_compatibility_tools::value::string;
 use symfony_deprecation_contracts::trigger_deprecation;
 
+use crate::call_stack::with_room;
 use crate::callable::TwigCallable;
 use crate::environment::Environment;
 use crate::error::{Error, ErrorKind};
@@ -297,6 +298,14 @@ impl<'env> Parser<'env> {
         test: Option<EndTest<'_>>,
         drop_needle: bool,
     ) -> Result<Node, Error> {
+        with_room(|| self.subparse_here(test, drop_needle))
+    }
+
+    fn subparse_here(
+        &mut self,
+        test: Option<EndTest<'_>>,
+        drop_needle: bool,
+    ) -> Result<Node, Error> {
         let lineno = line_of(self.current_token());
         let mut rv: Vec<Node> = Vec::new();
         let finish = |mut rv: Vec<Node>| {
@@ -542,6 +551,10 @@ impl<'env> Parser<'env> {
 
     /// `parseExpression($precedence)`.
     pub fn parse_expression(&mut self, precedence: i64) -> Result<Node, Error> {
+        with_room(|| self.parse_expression_here(precedence))
+    }
+
+    fn parse_expression_here(&mut self, precedence: i64) -> Result<Node, Error> {
         let parsers = self.env.expression_parsers();
         let token = self.current_token().clone();
         let prefix_id = if token.test(TokenType::Operator) {

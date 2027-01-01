@@ -2,13 +2,12 @@
 //! (`templateFromString()`) and of `Environment::createTemplate()`'s
 //! template names.
 //!
-//! PHP compiles the string when the function runs. Here templates are
-//! compiled ahead of time: [`crate::compiler::compile_set`] compiles each
-//! string passed to `template_from_string()` as a literal, or set to a
-//! variable with `{% set name = '...' %}` and then passed, under the name
-//! `createTemplate()` gives it. At run time the function loads the
-//! template of that name; a string not compiled that way is a runtime
-//! error (the crate README lists this difference).
+//! PHP compiles the string when the function runs. Here
+//! [`crate::compiler::compile_set`] compiles ahead of time each string that
+//! a template passes to `template_from_string()` as a literal, or sets to a
+//! variable with `{% set name = '...' %}` and then passes, under the name
+//! `createTemplate()` gives it. Any other string is read when the function
+//! runs ([`crate::interpreter`]).
 //!
 //! Upstream: twig/twig src/Extension/StringLoaderExtension.php src/Environment.php
 
@@ -70,16 +69,6 @@ pub fn template_from_string(call: &Call<'_>, args: Vec<Value>) -> R {
     };
     let wrapper = call.env.create_template(&template, name.as_deref())?;
     Ok(Value::Object(Arc::new(wrapper)))
-}
-
-/// The error for a string template that was not compiled ahead of time.
-#[must_use]
-pub fn unknown_string() -> Error {
-    Error::runtime(
-        "The \"template_from_string\" function and \"createTemplate()\" can only load a string that was known when the templates were compiled (a literal, or a variable set to a literal); this string was not.",
-        -1,
-        None,
-    )
 }
 
 fn argument_error(value: &Value) -> Error {

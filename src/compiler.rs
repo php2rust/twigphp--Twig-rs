@@ -86,11 +86,13 @@ use php2rs_compatibility_tools::value::object::EnumCase;
 use crate::callable::TwigCallable;
 use crate::environment::Environment;
 use crate::error::Error;
+use crate::extension::CallableMap;
 use crate::extension::sandbox_bridge::{INVALID_STRATEGY, output_strategy, output_strategy_name};
+use crate::interpreter::functions::NamedFunction;
 use crate::node::expression::{RESERVED_NAME_PREFIX, constant};
 use crate::node::{Attr, Key, Node, NodeClass};
-use crate::runtime::string_loader;
 use crate::runtime::string_loader::CALLABLE;
+use crate::runtime::{self, Callable, string_loader};
 use crate::source::Source;
 use crate::util::callable_arguments::{Parameter, extract_arguments, twig_parameters};
 
@@ -184,7 +186,7 @@ pub fn repr(value: &Attr) -> R {
     })
 }
 
-fn unsupported(node: &Node, what: &str) -> Error {
+pub(crate) fn unsupported(node: &Node, what: &str) -> Error {
     Error::syntax(
         format!("{what} is not supported by the Rust compiler yet."),
         node.line(),
@@ -192,18 +194,35 @@ fn unsupported(node: &Node, what: &str) -> Error {
     )
 }
 
-fn name_of(node: &Node) -> Vec<u8> {
+pub(crate) fn name_of(node: &Node) -> Vec<u8> {
     node.attr("name")
         .and_then(|a| a.to_php_string())
         .unwrap_or_default()
+}
+
+/// The path of a function of [`crate::runtime`] in compiled code, and the
+/// function.
+macro_rules! runtime_function {
+    ($module:ident:: $function:ident) => {
+        (
+            concat!("rt::", stringify!($module), "::", stringify!($function)),
+            runtime::$module::$function as Callable,
+        )
+    };
 }
 
 /// The Rust implementation of a callable of the core and escaper
 /// extensions, by PHP callable name, with the PHP parameters (in PHP
 /// declaration order) the argument extraction needs.
 #[must_use]
-#[allow(clippy::too_many_lines)] // a table
 pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
+    core_function(php).map(|((path, _), parameters)| (path, parameters))
+}
+
+/// [`core_callable`] with the function, which an interpreted template
+/// calls.
+#[allow(clippy::too_many_lines)] // a table
+pub(crate) fn core_function(php: &str) -> Option<(NamedFunction, Vec<Parameter>)> {
     use Parameter as P;
     let null = |n: &str| P::optional_null(n);
     let def = |n: &str, v: Attr| P::with_default(n, v);
@@ -211,17 +230,17 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
     let charset = || req("charset");
     let env = || req("env");
     let sandboxed = || req("isSandboxed");
-    let path = |m: &'static str| m;
     Some(match php {
         "Twig\\Extension\\CoreExtension::sprintf" => (
-            path("rt::core::sprintf"),
+            runtime_function!(core::sprintf),
             vec![req("format"), P::variadic("values")],
         ),
-        "Twig\\Extension\\CoreExtension::replace" => {
-            (path("rt::core::replace"), vec![req("str"), req("from")])
-        }
+        "Twig\\Extension\\CoreExtension::replace" => (
+            runtime_function!(core::replace),
+            vec![req("str"), req("from")],
+        ),
         "Twig\\Extension\\CoreExtension::formatNumber" => (
-            path("rt::core::format_number"),
+            runtime_function!(core::format_number),
             vec![
                 req("number"),
                 null("decimal"),
@@ -230,20 +249,23 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
             ],
         ),
         "Twig\\Extension\\CoreExtension::formatDate" => (
-            path("rt::core::format_date"),
+            runtime_function!(core::format_date),
             vec![req("date"), null("format"), null("timezone")],
         ),
         "Twig\\Extension\\CoreExtension::modifyDate" => (
-            path("rt::core::modify_date"),
+            runtime_function!(core::modify_date),
             vec![req("date"), req("modifier")],
         ),
         "Twig\\Extension\\CoreExtension::convertDate" => (
-            path("rt::core::convert_date"),
+            runtime_function!(core::convert_date),
             vec![null("date"), null("timezone")],
         ),
-        "abs" => (path("rt::core::abs"), vec![req("num").coercion_safe()]),
+        "abs" => (
+            runtime_function!(core::abs),
+            vec![req("num").coercion_safe()],
+        ),
         "Twig\\Extension\\CoreExtension::round" => (
-            path("rt::core::round"),
+            runtime_function!(core::round),
             vec![
                 req("value"),
                 def("precision", Attr::Int(0)),
@@ -251,65 +273,71 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
             ],
         ),
         "Twig\\Extension\\CoreExtension::urlencode" => {
-            (path("rt::core::urlencode"), vec![req("url")])
+            (runtime_function!(core::urlencode), vec![req("url")])
         }
         "json_encode" => (
-            path("rt::core::json_encode"),
+            runtime_function!(core::json_encode),
             vec![
                 req("value"),
                 def("flags", Attr::Int(0)).coercion_safe(),
                 def("depth", Attr::Int(512)).coercion_safe(),
             ],
         ),
-        "Twig\\Extension\\CoreExtension::titleCase" => {
-            (path("rt::core::title_case"), vec![charset(), req("string")])
-        }
-        "Twig\\Extension\\CoreExtension::capitalize" => {
-            (path("rt::core::capitalize"), vec![charset(), req("string")])
-        }
-        "Twig\\Extension\\CoreExtension::upper" => {
-            (path("rt::core::upper"), vec![charset(), req("string")])
-        }
-        "Twig\\Extension\\CoreExtension::lower" => {
-            (path("rt::core::lower"), vec![charset(), req("string")])
-        }
+        "Twig\\Extension\\CoreExtension::titleCase" => (
+            runtime_function!(core::title_case),
+            vec![charset(), req("string")],
+        ),
+        "Twig\\Extension\\CoreExtension::capitalize" => (
+            runtime_function!(core::capitalize),
+            vec![charset(), req("string")],
+        ),
+        "Twig\\Extension\\CoreExtension::upper" => (
+            runtime_function!(core::upper),
+            vec![charset(), req("string")],
+        ),
+        "Twig\\Extension\\CoreExtension::lower" => (
+            runtime_function!(core::lower),
+            vec![charset(), req("string")],
+        ),
         "Twig\\Extension\\CoreExtension::convertEncoding" => (
-            path("rt::core::convert_encoding"),
+            runtime_function!(core::convert_encoding),
             vec![req("string"), req("to"), req("from")],
         ),
         "Twig\\Extension\\CoreExtension::striptags" => (
-            path("rt::core::striptags"),
+            runtime_function!(core::striptags),
             vec![req("string"), null("allowable_tags")],
         ),
         "Twig\\Extension\\CoreExtension::trim" => (
-            path("rt::core::trim"),
+            runtime_function!(core::trim),
             vec![
                 req("string"),
                 null("characterMask"),
                 def("side", Attr::str("both")),
             ],
         ),
-        "Twig\\Extension\\CoreExtension::nl2br" => (path("rt::core::nl2br"), vec![req("string")]),
+        "Twig\\Extension\\CoreExtension::nl2br" => {
+            (runtime_function!(core::nl2br), vec![req("string")])
+        }
         "Twig\\Extension\\CoreExtension::spaceless" => {
-            (path("rt::core::spaceless"), vec![req("content")])
+            (runtime_function!(core::spaceless), vec![req("content")])
         }
         "Twig\\Extension\\CoreExtension::join" => (
-            path("rt::core::join"),
+            runtime_function!(core::join),
             vec![req("value"), def("glue", Attr::str("")), null("and")],
         ),
         "Twig\\Extension\\CoreExtension::split" => (
-            path("rt::core::split"),
+            runtime_function!(core::split),
             vec![charset(), req("value"), req("delimiter"), null("limit")],
         ),
         "Twig\\Extension\\CoreExtension::sort" => (
-            path("rt::core::sort"),
+            runtime_function!(core::sort),
             vec![env(), sandboxed(), req("array"), null("arrow")],
         ),
         "Twig\\Extension\\CoreExtension::merge" => {
-            (path("rt::core::merge"), vec![P::variadic("arrays")])
+            (runtime_function!(core::merge), vec![P::variadic("arrays")])
         }
         "Twig\\Extension\\CoreExtension::batch" => (
-            path("rt::core::batch"),
+            runtime_function!(core::batch),
             vec![
                 req("items"),
                 req("size"),
@@ -318,19 +346,19 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
             ],
         ),
         "Twig\\Extension\\CoreExtension::column" => (
-            path("rt::core::column"),
+            runtime_function!(core::column),
             vec![env(), sandboxed(), req("array"), req("name"), null("index")],
         ),
         "Twig\\Extension\\CoreExtension::filter" => (
-            path("rt::core::filter"),
+            runtime_function!(core::filter),
             vec![env(), sandboxed(), req("array"), req("arrow")],
         ),
         "Twig\\Extension\\CoreExtension::map" => (
-            path("rt::core::map"),
+            runtime_function!(core::map),
             vec![env(), sandboxed(), req("array"), req("arrow")],
         ),
         "Twig\\Extension\\CoreExtension::reduce" => (
-            path("rt::core::reduce"),
+            runtime_function!(core::reduce),
             vec![
                 env(),
                 sandboxed(),
@@ -340,25 +368,27 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
             ],
         ),
         "Twig\\Extension\\CoreExtension::find" => (
-            path("rt::core::find_filter"),
+            runtime_function!(core::find_filter),
             vec![env(), sandboxed(), req("array"), req("arrow")],
         ),
         "Twig\\Extension\\CoreExtension::reverse" => (
-            path("rt::core::reverse"),
+            runtime_function!(core::reverse),
             vec![
                 charset(),
                 req("item"),
                 def("preserveKeys", Attr::Bool(false)),
             ],
         ),
-        "Twig\\Extension\\CoreExtension::shuffle" => {
-            (path("rt::core::shuffle"), vec![charset(), req("item")])
-        }
-        "Twig\\Extension\\CoreExtension::length" => {
-            (path("rt::core::length"), vec![charset(), req("thing")])
-        }
+        "Twig\\Extension\\CoreExtension::shuffle" => (
+            runtime_function!(core::shuffle),
+            vec![charset(), req("item")],
+        ),
+        "Twig\\Extension\\CoreExtension::length" => (
+            runtime_function!(core::length),
+            vec![charset(), req("thing")],
+        ),
         "Twig\\Extension\\CoreExtension::slice" => (
-            path("rt::core::slice"),
+            runtime_function!(core::slice),
             vec![
                 charset(),
                 req("item"),
@@ -368,42 +398,46 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
             ],
         ),
         "Twig\\Extension\\CoreExtension::first" => {
-            (path("rt::core::first"), vec![charset(), req("item")])
+            (runtime_function!(core::first), vec![charset(), req("item")])
         }
         "Twig\\Extension\\CoreExtension::last" => {
-            (path("rt::core::last"), vec![charset(), req("item")])
+            (runtime_function!(core::last), vec![charset(), req("item")])
         }
         "Twig\\Extension\\CoreExtension::default" => (
-            path("rt::core::default"),
+            runtime_function!(core::default),
             vec![req("value"), def("default", Attr::str(""))],
         ),
-        "Twig\\Extension\\CoreExtension::keys" => (path("rt::core::keys"), vec![req("array")]),
+        "Twig\\Extension\\CoreExtension::keys" => {
+            (runtime_function!(core::keys), vec![req("array")])
+        }
         "Twig\\Extension\\CoreExtension::invoke" => (
-            path("rt::core::invoke"),
+            runtime_function!(core::invoke),
             vec![req("arrow").coercion_safe(), P::variadic("arguments")],
         ),
         "max" => (
-            path("rt::core::max"),
+            runtime_function!(core::max),
             vec![req("value"), P::variadic("values")],
         ),
         "min" => (
-            path("rt::core::min"),
+            runtime_function!(core::min),
             vec![req("value"), P::variadic("values")],
         ),
         "range" => (
-            path("rt::core::range"),
+            runtime_function!(core::range),
             vec![
                 req("start"),
                 req("end"),
                 def("step", Attr::Int(1)).coercion_safe(),
             ],
         ),
-        "Twig\\Extension\\CoreExtension::enum" => (path("rt::core::enum_first"), vec![req("enum")]),
+        "Twig\\Extension\\CoreExtension::enum" => {
+            (runtime_function!(core::enum_first), vec![req("enum")])
+        }
         "Twig\\Extension\\CoreExtension::enumCases" => {
-            (path("rt::core::enum_cases"), vec![req("enum")])
+            (runtime_function!(core::enum_cases), vec![req("enum")])
         }
         "Twig\\Extension\\CoreExtension::constant" => (
-            path("rt::core::constant"),
+            runtime_function!(core::constant),
             vec![
                 req("constant"),
                 null("object"),
@@ -411,15 +445,15 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
             ],
         ),
         "Twig\\Extension\\CoreExtension::cycle" => (
-            path("rt::core::cycle"),
+            runtime_function!(core::cycle),
             vec![req("values"), req("position")],
         ),
         "Twig\\Extension\\CoreExtension::random" => (
-            path("rt::core::random"),
+            runtime_function!(core::random),
             vec![charset(), null("values"), null("max")],
         ),
         "Twig\\Extension\\CoreExtension::include" => (
-            path("rt::core::include"),
+            runtime_function!(core::include),
             vec![
                 env(),
                 req("context"),
@@ -431,7 +465,7 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
             ],
         ),
         "Twig\\Extension\\CoreExtension::includeOnly" => (
-            path("rt::core::include_only"),
+            runtime_function!(core::include_only),
             vec![
                 env(),
                 req("template"),
@@ -440,33 +474,33 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
             ],
         ),
         "Twig\\Extension\\DebugExtension::dump" => (
-            path("rt::debug::dump"),
+            runtime_function!(debug::dump),
             vec![env(), req("context"), P::variadic("vars")],
         ),
         "Twig\\Runtime\\SandboxBridgeRuntime::render" => (
-            path("rt::sandbox_bridge::render"),
+            runtime_function!(sandbox_bridge::render),
             vec![req("name"), req("context")],
         ),
         "Twig\\Extension\\StringLoaderExtension::templateFromString" => (
-            path("rt::string_loader::template_from_string"),
+            runtime_function!(string_loader::template_from_string),
             vec![env(), req("template"), null("name")],
         ),
         "Twig\\Extension\\CoreExtension::source" => (
-            path("rt::core::source"),
+            runtime_function!(core::source),
             vec![env(), req("name"), def("ignoreMissing", Attr::Bool(false))],
         ),
         "Twig\\Extension\\CoreExtension::testEmpty" => {
-            (path("rt::core::test_empty"), vec![req("value")])
+            (runtime_function!(core::test_empty), vec![req("value")])
         }
-        "is_iterable" => (path("rt::core::is_iterable"), vec![req("value")]),
+        "is_iterable" => (runtime_function!(core::is_iterable), vec![req("value")]),
         "Twig\\Extension\\CoreExtension::testSequence" => {
-            (path("rt::core::test_sequence"), vec![req("value")])
+            (runtime_function!(core::test_sequence), vec![req("value")])
         }
         "Twig\\Extension\\CoreExtension::testMapping" => {
-            (path("rt::core::test_mapping"), vec![req("value")])
+            (runtime_function!(core::test_mapping), vec![req("value")])
         }
         "Twig\\Runtime\\EscaperRuntime::escape" => (
-            path("rt::core::escape"),
+            runtime_function!(core::escape),
             vec![
                 req("string"),
                 def("strategy", Attr::str("html")),
@@ -479,29 +513,45 @@ pub fn core_callable(php: &str) -> Option<(&'static str, Vec<Parameter>)> {
 }
 
 /// The first node of `class` in a tree.
-fn find_class(node: &Node, class: NodeClass) -> Option<Node> {
-    if node.is(class) {
-        return Some(node.clone());
-    }
-    node.child_nodes()
-        .iter()
-        .find_map(|child| find_class(child, class))
+pub(crate) fn find_class(node: &Node, class: NodeClass) -> Option<Node> {
+    nodes_of(node).find(|node| node.is(class))
 }
 
-/// The `(name, line)` list of a `CheckSecurityNode` attribute.
+/// A node and all the nodes below it, in the order of the source. Without
+/// recursion, because a template can be very deep.
+fn nodes_of(node: &Node) -> impl Iterator<Item = Node> {
+    let mut next = vec![node.clone()];
+    std::iter::from_fn(move || {
+        let node = next.pop()?;
+        next.extend(node.child_nodes().into_iter().rev());
+        Some(node)
+    })
+}
+
+/// A `CheckSecurityNode` attribute: the names with the line of their first
+/// use, and the line of the `use` tag.
+pub(crate) fn used_names(check: &Node, attribute: &str) -> (Vec<(Vec<u8>, i64)>, Option<i64>) {
+    let Some(Attr::Array(used)) = check.attr(attribute) else {
+        return (Vec::new(), None);
+    };
+    let names: Vec<(Vec<u8>, i64)> = used
+        .iter()
+        .map(|(key, line)| (key.to_php_string(), line.as_int().unwrap_or(0)))
+        .collect();
+    let use_line = names
+        .iter()
+        .find(|(name, _)| name == b"use")
+        .map(|(_, line)| *line);
+    (names, use_line)
+}
+
+/// [`used_names`] as Rust code.
 fn used_list(check: &Node, name: &str) -> (String, Option<i64>) {
-    let mut items = Vec::new();
-    let mut use_line = None;
-    if let Some(Attr::Array(used)) = check.attr(name) {
-        for (key, line) in used {
-            let line = line.as_int().unwrap_or(0);
-            let key = key.to_php_string();
-            if key == b"use" {
-                use_line = Some(line);
-            }
-            items.push(format!("(&{}[..], {line})", byte_lit(&key)));
-        }
-    }
+    let (names, use_line) = used_names(check, name);
+    let items: Vec<String> = names
+        .iter()
+        .map(|(name, line)| format!("(&{}[..], {line})", byte_lit(name)))
+        .collect();
     (format!("&[{}]", items.join(", ")), use_line)
 }
 
@@ -2605,7 +2655,7 @@ fn dedent(code: &str) -> String {
     out
 }
 
-fn strip_reserved_prefix(name: &[u8]) -> Vec<u8> {
+pub(crate) fn strip_reserved_prefix(name: &[u8]) -> Vec<u8> {
     name.strip_prefix(RESERVED_NAME_PREFIX)
         .unwrap_or(name)
         .to_vec()
@@ -2613,13 +2663,12 @@ fn strip_reserved_prefix(name: &[u8]) -> Vec<u8> {
 
 /// `ModuleNode::importsMacros()`: whether a node imports macros for the
 /// whole template.
-fn imports_macros(node: &Node) -> bool {
-    (node.is(NodeClass::AssignMacroVariable) && node.attr_true("global"))
-        || node.child_nodes().iter().any(imports_macros)
+pub(crate) fn imports_macros(node: &Node) -> bool {
+    nodes_of(node).any(|node| node.is(NodeClass::AssignMacroVariable) && node.attr_true("global"))
 }
 
 /// `ModuleNode::compileIsTraitable()`.
-fn is_traitable(module: &Node) -> R<bool> {
+pub(crate) fn is_traitable(module: &Node) -> R<bool> {
     if module.has_node("parent") || module.get_node("macros")?.count() > 0 {
         return Ok(false);
     }
@@ -2639,7 +2688,7 @@ fn is_traitable(module: &Node) -> R<bool> {
 
 /// The embedded templates of a module, and theirs (`subcompile()` of an
 /// embedded `ModuleNode` compiles its own embedded templates).
-fn embedded_modules(module: &Node) -> Vec<Node> {
+pub(crate) fn embedded_modules(module: &Node) -> Vec<Node> {
     let mut out = Vec::new();
     if let Some(Attr::Node(embedded)) = module.attr("embedded_templates") {
         for template in embedded.child_nodes() {
@@ -2775,6 +2824,35 @@ pub fn compile_set_with(
         .map(|(name, code)| Source::new(code.clone(), String::from_utf8_lossy(name)))
         .collect();
     compile_sources(env, &sources, strings, keep_failures)
+}
+
+/// The Rust functions of the environment's filters, functions and tests,
+/// as a static list named `FUNCTIONS`: an environment that reads templates
+/// at run time finds them there, once the program gave the list to
+/// [`crate::interpreter::functions::add`]. The paths are those of the
+/// compiled templates, so the list goes into the same crate.
+#[must_use]
+pub fn compile_functions(env: &Environment) -> String {
+    let definitions = env.extension_set().definitions();
+    let callables = [
+        &definitions.filters,
+        &definitions.functions,
+        &definitions.tests,
+    ];
+    let mut paths: Vec<String> = callables
+        .into_iter()
+        .flat_map(CallableMap::callables)
+        .filter_map(|callable| callable.rust_callable().map(|rust| rust.path.clone()))
+        .collect();
+    paths.sort();
+    paths.dedup();
+    let entries: String = paths
+        .iter()
+        .map(|path| format!("        ({}, {path}),\n", str_lit(path)))
+        .collect();
+    format!(
+        "#[allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]\npub static FUNCTIONS: &[::twig::interpreter::functions::NamedFunction] = {{\n    #[allow(unused_imports)]\n    use ::twig::runtime as rt;\n    &[\n{entries}    ]\n}};\n"
+    )
 }
 
 /// A template [`compile_sources`] compiles: name, code, path, and

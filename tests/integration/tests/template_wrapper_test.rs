@@ -78,7 +78,7 @@ fn testGetDefaultEscapeStrategy() {
             .unwrap()
             .default_escape_strategy(&twig)
             .unwrap(),
-        Some(&b"js"[..])
+        Some(b"js".to_vec())
     );
 }
 

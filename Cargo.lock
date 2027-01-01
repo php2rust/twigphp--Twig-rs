@@ -4328,6 +4328,7 @@ dependencies = [
  "php2rs-rustfony-deprecation-contracts",
  "rstest",
  "serde_json",
+ "stacker",
  "twox-hash",
 ]
 
@@ -4369,6 +4370,7 @@ dependencies = [
  "php2rs-ext-iconv",
  "php2rs-rustfony-deprecation-contracts",
  "php2rs-twigphp-twig",
+ "rstest",
  "serde_json",
 ]
 

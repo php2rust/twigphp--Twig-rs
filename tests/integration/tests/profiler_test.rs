@@ -13,6 +13,7 @@ use twig::extension::profiler::ProfilerExtension;
 use twig::loader::{CompiledArrayLoader, CompiledEntry};
 use twig::profiler::Profile;
 use twig::{Environment, EnvironmentOptions};
+use twig_integration::engine;
 
 #[allow(
     clippy::all,
@@ -67,9 +68,12 @@ fn profiles_match_php() {
             EnvironmentOptions::default(),
         )
         .expect("an environment");
-        env.set_loader(Rc::new(CompiledArrayLoader {
-            templates: templates(name),
-        }));
+        engine::set_loader(
+            &env,
+            Rc::new(CompiledArrayLoader {
+                templates: templates(name),
+            }),
+        );
 
         let render = scenario["render"].as_array().expect("render");
         for (template, expected) in render

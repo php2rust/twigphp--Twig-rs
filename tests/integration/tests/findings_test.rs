@@ -33,6 +33,7 @@ use twig::runtime_loader::{FactoryRuntimeLoader, Runtime};
 use twig::sandbox::{Sandbox, SecurityPolicy};
 use twig::template::TemplateWrapper;
 use twig::{Attr, Autoescape, Environment, EnvironmentOptions, Error, Node, NodeClass, Source};
+use twig_integration::engine;
 use twig_integration::findings::{ENVIRONMENT_TEST_RUNTIME, EnvironmentTestRuntime, reset_calls};
 use twig_integration::findings_extension::FindingsExtension;
 
@@ -112,9 +113,12 @@ pub fn environment_with(set: &Json, extensions: Vec<Rc<dyn Extension>>) -> Envir
         all.push(Rc::new(SandboxBridgeExtension));
     }
     let env = Environment::with_options(all, options).expect("an environment");
-    env.set_loader(Rc::new(CompiledArrayLoader {
-        templates: compiled_set(name),
-    }));
+    engine::set_loader(
+        &env,
+        Rc::new(CompiledArrayLoader {
+            templates: compiled_set(name),
+        }),
+    );
     if set["runtime_loader"].as_bool().unwrap_or(false) {
         env.add_runtime_loader(Rc::new(
             FactoryRuntimeLoader::default().with(ENVIRONMENT_TEST_RUNTIME, || {
@@ -146,11 +150,12 @@ pub fn sandbox_bridge_runtime(content: &str) -> Result<SandboxBridgeRuntime, Err
         },
         Rc::new(policy),
     )?;
-    sandbox
-        .environment()
-        .set_loader(Rc::new(CompiledArrayLoader {
+    engine::set_loader(
+        sandbox.environment(),
+        Rc::new(CompiledArrayLoader {
             templates: compiled_set(content),
-        }));
+        }),
+    );
     Ok(SandboxBridgeRuntime::new(Rc::new(sandbox)))
 }
 
