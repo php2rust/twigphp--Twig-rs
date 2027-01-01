@@ -442,14 +442,14 @@ pub fn loop_end(context: &mut Context, names: &[&[u8]]) {
     for name in names {
         unset(context, name);
     }
-    let mut kept = PhpArray::new();
-    for (key, value) in context.iter() {
-        if parent.contains_key(key) {
-            kept.insert(key.clone(), value.clone());
-        }
+    // The loop changes few variables, so those are removed from the context,
+    // in place of a copy of all others.
+    let is_new = |key: &&Key| !parent.contains_key(key);
+    let new_keys: Vec<_> = context.keys().filter(is_new).cloned().collect();
+    for key in new_keys.iter().rev() {
+        context.remove(key);
     }
-    kept.union(&parent);
-    *context = kept;
+    context.union(&parent);
 }
 
 /// The array a template argument must be (`array $context`): PHP throws
