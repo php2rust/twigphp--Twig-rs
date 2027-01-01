@@ -15,6 +15,7 @@ mod league_common_mark_converter_factory;
 mod recorded;
 mod recorded_di;
 mod recorded_passes;
+mod services_test;
 mod support;
 mod twig_cache_pool_pass_test;
 mod twig_extra_extension_test;

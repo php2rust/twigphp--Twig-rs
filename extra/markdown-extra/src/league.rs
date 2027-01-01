@@ -58,32 +58,78 @@ thread_local! {
         const { RefCell::new(VecDeque::new()) };
 }
 
+/// The namespace of league/commonmark's extensions.
+const NAMESPACE: &str = "League\\CommonMark\\Extension\\";
+
+/// `new $class()` of an extension.
+type Make = fn() -> SharedExtension;
+
+/// The extensions of league/commonmark, by class without [`NAMESPACE`].
+const EXTENSIONS: [(&str, Make); 20] = [
+    ("Attributes\\AttributesExtension", || {
+        Rc::new(AttributesExtension)
+    }),
+    ("Autolink\\AutolinkExtension", || Rc::new(AutolinkExtension)),
+    ("CommonMark\\CommonMarkCoreExtension", || {
+        Rc::new(CommonMarkCoreExtension)
+    }),
+    ("DefaultAttributes\\DefaultAttributesExtension", || {
+        Rc::new(DefaultAttributesExtension)
+    }),
+    ("DescriptionList\\DescriptionListExtension", || {
+        Rc::new(DescriptionListExtension)
+    }),
+    ("DisallowedRawHtml\\DisallowedRawHtmlExtension", || {
+        Rc::new(DisallowedRawHtmlExtension)
+    }),
+    ("Embed\\EmbedExtension", || Rc::new(EmbedExtension)),
+    ("ExternalLink\\ExternalLinkExtension", || {
+        Rc::new(ExternalLinkExtension)
+    }),
+    ("Footnote\\FootnoteExtension", || Rc::new(FootnoteExtension)),
+    ("GithubFlavoredMarkdownExtension", || {
+        Rc::new(GithubFlavoredMarkdownExtension)
+    }),
+    ("HeadingPermalink\\HeadingPermalinkExtension", || {
+        Rc::new(HeadingPermalinkExtension)
+    }),
+    ("Highlight\\HighlightExtension", || {
+        Rc::new(HighlightExtension)
+    }),
+    ("InlinesOnly\\InlinesOnlyExtension", || {
+        Rc::new(InlinesOnlyExtension)
+    }),
+    ("Mention\\MentionExtension", || Rc::new(MentionExtension)),
+    ("NormalizeHeadings\\NormalizeHeadingsExtension", || {
+        Rc::new(NormalizeHeadingsExtension)
+    }),
+    ("SmartPunct\\SmartPunctExtension", || {
+        Rc::new(SmartPunctExtension)
+    }),
+    ("Strikethrough\\StrikethroughExtension", || {
+        Rc::new(StrikethroughExtension)
+    }),
+    ("Table\\TableExtension", || Rc::new(TableExtension)),
+    ("TableOfContents\\TableOfContentsExtension", || {
+        Rc::new(TableOfContentsExtension)
+    }),
+    ("TaskList\\TaskListExtension", || Rc::new(TaskListExtension)),
+];
+
 /// `new $class()` of an extension of league/commonmark (`None`: another
-/// class). The class is without `League\CommonMark\Extension\`.
+/// class). The class is without [`NAMESPACE`].
 fn extension(class: &str) -> Option<SharedExtension> {
-    Some(match class {
-        "Attributes\\AttributesExtension" => Rc::new(AttributesExtension),
-        "Autolink\\AutolinkExtension" => Rc::new(AutolinkExtension),
-        "CommonMark\\CommonMarkCoreExtension" => Rc::new(CommonMarkCoreExtension),
-        "DefaultAttributes\\DefaultAttributesExtension" => Rc::new(DefaultAttributesExtension),
-        "DescriptionList\\DescriptionListExtension" => Rc::new(DescriptionListExtension),
-        "DisallowedRawHtml\\DisallowedRawHtmlExtension" => Rc::new(DisallowedRawHtmlExtension),
-        "Embed\\EmbedExtension" => Rc::new(EmbedExtension),
-        "ExternalLink\\ExternalLinkExtension" => Rc::new(ExternalLinkExtension),
-        "Footnote\\FootnoteExtension" => Rc::new(FootnoteExtension),
-        "GithubFlavoredMarkdownExtension" => Rc::new(GithubFlavoredMarkdownExtension),
-        "HeadingPermalink\\HeadingPermalinkExtension" => Rc::new(HeadingPermalinkExtension),
-        "Highlight\\HighlightExtension" => Rc::new(HighlightExtension),
-        "InlinesOnly\\InlinesOnlyExtension" => Rc::new(InlinesOnlyExtension),
-        "Mention\\MentionExtension" => Rc::new(MentionExtension),
-        "NormalizeHeadings\\NormalizeHeadingsExtension" => Rc::new(NormalizeHeadingsExtension),
-        "SmartPunct\\SmartPunctExtension" => Rc::new(SmartPunctExtension),
-        "Strikethrough\\StrikethroughExtension" => Rc::new(StrikethroughExtension),
-        "Table\\TableExtension" => Rc::new(TableExtension),
-        "TableOfContents\\TableOfContentsExtension" => Rc::new(TableOfContentsExtension),
-        "TaskList\\TaskListExtension" => Rc::new(TaskListExtension),
-        _ => return None,
-    })
+    EXTENSIONS
+        .iter()
+        .find(|(name, _)| *name == class)
+        .map(|(_, make)| make())
+}
+
+/// The classes that [`CommonMarkConverter::add_extension`] takes.
+pub fn extension_classes() -> impl Iterator<Item = String> {
+    EXTENSIONS
+        .iter()
+        .map(|(name, _)| format!("{NAMESPACE}{name}"))
 }
 
 /// A league exception as the one PHP throws.
@@ -121,7 +167,7 @@ impl CommonMarkConverter {
     pub fn add_extension(&mut self, class: &str) -> Result<(), Error> {
         let name = class
             .trim_start_matches('\\')
-            .strip_prefix("League\\CommonMark\\Extension\\")
+            .strip_prefix(NAMESPACE)
             .filter(|name| extension(name).is_some())
             .ok_or_else(|| {
                 Error::exception(

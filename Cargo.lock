@@ -4346,6 +4346,8 @@ dependencies = [
  "php2rs-twigphp-markdown-extra",
  "php2rs-twigphp-string-extra",
  "php2rs-twigphp-twig",
+ "php2rs-twigphp-twig-extra-bundle",
+ "rstest",
  "serde_json",
  "symfony-cache",
  "symfony-config",

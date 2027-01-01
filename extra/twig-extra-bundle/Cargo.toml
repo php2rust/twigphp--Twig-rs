@@ -23,6 +23,16 @@ path = "tests/main.rs"
 [lib]
 name = "twig_extra_bundle"
 
+[features]
+# One for each extra package whose extension the container makes.
+default = []
+cache = ["dep:twig-cache-extra"]
+cssinliner = ["dep:twig-cssinliner-extra"]
+html = ["dep:twig-html-extra"]
+inky = ["dep:twig-inky-extra"]
+intl = ["dep:twig-intl-extra"]
+string = ["dep:twig-string-extra"]
+
 [dependencies]
 twig = { package = "php2rs-twigphp-twig", version = "0.1.0", path = "../.." }
 # league/commonmark's CommonMarkConverter, for LeagueCommonMarkConverterFactory.
@@ -31,8 +41,19 @@ php2rs-compatibility-tools = { workspace = true, features = ["value"] }
 symfony-config = { workspace = true }
 symfony-dependency-injection = { workspace = true }
 symfony-http-kernel = { workspace = true }
+# ExtensionObject and RuntimeObject: the services of the extra packages.
+symfony-twig-bridge = { workspace = true }
+# The extra packages, each with the feature of its name.
+twig-cache-extra = { package = "php2rs-twigphp-cache-extra", version = "0.1.0", path = "../cache-extra", optional = true }
+twig-cssinliner-extra = { package = "php2rs-twigphp-cssinliner-extra", version = "0.1.0", path = "../cssinliner-extra", optional = true }
+twig-html-extra = { package = "php2rs-twigphp-html-extra", version = "0.1.0", path = "../html-extra", optional = true }
+twig-inky-extra = { package = "php2rs-twigphp-inky-extra", version = "0.1.0", path = "../inky-extra", optional = true }
+twig-intl-extra = { package = "php2rs-twigphp-intl-extra", version = "0.1.0", path = "../intl-extra", optional = true }
+twig-string-extra = { package = "php2rs-twigphp-string-extra", version = "0.1.0", path = "../string-extra", optional = true }
 
 [dev-dependencies]
+# The tests use the services of every extra package.
+php2rs-twigphp-twig-extra-bundle = { path = ".", features = ["cache", "cssinliner", "html", "inky", "intl", "string"] }
 # TwigCachePoolPassTest boots a kernel with FrameworkBundle and TwigBundle
 # on the classes recorded from PHP (tests/data/cache_kernel.json).
 symfony-dependency-injection = { workspace = true, features = ["vectors"] }
@@ -42,6 +63,7 @@ symfony-twig-bundle = { workspace = true }
 symfony-dotenv = { workspace = true }
 symfony-event-dispatcher = { workspace = true, features = ["dependency-injection"] }
 symfony-finder = { workspace = true }
+rstest = "0.26.1"
 serde_json = "1.0.154"
 # IntegrationTest renders with the `twig` service of its booted kernel:
 # twig-bridge's extension and runtime services, the cache-extra and
