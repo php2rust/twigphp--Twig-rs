@@ -8,6 +8,7 @@
 //! Upstream: twig/string-extra extra/string-extra/StringExtension.php
 
 use php2rs_compatibility_tools::value::{PhpArray, PhpString, Value};
+use symfony_string::object::{StringObject, thrown};
 use symfony_string::slugger::{AsciiSlugger, SluggerInterface};
 use symfony_string::{
     EnglishInflector, FrenchInflector, Inflector, SpanishInflector, UnicodeString,
@@ -17,7 +18,6 @@ use twig::runtime::{Call, R};
 
 use crate::extension::{EXTENSION, StringExtension};
 use crate::php::{self, type_error};
-use crate::string_object::{StringObject, thrown};
 
 const CLASS: &str = "Twig\\Extra\\String\\StringExtension";
 
