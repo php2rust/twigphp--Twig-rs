@@ -13,6 +13,7 @@ use std::rc::Rc;
 use php2rs_compatibility_tools::value::PhpArray;
 use twig::loader::{CompiledEntry, CompiledLoader, FilesystemLoader, Loader};
 use twig::{Environment, EnvironmentOptions};
+use twig_integration::engine;
 
 #[allow(
     clippy::all,
@@ -51,7 +52,7 @@ pub fn environment(
     options: EnvironmentOptions,
 ) -> Environment {
     let twig = Environment::with_options(Vec::new(), options).unwrap();
-    twig.set_loader(Rc::new(CompiledLoader::new(loader, compiled(sets))));
+    engine::set_loader(&twig, Rc::new(CompiledLoader::new(loader, compiled(sets))));
     twig
 }
 

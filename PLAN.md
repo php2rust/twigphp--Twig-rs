@@ -54,7 +54,7 @@ weaker than it looks, **A** API or compatibility boundary.
 | T032 | A | No runtime loader (factory/container), no attribute-based extension discovery, no `StagingExtension` rules | Initial unmapped source review | decided (DECISIONS.md): metadata at conversion time; Phase 6. Runtime loaders done (factory PR #34, container PR #65); `AttributeExtension` over converter metadata (PR #66). `StagingExtension` rules remain until needed |
 | T033 | A | No `render_sandboxed` / sandbox bridge / output-strategy safety | Initial unmapped source review | fixed in PR #34 |
 | T034 | A | No profiler | Initial unmapped source review | done (DECISIONS.md): ported 2026-12-09 for twig-bridge |
-| T035 | A | `template_from_string` / `createTemplate` only for strings known at build time | Mapped source comparison | decided (DECISIONS.md): build-time only |
+| T035 | A | `template_from_string` / `createTemplate` only for strings known at build time | Mapped source comparison | fixed: strings that the build does not know are read at run time (DECISIONS.md) |
 | T036 | A | Non-UTF-8 charsets not converted (escaper, `mb_strlen`, random/reverse) | Escaper runtime test review | decided (DECISIONS.md): UTF-8 until needed |
 | T037 | A | Closed enums for nodes, parsers, tokens and callables: no custom subclasses, reflection or legacy facades | Expression parser registry source review | decided (DECISIONS.md): excluded |
 | T038 | B | Callable argument extractor: when two named arguments normalize to the same key, `original_names` keeps the first spelling (PHP keeps the last); a variadic key or deprecation message can differ | Callable argument extractor | fixed in PR #40: the last spelling is kept, as PHP's array assignment does (recorded from PHP); `CallableArgumentsExtractorTest` ported |
@@ -120,7 +120,7 @@ consequences and the other options for a future refactor.
 
 | Item | Proposal | Status |
 | --- | --- | --- |
-| T035 runtime string templates | Keep build-time only (decided 26 Nov); revisit when an application needs it | decided |
+| T035 runtime string templates | Read them at run time (1 Jan 2027, for Bolt's `allow_twig`) | done |
 | T037 custom node/parser subclasses, reflection, legacy facades | Exclude; extension authors register typed Rust items | decided |
 | T032 attribute discovery | Generate the metadata at conversion time | decided |
 | T031 filesystem loader and cache | Support a build-time resolver with the same path-confinement and missing-template rules; exclude PHP bytecode cache | decided |

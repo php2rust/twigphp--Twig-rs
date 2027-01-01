@@ -1,7 +1,6 @@
 //! Extension/StringLoaderExtensionTest.php at twig/twig 8e37d923b298a6a82023b741ec49db46bf443689.
-//! Names and assertions are PHPUnit's. Templates are compiled ahead of
-//! time (decision T035), so the string is one the `string_loader_include`
-//! findings set compiles; PHP renders the same set
+//! Names and assertions are PHPUnit's. The string is one the
+//! `string_loader_include` findings set compiles; PHP renders the same set
 //! (`tests/data/findings.json`). `templateFromString()` gets the call of
 //! that set's `index` template, which supplies the environment.
 //!

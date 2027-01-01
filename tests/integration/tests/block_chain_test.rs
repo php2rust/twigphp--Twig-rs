@@ -25,6 +25,7 @@ use twig::sandbox::SecurityPolicy;
 use twig::source::Source;
 use twig::template::{Blocks, CompiledTemplate, Context, Template, TemplateWrapper};
 use twig::{Autoescape, Environment, EnvironmentOptions};
+use twig_integration::engine;
 
 #[allow(
     clippy::all,
@@ -74,9 +75,12 @@ fn env_with_extensions(
         },
     )
     .expect("an environment");
-    env.set_loader(Rc::new(CompiledArrayLoader {
-        templates: templates(set),
-    }));
+    engine::set_loader(
+        &env,
+        Rc::new(CompiledArrayLoader {
+            templates: templates(set),
+        }),
+    );
     env
 }
 

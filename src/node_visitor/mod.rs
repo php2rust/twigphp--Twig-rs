@@ -19,6 +19,7 @@ pub mod optimizer;
 pub mod safe_analysis;
 pub mod sandbox;
 
+use crate::call_stack::with_room;
 use crate::environment::Environment;
 use crate::error::Error;
 use crate::node::Node;
@@ -78,7 +79,7 @@ pub fn traverse_for_visitor(
     let node = visitor.enter_node(node, env)?;
     // PHP iterates over a copy of the children.
     for (key, child) in node.children() {
-        match traverse_for_visitor(env, visitor, child.clone())? {
+        match with_room(|| traverse_for_visitor(env, visitor, child.clone()))? {
             Some(m) => {
                 if !m.ptr_eq(&child) {
                     node.set_node(key, m)?;

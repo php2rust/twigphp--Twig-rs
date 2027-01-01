@@ -32,6 +32,8 @@ twox-hash = { version = "2.1.5", default-features = false, features = ["xxhash3_
 psr-container = { workspace = true }
 symfony-deprecation-contracts = { workspace = true }
 dunce = "1.0.5"
+# Recursion as deep as a template (src/call_stack.rs).
+stacker = "0.1.25"
 
 [lints]
 workspace = true

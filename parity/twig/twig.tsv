@@ -799,8 +799,8 @@ tests/Sandbox/SandboxTest.php	SandboxTest::testAllowedTestIsAccepted	ported	test
 tests/Sandbox/SandboxTest.php	SandboxTest::testAnAlreadyUsedEnvironmentIsRejected	n/a: Sandbox::new builds its own environment from extensions, so a used environment cannot be passed	
 tests/Sandbox/SandboxTest.php	SandboxTest::testAnEnvironmentWithASandboxExtensionIsRejected	ported	tests/integration/tests/sandbox_test.rs::testAnEnvironmentWithASandboxExtensionIsRejected
 tests/Sandbox/SandboxTest.php	SandboxTest::testAutoEscapingRequiresTheEscapeFilterToBeAllowed	ported	tests/integration/tests/sandbox_test.rs::testAutoEscapingRequiresTheEscapeFilterToBeAllowed
-tests/Sandbox/SandboxTest.php	SandboxTest::testCreateTemplateCanReferenceLoaderTemplates	n/a: no createTemplate(); templates are compiled ahead of time	
-tests/Sandbox/SandboxTest.php	SandboxTest::testCreateTemplateIsSandboxed	n/a: no createTemplate(); templates are compiled ahead of time	
+tests/Sandbox/SandboxTest.php	SandboxTest::testCreateTemplateCanReferenceLoaderTemplates	ported	tests/integration/tests/sandbox_test.rs::testCreateTemplateCanReferenceLoaderTemplates
+tests/Sandbox/SandboxTest.php	SandboxTest::testCreateTemplateIsSandboxed	ported	tests/integration/tests/sandbox_test.rs::testCreateTemplateIsSandboxed
 tests/Sandbox/SandboxTest.php	SandboxTest::testCustomSecurityPolicyImplementationsAreAccepted	ported	tests/integration/tests/sandbox_test.rs::testCustomSecurityPolicyImplementationsAreAccepted
 tests/Sandbox/SandboxTest.php	SandboxTest::testDisallowedFilterIsRejected	ported	tests/integration/tests/sandbox_test.rs::testDisallowedFilterIsRejected
 tests/Sandbox/SandboxTest.php	SandboxTest::testDisallowedFunctionIsRejected	ported	tests/integration/tests/sandbox_test.rs::testDisallowedFunctionIsRejected

@@ -31,6 +31,17 @@ mod node;
 #[path = "src/token_parser.rs"]
 mod token_parser;
 
+/// `src/interpreted.rs` needs the run-time crates, and the build script
+/// reads no template at run time.
+mod interpreted {
+    use twig::interpreter::{Expression, Interpreter};
+    use twig::{Error, Node};
+
+    pub fn node(_: &mut Interpreter<'_>, _: &Node) -> Result<Expression, Error> {
+        Err(Error::logic("The build script compiles its templates."))
+    }
+}
+
 fn decode(json: &Json) -> Vec<u8> {
     base64::decode(json.as_str().expect("base64").as_bytes())
 }

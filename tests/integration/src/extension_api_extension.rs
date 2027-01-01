@@ -20,6 +20,7 @@ use std::rc::Rc;
 
 use twig::compiler::{Compiler, byte_lit};
 use twig::extension::Extension;
+use twig::interpreter::{Expression, Interpreter, Statement};
 use twig::lexer::{Lexer, LexerOverride};
 use twig::node::statement::{extension_node, extension_output_node};
 use twig::parser::{EndTest, Parser};
@@ -27,7 +28,7 @@ use twig::token::{Token, TokenType};
 use twig::token_parser::{TokenParser, line_of};
 use twig::token_stream::TokenStream;
 use twig::util::callable_arguments::Parameter;
-use twig::{Attr, Error, Key, Node, Source, TwigCallable};
+use twig::{Attr, Error, Key, Node, Source, TwigCallable, runtime as rt};
 
 /// The extension's PHP class.
 pub const EXTENSION: &str = "ExtensionApiExtension";
@@ -91,6 +92,20 @@ impl Extension for ExtensionApiExtension {
             _ => Err(Error::logic("Not a node of ExtensionApiExtension.")),
         }
     }
+
+    fn interpret_statement(
+        &self,
+        interpreter: &mut Interpreter<'_>,
+        node: &Node,
+    ) -> Result<Statement, Error> {
+        match node.attr_bytes("class").as_deref() {
+            Some(b"ShoutNode") => interpret_shout(interpreter, node),
+            Some(b"DefaultsNode") => interpret_defaults(interpreter, node),
+            Some(b"FrameNode") => interpret_frame(interpreter, node),
+            Some(b"LeaveNode") => interpret_leave(interpreter, node),
+            _ => Err(Error::logic("Not a node of ExtensionApiExtension.")),
+        }
+    }
 }
 
 /// `string $text, string $suffix = '!', int $times = 2, ?string $end = null`.
@@ -139,6 +154,18 @@ fn compile_shout(compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> 
     Ok(())
 }
 
+/// [`compile_shout`] for a template that is read at run time.
+fn interpret_shout(interpreter: &mut Interpreter<'_>, node: &Node) -> Result<Statement, Error> {
+    let line = interpreter.debug_info(node);
+    let body = interpreter.capture(&node.get_node("body")?)?;
+    Ok(Statement::new(move |frame| {
+        frame.set_line(line);
+        let shout = rt::bytes(&body.eval(frame)?)?;
+        frame.out.extend_from_slice(&shout.to_ascii_uppercase());
+        Ok(())
+    }))
+}
+
 /// `LeaveTokenParser`: `{% leave 2 %}` is PHP's `break 2`, `{% skip %}` its
 /// `continue`, as in `squirrelphp/twig-php-syntax`.
 pub struct LeaveTokenParser(pub &'static str);
@@ -169,11 +196,35 @@ impl TokenParser for LeaveTokenParser {
     }
 }
 
+/// The `$levels` of a `LeaveNode`.
+fn levels_of(node: &Node) -> usize {
+    let levels = node.attr("levels").and_then(|levels| levels.as_int());
+    usize::try_from(levels.unwrap_or(1)).unwrap_or(1)
+}
+
+/// [`compile_leave`] for a template that is read at run time.
+fn interpret_leave(interpreter: &mut Interpreter<'_>, node: &Node) -> Result<Statement, Error> {
+    let line = interpreter.debug_info(node);
+    let skip = node.attr_true("skip");
+    let start = Statement::new(move |frame| {
+        frame.set_line(line);
+        if skip {
+            rt::loop_next(&mut frame.context);
+        }
+        Ok(())
+    });
+    let leave = if skip {
+        interpreter.continue_loop(levels_of(node))?
+    } else {
+        interpreter.break_loop(levels_of(node))?
+    };
+    Ok(Statement::sequence(vec![start, leave]))
+}
+
 /// `LeaveNode::compile()`.
 fn compile_leave(compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> {
     compiler.add_debug_info(node);
-    let levels = node.attr("levels").and_then(|levels| levels.as_int());
-    let levels = usize::try_from(levels.unwrap_or(1)).unwrap_or(1);
+    let levels = levels_of(node);
     if node.attr_true("skip") {
         compiler.write_line("rt::loop_next(&mut context);");
         return compiler.continue_loop(levels);
@@ -265,6 +316,39 @@ fn compile_defaults(compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Erro
         compiler.write_line("}");
     }
     Ok(())
+}
+
+/// [`compile_defaults`] for a template that is read at run time.
+fn interpret_defaults(interpreter: &mut Interpreter<'_>, node: &Node) -> Result<Statement, Error> {
+    let line = interpreter.debug_info(node);
+    let Some(Attr::Array(names)) = node.attr("names") else {
+        return Err(Error::logic("A DefaultsNode has names."));
+    };
+    let mut defaults: Vec<(Vec<u8>, Option<Expression>)> = Vec::new();
+    for (_, name) in names {
+        let name = name.as_bytes().unwrap_or_default().to_vec();
+        let value = match node.node(Key::Str(name.clone())) {
+            Some(value) => Some(interpreter.expression(&value)?),
+            None => None,
+        };
+        defaults.push((name, value));
+    }
+    Ok(Statement::new(move |frame| {
+        frame.set_line(line);
+        for (name, value) in &defaults {
+            if rt::has(&frame.context, name) {
+                continue;
+            }
+            let Some(value) = value else {
+                let name = String::from_utf8_lossy(name);
+                let message = format!("Default \"{name}\" has no value.");
+                return Err(rt::runtime_error(message.into_bytes(), line, frame.this));
+            };
+            let value = value.eval(frame)?;
+            rt::set(&mut frame.context, name, value);
+        }
+        Ok(())
+    }))
 }
 
 /// `FrameTokenParser`: `{% frame 'name' with vars %}...{% endframe %}`,
@@ -382,6 +466,38 @@ fn compile_frame(compiler: &mut Compiler<'_>, node: &Node) -> Result<(), Error> 
         compiler.write_line(text);
     }
     Ok(())
+}
+
+/// [`compile_frame`] for a template that is read at run time.
+fn interpret_frame(interpreter: &mut Interpreter<'_>, node: &Node) -> Result<Statement, Error> {
+    let line = interpreter.debug_info(node);
+    let parent = rt::s(&node.attr_bytes("frame").unwrap_or_default());
+    let template = rt::s(&node.attr_bytes("embedded_template").unwrap_or_default());
+    let index = node
+        .attr("embedded_index")
+        .and_then(|a| a.as_int())
+        .unwrap_or_default();
+    let variables = match node.node("variables") {
+        Some(variables) => Some(interpreter.expression(&variables)?),
+        None => None,
+    };
+    Ok(Statement::new(move |frame| {
+        frame.set_line(line);
+        let mut context = frame.context.clone();
+        if let Some(variables) = &variables {
+            let variables = variables.eval(frame)?;
+            context = rt::core::merge_arrays(frame.env, &[rt::Value::Array(context), variables])?;
+        }
+        rt::set(&mut context, b"__parent__", parent.clone());
+        let mut blocks = rt::Blocks::new();
+        for (name, block) in frame.blocks.iter() {
+            blocks.insert([b"outer__", name].concat(), block.clone());
+        }
+        frame
+            .this
+            .load(frame.env, &template, line, Some(index))?
+            .display(frame.env, context, &blocks, frame.out)
+    }))
 }
 
 /// `FrameLexer`: rewrites `<frame:name>`, `<frame:name />` and `</frame>`,

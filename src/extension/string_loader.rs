@@ -1,10 +1,9 @@
 //! Port of Twig\Extension\StringLoaderExtension.php: the
 //! `template_from_string` function.
 //!
-//! Templates are compiled ahead of time, so the function loads only the
-//! strings known when the templates are compiled
-//! ([`crate::compiler::compile_set`] compiles them):
-//! see [`crate::runtime::string_loader`].
+//! The strings known when the templates are compiled are compiled with
+//! them ([`crate::compiler::compile_set`]); the others are read at run
+//! time: see [`crate::runtime::string_loader`].
 //!
 //! Upstream: twig/twig src/Extension/StringLoaderExtension.php
 

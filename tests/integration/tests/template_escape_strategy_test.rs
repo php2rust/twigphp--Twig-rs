@@ -34,7 +34,7 @@ fn strategy(twig: &Environment, name: &str) -> Option<String> {
     twig.load(name.as_bytes())
         .and_then(|t| t.default_escape_strategy(twig))
         .unwrap()
-        .map(|s| String::from_utf8(s.to_vec()).unwrap())
+        .map(|s| String::from_utf8(s).unwrap())
 }
 
 #[test]
@@ -75,7 +75,7 @@ fn testTheStrategyDescribesTheBodyAndNotWhatTheTemplateRenders() {
 
     assert_eq!(
         Some(&b"html"[..]),
-        template.default_escape_strategy(&twig).unwrap()
+        template.default_escape_strategy(&twig).unwrap().as_deref()
     );
     let mut context = PhpArray::new();
     context.insert("value", Value::from("<b>"));

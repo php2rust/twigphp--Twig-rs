@@ -33,6 +33,7 @@ mod sandbox_deprecations_test;
 mod sandbox_state_change_test;
 mod sandbox_test;
 mod string_loader_extension_test;
+mod string_template_test;
 mod template_array_access_test;
 mod template_attribute_test;
 mod template_escape_strategy_test;

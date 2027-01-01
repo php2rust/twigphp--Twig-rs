@@ -1,0 +1,1097 @@
+{
+    "default": [
+        {
+            "name": "__string_template__99aa06d3014798d86001c324468d497f",
+            "strategy": "html",
+            "same": true,
+            "output": "",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__32667be52af7bfd0ccff33d8a4219cd0",
+            "strategy": "html",
+            "same": true,
+            "output": "plain text",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__20f68430f809a3f20b8628a678612d94",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__eec68cad883bb72a6c704084cce71f46",
+            "strategy": "html",
+            "same": true,
+            "output": "<World>",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "a name (string template 20f68430f809a3f20b8628a678612d94)",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "list.html.twig (string template 20f68430f809a3f20b8628a678612d94)",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__1a627d94fbe9cda7f6570d9b8980c19d",
+            "strategy": "html",
+            "same": true,
+            "output": "__string_template__1a627d94fbe9cda7f6570d9b8980c19d",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "some/path (string template 1a627d94fbe9cda7f6570d9b8980c19d)",
+            "strategy": "html",
+            "same": true,
+            "output": "some/path (string template 1a627d94fbe9cda7f6570d9b8980c19d)",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__8a54066ab40d8c31685ba48df58bc680",
+            "strategy": "html",
+            "same": true,
+            "output": "[base + &lt;World&gt;|body of layout]",
+            "blocks": [
+                "title",
+                "body"
+            ],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__d14d7c1ab272d6cca15b54a4082b7a82",
+            "strategy": "html",
+            "same": true,
+            "output": "[x|body of layout]",
+            "blocks": [
+                "title",
+                "body"
+            ],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__f9dd5d3f68f1a18b498e0de8823d36ac",
+            "strategy": "html",
+            "same": true,
+            "output": "[base!|body of layout]",
+            "blocks": [
+                "title",
+                "body"
+            ],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__125b06c8772d631350b57713b89c5722",
+            "strategy": "html",
+            "same": true,
+            "output": "hello &lt;World&gt; bye &lt;World&gt;",
+            "blocks": [
+                "bye",
+                "greeting"
+            ],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__593de8ee3af0979807626e4cf1f957bf",
+            "strategy": "html",
+            "same": true,
+            "output": "<hello &lt;World&gt;>",
+            "blocks": [
+                "hello",
+                "bye"
+            ],
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Block \"nothing\" is not defined in trait \"blocks\" in \"__string_template__0c0d7908602d403142671acf196d8ff8\" at line 1.",
+                "line": 1,
+                "source": "__string_template__0c0d7908602d403142671acf196d8ff8"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Template \"no_trait\" cannot be used as a trait in \"__string_template__a92f7f6df0b683401c7c6228767fbe9c\" at line 1.",
+                "line": 1,
+                "source": "__string_template__a92f7f6df0b683401c7c6228767fbe9c"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__f7bd0af9e4b2e0ea51573bac38fea9fe",
+            "strategy": "html",
+            "same": true,
+            "output": "<card title=\"E\">in &lt;World&gt; __string_template__f7bd0af9e4b2e0ea51573bac38fea9fe</card>",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__970616a9133491517d558e9094a21210",
+            "strategy": "html",
+            "same": true,
+            "output": "<card title=\"\"><card title=\"\">2</card></card>",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__39f9fd8d8a0162faac8a093e9d1820da",
+            "strategy": "html",
+            "same": true,
+            "output": "ok",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__17066da552da4f8f3bccaba8217b3136",
+            "strategy": "html",
+            "same": true,
+            "output": "<card title=\"T &amp; t\">empty</card><card title=\"inc\">empty</card>",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__6a9d6248fcc00d6d5573b5869ee38e66",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\LoaderError",
+                "message": "Template \"missing\" is not defined in \"__string_template__6a9d6248fcc00d6d5573b5869ee38e66\" at line 1.",
+                "line": 1,
+                "source": "__string_template__6a9d6248fcc00d6d5573b5869ee38e66"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "with name (string template b92cbf4dfa70b93db0e91232a8cf7e8f)",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\LoaderError",
+                "message": "Template \"missing\" is not defined in \"with name (string template b92cbf4dfa70b93db0e91232a8cf7e8f)\" at line 2.",
+                "line": 2,
+                "source": "with name (string template b92cbf4dfa70b93db0e91232a8cf7e8f)"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__3d63fc06e506412ef3da03cdae1832c1",
+            "strategy": "html",
+            "same": true,
+            "output": "321",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__558dd4d9729ce2faa28829d383539e50",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\LoaderError",
+                "message": "Template \"__string_template__558dd4d9729ce2faa28829d383539e50\" is not defined in \"__string_template__558dd4d9729ce2faa28829d383539e50\" at line 1.",
+                "line": 1,
+                "source": "__string_template__558dd4d9729ce2faa28829d383539e50"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__9e536c2e7720850e5516e8540ad795c7",
+            "strategy": "html",
+            "same": true,
+            "output": "(1,B,0)(1,2,0)(&lt;World&gt;,B,0)",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__c103784725bf5090f353db494c8c4d42",
+            "strategy": "html",
+            "same": true,
+            "output": "12345",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__be1c7d4e969b987b9cc025cc3d7eab76",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Macro \"missing\" is not defined in template \"macros\" in \"__string_template__be1c7d4e969b987b9cc025cc3d7eab76\" at line 1.",
+                "line": 1,
+                "source": "__string_template__be1c7d4e969b987b9cc025cc3d7eab76"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__e7d98420f0c65aa0ffca842c40f46a11",
+            "strategy": "html",
+            "same": true,
+            "output": "yesno",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__0c3221d90cccf34b92f504bf121f56b2",
+            "strategy": "html",
+            "same": true,
+            "output": "1/3:a 2/3:b 3/3!:c --",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__f2299467a92ee7b3c6f087438b33b95c",
+            "strategy": "html",
+            "same": true,
+            "output": "x=1;y=deep;none",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__c6596b52b6ffcbc0a6c7dc6556eec5f1",
+            "strategy": "html",
+            "same": true,
+            "output": "11 21 22 31 32 33 ",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unexpected token \"name\" of value \"if\" (\"end of statement block\" expected) in \"__string_template__f4f8bdee33cb7e840a2491733d171f29\" at line 1 column 19.",
+                "line": 1,
+                "source": "__string_template__f4f8bdee33cb7e840a2491733d171f29"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__9e55d708284203b9d9171f2d51adfd2a",
+            "strategy": "html",
+            "same": true,
+            "output": "a&lt;World&gt;,b&lt;World&gt;,c&lt;World&gt;bcrabccba",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__b9d323b9bf870bbc574fe92144d477e5",
+            "strategy": "html",
+            "same": true,
+            "output": "6,7 9,1",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__1ab98a95580828bca29e7ee43a591666",
+            "strategy": "html",
+            "same": true,
+            "output": "<b>&lt;World&gt;</b>3&lt;i&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__86d8289696a699cc6d364c1c68119fb6",
+            "strategy": "html",
+            "same": true,
+            "output": "231gone",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__94c9b7abfc75a1c787cc46af0f03ef1c",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Variables passed to the \"with\" tag must be a mapping in \"__string_template__94c9b7abfc75a1c787cc46af0f03ef1c\" at line 1.",
+                "line": 1,
+                "source": "__string_template__94c9b7abfc75a1c787cc46af0f03ef1c"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__0067423a56a887cf227ca67d1fa858c3",
+            "strategy": "html",
+            "same": true,
+            "output": "deep1dnnu0deep|",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__311f68f970f067054dbf0a404db820b4",
+            "strategy": "html",
+            "same": true,
+            "output": "3 3 8 -4 7 a1 1 7 6 -1 2.5",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__25f802cf17239db71ee911d56900b5b4",
+            "strategy": "html",
+            "same": true,
+            "output": "101101",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__bbd2506046c53b520bb8a37fc8589043",
+            "strategy": "html",
+            "same": true,
+            "output": "ynoddfivesamenull5z",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__93a56132871ef178ebc79851759ef31b",
+            "strategy": "html",
+            "same": true,
+            "output": "{&quot;a&quot;:1,&quot;b&quot;:2,&quot;5&quot;:3}1abc2xy9",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__797411af36446540ecc110902bc265de",
+            "strategy": "html",
+            "same": true,
+            "output": "\\u003CWorld\\u003E<World>%3CWorld%3E&lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__a43b72d42014d0f3c8b2e4b680605769",
+            "strategy": "html",
+            "same": true,
+            "output": "A &amp;LT;WORLD&amp;GT;x&lt;World&gt;a+b",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__e318f6ddbed5ce4968a086ad81371b9a",
+            "strategy": "html",
+            "same": true,
+            "output": "X5X5hello &lt;World&gt;01",
+            "blocks": [
+                "x"
+            ],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__38d130da6bf201b215ac357d1d710d33",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Block \"zz\" on template \"__string_template__38d130da6bf201b215ac357d1d710d33\" does not exist in \"__string_template__38d130da6bf201b215ac357d1d710d33\" at line 1.",
+                "line": 1,
+                "source": "__string_template__38d130da6bf201b215ac357d1d710d33"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Calling the \"parent\" function outside of a block is forbidden in \"__string_template__8e2d192a853d0570f61bdbb93861974a\" at line 1.",
+                "line": 1,
+                "source": "__string_template__8e2d192a853d0570f61bdbb93861974a"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "The block 'a' has already been defined line 1 in \"__string_template__6b897cd3861001c3a0d7929ce7de9ccc\" at line 1.",
+                "line": 1,
+                "source": "__string_template__6b897cd3861001c3a0d7929ce7de9ccc"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unexpected token \"end of template\" (\"end of print statement\" expected) in \"__string_template__6216dd97fe04aeb95e12372ccb79aefb\" at line 1 column 7.",
+                "line": 1,
+                "source": "__string_template__6216dd97fe04aeb95e12372ccb79aefb"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unexpected \"}\" in \"__string_template__b6333639f07d0effc7835d9a017323d8\" at line 1 column 8.",
+                "line": 1,
+                "source": "__string_template__b6333639f07d0effc7835d9a017323d8"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unknown \"nope\" tag in \"__string_template__6f8670963501965ca87c52070a3fb623\" at line 2.",
+                "line": 2,
+                "source": "__string_template__6f8670963501965ca87c52070a3fb623"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unknown \"nope\" filter in \"__string_template__4e078184d74b7543f5dccc9589910fd0\" at line 1.",
+                "line": 1,
+                "source": "__string_template__4e078184d74b7543f5dccc9589910fd0"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unknown \"nope\" function in \"__string_template__d3a015034603b2f19dd09c31d041991b\" at line 1.",
+                "line": 1,
+                "source": "__string_template__d3a015034603b2f19dd09c31d041991b"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unknown \"nope\" test. Did you mean \"none\" in \"__string_template__ab1acd08c10dd15f4ee562e12210497c\" at line 1?",
+                "line": 1,
+                "source": "__string_template__ab1acd08c10dd15f4ee562e12210497c"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unexpected end of template in \"__string_template__786c0127463a9f7264438b537a446854\" at line 1.",
+                "line": 1,
+                "source": "__string_template__786c0127463a9f7264438b537a446854"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unexpected token \"end of print statement\" of value \"\" in \"bad name (string template b6aaa79316d2a18de01ab51330093281)\" at line 1.",
+                "line": 1,
+                "source": "bad name (string template b6aaa79316d2a18de01ab51330093281)"
+            },
+            "deprecations": []
+        },
+        {
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "A template that extends another one cannot include content outside Twig blocks. Did you forget to put the content inside a {% block %} tag in \"__string_template__43d135774f43b38ccbfa5b7cafe8a69a\" at line 1?",
+                "line": 1,
+                "source": "__string_template__43d135774f43b38ccbfa5b7cafe8a69a"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__53d1673f813f0ed02db977834b6059d2",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "An exception has been thrown during the rendering of a template (\"Division by zero\") in \"__string_template__53d1673f813f0ed02db977834b6059d2\" at line 3.",
+                "line": 3,
+                "source": "__string_template__53d1673f813f0ed02db977834b6059d2"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__10db6b908fc85d90e48c297a109413f3",
+            "strategy": "html",
+            "same": true,
+            "output": "a\n\n",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__24a470ef844a3f271695e35b0bc5859b",
+            "strategy": "html",
+            "same": true,
+            "output": "Array",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__4fc05cd64c96298e677d43191d832dfe",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\LoaderError",
+                "message": "Template \"missing\" is not defined in \"__string_template__4fc05cd64c96298e677d43191d832dfe\" at line 2.",
+                "line": 2,
+                "source": "__string_template__4fc05cd64c96298e677d43191d832dfe"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__ed2675321dd343be5d3f831f1fc8e842",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "An exception has been thrown during the rendering of a template (\"DateTimeZone::__construct(): Unknown or bad timezone (Nowhere/Zone)\") in \"__string_template__ed2675321dd343be5d3f831f1fc8e842\" at line 1.",
+                "line": 1,
+                "source": "__string_template__ed2675321dd343be5d3f831f1fc8e842"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__ba3911c3e67fd4963cc17d18f82937c9",
+            "strategy": "html",
+            "same": true,
+            "output": "ok",
+            "blocks": [],
+            "deprecations": [
+                "old thing in \"__string_template__ba3911c3e67fd4963cc17d18f82937c9\" at line 1."
+            ]
+        },
+        {
+            "name": "__string_template__5a60b375ea887c791ffaba2ea19d060f",
+            "strategy": "html",
+            "same": true,
+            "output": "ok",
+            "blocks": [],
+            "deprecations": [
+                "Since acme/x 1.2: old in \"__string_template__5a60b375ea887c791ffaba2ea19d060f\" at line 1."
+            ]
+        },
+        {
+            "name": "__string_template__f045fdf4faf00ca8765fe510b2d04a09",
+            "strategy": "html",
+            "same": true,
+            "output": "<card title=\"{{ title }}\">{% block content %}empty{% endblock %}</card>",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__da84466683b2e2273a1190da921db7d0",
+            "strategy": "html",
+            "same": true,
+            "output": "1",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__8079985e4cc21ff9880627ab87913178",
+            "strategy": "html",
+            "same": true,
+            "output": "in &lt;World&gt; 5",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__48fd16b279afa3c5bbe89c0bd4899033",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unexpected token \"end of template\" (\"end of print statement\" expected) in \"inner (string template ef72f747fee501c6d421a59e36c45651)\" at line 1 column 9.",
+                "line": 1,
+                "source": "inner (string template ef72f747fee501c6d421a59e36c45651)"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__847353615c267d527baf90e3848da789",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "An exception has been thrown during the rendering of a template (\"Twig\\Extension\\StringLoaderExtension::templateFromString(): Argument #2 ($template) must be of type Stringable|string, array given\") in \"__string_template__847353615c267d527baf90e3848da789\" at line 1.",
+                "line": 1,
+                "source": "__string_template__847353615c267d527baf90e3848da789"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__d7bf1b373cf6925d6af6df6002f723f6",
+            "strategy": "html",
+            "same": true,
+            "output": "t{{ raw }}",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__0a5981ce0fc132eeb0beb3e316caa4c9",
+            "strategy": "html",
+            "same": true,
+            "output": "7b123803/021,234.50a-3",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__c08fc213cfa9b6afd470d0ede22ddb7c",
+            "strategy": "html",
+            "same": true,
+            "output": "33121",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__870ae602578a4aa8fa2ebdc39bb436d2",
+            "strategy": "html",
+            "same": true,
+            "output": "in &lt;World&gt; and 6Worbca3",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__1cf45b44112272bd7491ccfe50f6ce4e",
+            "strategy": "html",
+            "same": true,
+            "output": "10cUTF-8",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__410336f477540fd4c5303bc4cdcf9207",
+            "strategy": "html",
+            "same": true,
+            "output": "no",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "calls",
+            "strategy": "html",
+            "same": true,
+            "output": "code &lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "calls",
+            "strategy": "html",
+            "same": true,
+            "output": "6<card title=\"T &amp; t\">empty</card>",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "calls",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unexpected token \"end of template\" (\"end of print statement\" expected) in \"__string_template__41a15b8b144fd0d7c0fc0e3d590b01e4\" at line 1 column 10.",
+                "line": 1,
+                "source": "__string_template__41a15b8b144fd0d7c0fc0e3d590b01e4"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "calls_named",
+            "strategy": "html",
+            "same": true,
+            "output": "named (string template 1a627d94fbe9cda7f6570d9b8980c19d)",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "calls_named",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\SyntaxError",
+                "message": "Unknown \"nope\" function in \"named (string template e97b4716c2212cbfa752e8fc44cbe32e)\" at line 2.",
+                "line": 2,
+                "source": "named (string template e97b4716c2212cbfa752e8fc44cbe32e)"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "twice",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;World&gt;;two;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "extends_string",
+            "strategy": "html",
+            "same": true,
+            "output": "<child>",
+            "blocks": [
+                "title"
+            ],
+            "deprecations": []
+        },
+        {
+            "name": "self_name",
+            "strategy": "html",
+            "same": true,
+            "output": "__string_template__1a627d94fbe9cda7f6570d9b8980c19d/self_name",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "calls",
+            "strategy": "html",
+            "same": true,
+            "output": "\nArray",
+            "blocks": [],
+            "deprecations": []
+        }
+    ],
+    "by_name": [
+        {
+            "name": "__string_template__20f68430f809a3f20b8628a678612d94",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "a.html.twig (string template 20f68430f809a3f20b8628a678612d94)",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "a.js.twig (string template 20f68430f809a3f20b8628a678612d94)",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "a.txt.twig (string template 20f68430f809a3f20b8628a678612d94)",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        }
+    ],
+    "strict": [
+        {
+            "name": "__string_template__f949ad3f625aa972826d5acc3ea5bcce",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Variable \"nothing\" does not exist in \"__string_template__f949ad3f625aa972826d5acc3ea5bcce\" at line 1.",
+                "line": 1,
+                "source": "__string_template__f949ad3f625aa972826d5acc3ea5bcce"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__83208f6122263c05a2bd91d0a84b1ec9",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Key \"nothing\" for sequence/mapping with keys \"x, y\" does not exist in \"__string_template__83208f6122263c05a2bd91d0a84b1ec9\" at line 2.",
+                "line": 2,
+                "source": "__string_template__83208f6122263c05a2bd91d0a84b1ec9"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__948b01dcb72fc9a74a60220296f6332e",
+            "strategy": "html",
+            "same": true,
+            "output": "de00",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__bbc7302ccabdcff46ec98cb1564af1b0",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Impossible to access an attribute (\"attr\") on a int variable (\"5\") in \"__string_template__bbc7302ccabdcff46ec98cb1564af1b0\" at line 1.",
+                "line": 1,
+                "source": "__string_template__bbc7302ccabdcff46ec98cb1564af1b0"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__3dac324c5468dfefe9f130251b104e9f",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Impossible to access an attribute (\"x\") on a string variable (\"a\") in \"__string_template__3dac324c5468dfefe9f130251b104e9f\" at line 1.",
+                "line": 1,
+                "source": "__string_template__3dac324c5468dfefe9f130251b104e9f"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "n (string template 08dd06b8a6f6756d62bd265378d125ed)",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Variable \"zz\" does not exist in \"n (string template 08dd06b8a6f6756d62bd265378d125ed)\" at line 3.",
+                "line": 3,
+                "source": "n (string template 08dd06b8a6f6756d62bd265378d125ed)"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__7c634dc3cc4a06564e5e45f25d267a0d",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Variable \"nothing\" does not exist in \"__string_template__7c634dc3cc4a06564e5e45f25d267a0d\" at line 1.",
+                "line": 1,
+                "source": "__string_template__7c634dc3cc4a06564e5e45f25d267a0d"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__945cd711182c89efa20a83172064f789",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Key \"nope\" for sequence/mapping with keys \"z\" does not exist in \"__string_template__945cd711182c89efa20a83172064f789\" at line 1.",
+                "line": 1,
+                "source": "__string_template__945cd711182c89efa20a83172064f789"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__fd07931bd28a0c03e67ef0413a93b864",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Variable \"nothing\" does not exist in \"__string_template__fd07931bd28a0c03e67ef0413a93b864\" at line 1.",
+                "line": 1,
+                "source": "__string_template__fd07931bd28a0c03e67ef0413a93b864"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__1ab2234818c9cceb57e126d25267415b",
+            "strategy": "html",
+            "same": true,
+            "output": "<card title=\"T &amp; t\">empty</card>",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__041e24e89e8880defc625e77578f8d53",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Variable \"nothing\" does not exist in \"__string_template__041e24e89e8880defc625e77578f8d53\" at line 2.",
+                "line": 2,
+                "source": "__string_template__041e24e89e8880defc625e77578f8d53"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__ad019dda8ca7f9e25a567028532707cd",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Variable \"who\" does not exist in \"__string_template__ad019dda8ca7f9e25a567028532707cd\" at line 1.",
+                "line": 1,
+                "source": "__string_template__ad019dda8ca7f9e25a567028532707cd"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "calls",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Error\\RuntimeError",
+                "message": "Variable \"nothing\" does not exist in \"__string_template__f949ad3f625aa972826d5acc3ea5bcce\" at line 1.",
+                "line": 1,
+                "source": "__string_template__f949ad3f625aa972826d5acc3ea5bcce"
+            },
+            "deprecations": []
+        }
+    ],
+    "sandbox": [
+        {
+            "name": "__string_template__20f68430f809a3f20b8628a678612d94",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;World&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__9ec605c04ffae81f1933da02ae39f66b",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;WORLD&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__96987f6745a1c6b15f69925cdb7b225c",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Sandbox\\SecurityNotAllowedFilterError",
+                "message": "Filter \"lower\" is not allowed in \"__string_template__96987f6745a1c6b15f69925cdb7b225c\" at line 1.",
+                "line": 1,
+                "source": "__string_template__96987f6745a1c6b15f69925cdb7b225c"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__311104401cc5e812cbb08e2860bcbcca",
+            "strategy": "html",
+            "same": true,
+            "output": "5",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__1680b5b1a8de4fd8d307392da85d46b1",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Sandbox\\SecurityNotAllowedTagError",
+                "message": "Tag \"for\" is not allowed in \"__string_template__1680b5b1a8de4fd8d307392da85d46b1\" at line 1.",
+                "line": 1,
+                "source": "__string_template__1680b5b1a8de4fd8d307392da85d46b1"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__66ac1767291352de105d75698c849df1",
+            "strategy": "html",
+            "same": true,
+            "output": "2",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__66039538a894113a73f2fd14079db82b",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Sandbox\\SecurityNotAllowedFunctionError",
+                "message": "Function \"range\" is not allowed in \"__string_template__66039538a894113a73f2fd14079db82b\" at line 1.",
+                "line": 1,
+                "source": "__string_template__66039538a894113a73f2fd14079db82b"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__12fbcbbc2f9f8f456a96c59a093e1666",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Sandbox\\SecurityNotAllowedTagError",
+                "message": "Tag \"include\" is not allowed in \"__string_template__12fbcbbc2f9f8f456a96c59a093e1666\" at line 2.",
+                "line": 2,
+                "source": "__string_template__12fbcbbc2f9f8f456a96c59a093e1666"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__74d1ca915cd0769d427fafdb0b8b8e9b",
+            "strategy": "html",
+            "same": true,
+            "output": "",
+            "blocks": [
+                "hello",
+                "bye"
+            ],
+            "deprecations": [
+                "Since twig/twig 3.12: The \"use\" tag is always allowed in sandboxes, but won't be in 4.0, please enable it explicitly in your sandbox policy if needed (or enable strict mode on the security policy to opt-in to the 4.0 behavior now).",
+                "Since twig/twig 3.12: The \"use\" tag is always allowed in sandboxes, but won't be in 4.0, please enable it explicitly in your sandbox policy if needed (or enable strict mode on the security policy to opt-in to the 4.0 behavior now)."
+            ]
+        },
+        {
+            "name": "__string_template__e0bf8acccf8e29e7240b1eb696bb7612",
+            "strategy": "html",
+            "same": true,
+            "output": "abc",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__364209ebcda950a3dfe3d40d93d5e126",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Sandbox\\SecurityNotAllowedFilterError",
+                "message": "Filter \"lower\" is not allowed in \"__string_template__96987f6745a1c6b15f69925cdb7b225c\" at line 1.",
+                "line": 1,
+                "source": "__string_template__96987f6745a1c6b15f69925cdb7b225c"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "calls",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Sandbox\\SecurityNotAllowedFilterError",
+                "message": "Filter \"lower\" is not allowed in \"__string_template__96987f6745a1c6b15f69925cdb7b225c\" at line 1.",
+                "line": 1,
+                "source": "__string_template__96987f6745a1c6b15f69925cdb7b225c"
+            },
+            "deprecations": []
+        },
+        {
+            "name": "calls",
+            "strategy": "html",
+            "same": true,
+            "output": "&lt;WORLD&gt;",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__5a83f2602957f742f60cd9a0c237bd09",
+            "strategy": "html",
+            "same": true,
+            "output": "Array",
+            "blocks": [],
+            "deprecations": []
+        },
+        {
+            "name": "__string_template__44141ef5490bc16b95f2d9aba84e7e58",
+            "strategy": "html",
+            "same": true,
+            "error": {
+                "class": "Twig\\Sandbox\\SecurityNotAllowedFilterError",
+                "message": "Filter \"lower\" is not allowed in \"__string_template__44141ef5490bc16b95f2d9aba84e7e58\" at line 1.",
+                "line": 1,
+                "source": "__string_template__44141ef5490bc16b95f2d9aba84e7e58"
+            },
+            "deprecations": []
+        }
+    ]
+}

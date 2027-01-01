@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 
 pub mod block_chain;
+mod call_stack;
 pub mod callable;
 pub mod compiler;
 pub mod environment;
@@ -17,6 +18,7 @@ pub mod error;
 pub mod expression_parser;
 pub mod extension;
 pub mod file_extension_escaping_strategy;
+pub mod interpreter;
 pub mod lexer;
 pub mod loader;
 pub mod macro_namespace;

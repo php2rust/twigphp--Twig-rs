@@ -17,34 +17,40 @@ Ledger conventions:
 
 ## T035: runtime string templates
 
-- **Date:** 2026-12-03. The first decision was made on 2026-11-26 and is
-  confirmed here.
-- **Decision:** Keep build-time only. `template_from_string()` and
-  `createTemplate()` load strings that were compiled at build time
-  (`compile_set_with()`). Any other string is a runtime error. Revisit
-  when an application needs arbitrary strings at run time.
-- **Why:** The port compiles templates to Rust ahead of time. There is no
-  Twig interpreter or compiler in the running program, and adding one is
-  a second execution engine to keep in parity with the first.
+- **Date:** 2027-01-01. Replaces the decision of 2026-11-26 (confirmed on
+  2026-12-03) to load only strings that were compiled at build time.
+- **Decision:** The running program reads the strings that the build did
+  not know. `src/interpreter/` makes closures of the parsed template;
+  each node class calls the same functions of `twig::runtime`, in the
+  same order, as the code that `src/compiler.rs` writes for it. Templates
+  that are known at build time stay compiled.
+- **Why:** An application needs it: Bolt renders the Twig code that an
+  editor writes in a field (`allow_twig`). The lexer, the parser, the
+  node visitors and the runtime are already in the program, so only the
+  last step, from nodes to actions, is new.
 - **Consequences:**
-  - The two sandbox `createTemplate` rows stay `n/a`.
-  - `StringLoaderExtensionTest::testIncludeWithTemplateStringAndNoSandbox`
-    stays `pending` until a build-time string set covers it.
-  - The README lists the difference.
-- **Other options for a future refactor:**
-  - **Interpreter mode:** Run the parsed node tree directly. This gives
-    full dynamic support, but it duplicates the compiler's semantics and
-    every parity test has to run in both modes.
-  - **A MiniJinja-style interpreter crate for a safe subset:** This reuses
-    an existing engine. Its semantics differ from Twig's (filters, tests,
-    sandbox), so it only fits trusted, simple strings.
-  - **Runtime compile and `dlopen`:** Generate Rust, build it with rustc
-    at run time, and load the library. The behavior is identical, but
-    deployment then needs a toolchain, it adds latency, and the security
-    exposure is large.
-  - **Build time plus a manifest of allowed strings:** The application
-    lists every string it may render, and the build compiles them all.
-    There is no new engine, but the application has to know its strings.
+  - A change of a node in `src/compiler.rs` needs the same change in
+    `src/interpreter/`. The checks run the integration tests with both
+    engines (`scripts/interpreter_check.py`).
+  - An extension with its own node classes implements `interpret_node()`
+    or `interpret_statement()` also. Without it, such a tag in a run-time
+    template is an error.
+  - A program has no list of its functions by name. The build script
+    writes the list (`compile_functions()`), and the program gives it to
+    `twig::interpreter::functions::add()` one time.
+  - `Environment::interpret_templates(true)` reads the loader's templates
+    at run time too. The tests use it. It is off by default, because
+    compiled code is faster.
+  - An environment keeps the last 1,000 string templates.
+  - The stack for a deep template comes from the heap (`with_room`), as
+    in PHP, because a user can write the template.
+- **Other options:**
+  - **A MiniJinja-style interpreter crate for a safe subset:** Its
+    semantics differ from Twig's (filters, tests, sandbox).
+  - **Runtime compile and `dlopen`:** Deployment then needs rustc, each
+    new string waits for it, and the security exposure is large.
+  - **Build time plus a list of allowed strings:** The application has to
+    know its strings.
 
 ## T037: custom node and parser subclasses, reflection, legacy facades
 
@@ -168,8 +174,8 @@ Ledger conventions:
     They are Phase 6 work.
 - **Other options for a future refactor:**
   - **A runtime filesystem loader with an interpreter:** Load and render
-    templates from disk at run time. This depends on T035's interpreter
-    option and gives PHP-like deployment.
+    templates from disk at run time. T035's interpreter can do it
+    (`Environment::interpret_templates()`), but it is not the default.
   - **`include_dir`-style embedding:** Embed the template sources in the
     binary for `getSourceContext()`, error excerpts and `exists()`. This
     is cheap, but it only covers source access, not compilation.

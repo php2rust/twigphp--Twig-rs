@@ -4,7 +4,8 @@
 //!
 //! Templates are compiled to Rust ahead of time, so the loader gives
 //! compiled templates ([`TemplateLoader`]); there is no cache and no
-//! `auto_reload`, and `createTemplate()` cannot compile at run time.
+//! `auto_reload`. `createTemplate()` reads a string that was not compiled
+//! when it runs ([`crate::interpreter`]).
 //!
 //! Upstream: twig/twig src/Environment.php
 
@@ -33,8 +34,9 @@ use crate::extension::sandbox::SandboxExtension;
 use crate::extension::staging::{NodeVisitorFactory, StagingExtension};
 use crate::extension::{Extension, ExtensionSet, array_merge};
 use crate::file_extension_escaping_strategy;
+use crate::interpreter::Program;
 use crate::lexer::{Lexer, LexerOptions};
-use crate::loader::TemplateLoader;
+use crate::loader::{TemplateLoader, not_defined};
 use crate::node::Node;
 use crate::node_visitor::{self, NodeVisitor};
 use crate::object::ThreadBound;
@@ -44,7 +46,7 @@ use crate::runtime::escaper::EscaperRuntime;
 use crate::runtime::string_loader;
 use crate::runtime_loader::{Runtime, RuntimeLoaderInterface};
 use crate::source::Source;
-use crate::template::{Context, Template, TemplateWrapper};
+use crate::template::{Context, Template, TemplateClass, TemplateWrapper};
 use crate::token_parser::TokenParser;
 use crate::token_stream::TokenStream;
 
@@ -104,6 +106,10 @@ pub enum Autoescape {
 
 /// `EscaperExtension::MAX_RESOLVED_DEFAULT_STRATEGIES`.
 const MAX_RESOLVED_DEFAULT_STRATEGIES: usize = 1000;
+
+/// How many templates of strings an environment keeps. PHP keeps them all
+/// until the end of the request; an environment can live longer.
+const MAX_STRING_TEMPLATES: usize = 1000;
 
 /// A loaded template: its name and its embed index.
 type TemplateKey = (Vec<u8>, Option<i64>);
@@ -191,6 +197,11 @@ pub struct Environment {
     strict_variables: bool,
     loader: RefCell<Option<Rc<dyn TemplateLoader>>>,
     loaded: RefCell<HashMap<TemplateKey, Rc<Template>>>,
+    /// The names of the templates in `loaded` that `createTemplate()` read,
+    /// oldest first.
+    string_templates: RefCell<VecDeque<Vec<u8>>>,
+    /// See [`Self::interpret_templates`].
+    interprets_templates: Cell<bool>,
     globals: RefCell<PhpArray>,
     /// `$resolvedGlobals`: the globals once the extensions or the runtime
     /// are initialized, until `resetGlobals()`.
@@ -304,6 +315,8 @@ impl Environment {
             strict_variables: options.strict_variables,
             loader: RefCell::new(None),
             loaded: RefCell::new(HashMap::new()),
+            string_templates: RefCell::default(),
+            interprets_templates: Cell::new(false),
             globals: RefCell::new(PhpArray::new()),
             resolved_globals: RefCell::new(None),
             extension_globals: RefCell::new(None),
@@ -498,27 +511,64 @@ impl Environment {
     /// (`getTemplateClass()`): a name it now resolves to another compiled
     /// template loads that one.
     pub fn load_template(&self, name: &[u8], index: Option<i64>) -> Result<Rc<Template>, Error> {
+        let loader = self.loader().ok_or_else(|| not_defined(name))?;
+        if self.interprets_templates.get() {
+            let source = loader.source_context(name)?;
+            let program = match self.loaded_program(name) {
+                Some(program) if program.is_of(source.code()) => program,
+                _ => Program::read(self, source)?,
+            };
+            return self.load_program(&program, name, index);
+        }
+        let class = TemplateClass::Compiled(loader.compiled(name, index)?);
+        self.instance(class, name, index)
+    }
+
+    /// The loaded instance of a class.
+    fn instance(
+        &self,
+        class: TemplateClass,
+        name: &[u8],
+        index: Option<i64>,
+    ) -> Result<Rc<Template>, Error> {
         let key = (name.to_vec(), index);
-        let loader = self.loader().ok_or_else(|| {
-            Error::loader(
-                format!(
-                    "Template \"{}\" is not defined.",
-                    String::from_utf8_lossy(name)
-                ),
-                -1,
-                None,
-            )
-        })?;
-        let compiled = loader.compiled(name, index)?;
         if let Some(template) = self.loaded.borrow().get(&key)
-            && template.is_compiled_from(compiled)
+            && template.is_of_class(&class)
         {
             return Ok(Rc::clone(template));
         }
         self.runtime_initialized.set(true);
-        let template = Template::new(compiled, self, index)?;
+        let template = Template::of_class(class, self, index)?;
         self.loaded.borrow_mut().insert(key, Rc::clone(&template));
         Ok(template)
+    }
+
+    /// The loaded instance of a template of a program.
+    pub(crate) fn load_program(
+        &self,
+        program: &Program,
+        name: &[u8],
+        index: Option<i64>,
+    ) -> Result<Rc<Template>, Error> {
+        let position = program.position(index).ok_or_else(|| not_defined(name))?;
+        let class = TemplateClass::Interpreted(program.clone(), position);
+        self.instance(class, name, index)
+    }
+
+    /// The program of the last loaded template of this name.
+    fn loaded_program(&self, name: &[u8]) -> Option<Program> {
+        self.loaded
+            .borrow()
+            .get(&(name.to_vec(), None))
+            .and_then(|template| template.program().cloned())
+    }
+
+    /// Whether the templates of the loader are read at run time, from
+    /// [`TemplateLoader::source_context`], in place of their compiled code.
+    /// A change of a source is then seen at the next load, as with PHP's
+    /// `auto_reload`. The default is `false`: compiled code is faster.
+    pub fn interpret_templates(&self, interprets: bool) {
+        self.interprets_templates.set(interprets);
     }
 
     /// `load($name)`.
@@ -534,25 +584,53 @@ impl Environment {
         Ok(wrapper.clone())
     }
 
-    /// `createTemplate($template, $name)`: the template compiled from this
-    /// string. Templates are compiled ahead of time, so the string must be
-    /// in the loader under the name `createTemplate()` gives it (see
+    /// `createTemplate($template, $name)`: the template of this string.
+    ///
+    /// A string that the build script compiled is in the loader under the
+    /// name `createTemplate()` gives it (see
     /// [`crate::runtime::string_loader`] and
-    /// [`crate::compiler::compile_set_with`]); any other string is a
-    /// runtime error.
+    /// [`crate::compiler::compile_set_with`]). Any other string is read now
+    /// ([`crate::interpreter`]). Its filters, functions and tests of other
+    /// extensions than Twig's own must be known to
+    /// [`crate::interpreter::functions::add`].
+    ///
+    /// The environment keeps the last 1,000 templates it read from strings.
     pub fn create_template(
         &self,
         template: &[u8],
         name: Option<&[u8]>,
     ) -> Result<TemplateWrapper, Error> {
         let full = string_loader::template_name(template, name);
-        if self
-            .loader()
-            .is_none_or(|loader| loader.compiled(&full, None).is_err())
+        if !self.interprets_templates.get()
+            && self
+                .loader()
+                .is_some_and(|loader| loader.compiled(&full, None).is_ok())
         {
-            return Err(string_loader::unknown_string());
+            return self.load(&full);
         }
-        self.load(&full)
+        let program = if let Some(program) = self.loaded_program(&full) {
+            program
+        } else {
+            let name = String::from_utf8_lossy(&full).into_owned();
+            let program = Program::read(self, Source::new(template, name))?;
+            self.keep_string_template(full.clone());
+            program
+        };
+        let template = self.load_program(&program, &full, None)?;
+        Ok(TemplateWrapper::of(&template))
+    }
+
+    /// Makes room for one more template of a string.
+    fn keep_string_template(&self, name: Vec<u8>) {
+        let mut names = self.string_templates.borrow_mut();
+        if names.len() >= MAX_STRING_TEMPLATES
+            && let Some(oldest) = names.pop_front()
+        {
+            self.loaded
+                .borrow_mut()
+                .retain(|(loaded, _), _| *loaded != oldest);
+        }
+        names.push_back(name);
     }
 
     /// `render($name, $context)`.

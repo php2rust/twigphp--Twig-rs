@@ -25,11 +25,12 @@ use std::rc::{Rc, Weak};
     reason = "shared PHP object handles and template sources (see the items that use it)"
 )]
 use std::sync::Arc;
-use std::{fmt, str};
+use std::{fmt, mem, str};
 
 pub use class::{NodeClass, NodeInterface};
 use php2rs_compatibility_tools::value::{numeric, string};
 
+use crate::call_stack::with_room;
 use crate::callable::TwigCallable;
 use crate::error::Error;
 use crate::source::Source;
@@ -293,6 +294,21 @@ struct Data {
     parsed_by: Option<usize>,
     /// `CoalescedValueExpression::$variable`: shared by the clones.
     variable: Option<Node>,
+}
+
+/// The nodes inside go one level deeper each.
+impl Drop for Data {
+    fn drop(&mut self) {
+        let held = (
+            mem::take(&mut self.nodes),
+            mem::take(&mut self.attributes),
+            self.variable.take(),
+        );
+        if held.0.is_empty() && held.1.is_empty() && held.2.is_none() {
+            return;
+        }
+        with_room(|| drop(held));
+    }
 }
 
 /// The entries of a PHP array literal: a repeated key keeps its first
@@ -641,7 +657,7 @@ impl Node {
     pub fn set_source_context(&self, source: &Arc<Source>) {
         self.0.borrow_mut().source = Some(source.clone());
         for child in self.child_nodes() {
-            child.set_source_context(source);
+            with_room(|| child.set_source_context(source));
         }
     }
 
@@ -660,7 +676,7 @@ impl Node {
                 let copy = if keep_template && *k == Key::Str(b"template".to_vec()) {
                     n.clone()
                 } else {
-                    n.deep_clone()
+                    with_room(|| n.deep_clone())
                 };
                 (k.clone(), copy)
             })

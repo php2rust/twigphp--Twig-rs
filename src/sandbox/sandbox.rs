@@ -19,7 +19,7 @@ use crate::environment::{Environment, EnvironmentOptions};
 use crate::error::Error;
 use crate::extension::Extension;
 use crate::extension::sandbox::SandboxExtension;
-use crate::template::Context;
+use crate::template::{Context, TemplateWrapper};
 
 /// `Sandbox`.
 pub struct Sandbox {
@@ -73,5 +73,14 @@ impl Sandbox {
         context: Context,
     ) -> Result<Vec<u8>, Error> {
         self.env.load(name)?.render_block(&self.env, block, context)
+    }
+
+    /// `createTemplate($template, $name)`.
+    pub fn create_template(
+        &self,
+        template: &[u8],
+        name: Option<&[u8]>,
+    ) -> Result<TemplateWrapper, Error> {
+        self.env.create_template(template, name)
     }
 }

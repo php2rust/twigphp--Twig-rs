@@ -25,7 +25,9 @@ An unofficial Rust port of [Twig](https://github.com/twigphp/Twig) 3.32.1,
 behaviour for behaviour: the same output, messages, errors and deprecations
 as the PHP library. Templates are compiled to Rust ahead of time, in a
 build script (`twig::compiler::compile_set()`), and run with the crate's
-runtime. The upstream PHPUnit tests and integration fixtures are ported
+runtime. A template that is known only when the program runs
+(`template_from_string()`, `createTemplate()`) works too:
+see [Templates at run time](#templates-at-run-time). The upstream PHPUnit tests and integration fixtures are ported
 with the same names, and vectors recorded from real PHP 8.4.27 and
 twig/twig pin what the tests leave open. Not affiliated with or endorsed by
 the Twig Team or Symfony.
@@ -176,7 +178,7 @@ Templates are bytes, as in PHP.
 | Enums: the `enum` and `enum_cases` functions (`EnumFunction`, `EnumCasesFunction`): a constant name checked at compile time, a dynamic one at run time, with upstream's messages; the application's enums are registered in `CoreOptions::enums` (`php2rs_compatibility_tools::value`'s `Registry`) | `Node/Expression/FunctionNode/Enum*.php`, `Extension/CoreExtension.php` | integration fixtures `functions/enum*/*.test` |
 | Sandbox: `SecurityPolicy` (strict mode and its deprecations), `SecurityPolicyInterface`, `SecurityChecker` (source policies, to-string and spread checks), `SandboxExtension`, the `Sandbox` class (a strict policy and a dedicated environment); the sandbox node visitor (used tags, filters, functions and tests; `CheckToStringNode` from the callables' parameter specs) and nodes; the runtime checks (tags, filters, functions and tests before a template displays, traits, methods, properties, `__toString()`, arrow callables, `column`, `include(sandboxed)`, the `sandbox` tag) with PHP's line guesses; `TemplateWrapper` refused by another environment | `Sandbox/*.php`, `Extension/SandboxExtension.php`, `NodeVisitor/SandboxNodeVisitor.php`, `Node/{CheckSecurity,CheckSecurityCall,CheckToString,Sandbox}Node.php`, `TemplateWrapper.php` | SandboxTest (30; 3 n/a); legacy `Extension/SandboxTest` (130; 6 n/a); sandbox parser vectors; integration fixtures `tags/sandbox/*.test`, legacy fixtures |
 | `SandboxBridgeExtension` (`render_sandboxed`: the `output_strategy` literal checked at compile time, not passed to the runtime, and the output safe for it) and `SandboxBridgeRuntime`; runtime loaders (`RuntimeLoaderInterface`, `FactoryRuntimeLoader`, `ContainerRuntimeLoader` over a PSR-11 `ContainerInterface` (php-fig--container-rs; the runtime is the container's `Value`), `addRuntimeLoader()`, `getRuntime()`: a runtime is made on first use and kept) | `Extension/SandboxBridgeExtension.php`, `Runtime/SandboxBridgeRuntime.php`, `Node/Expression/FunctionNode/RenderSandboxedFunction.php`, `RuntimeLoader/*.php`, `Environment.php` | SandboxBridgeExtensionTest; FactoryRuntimeLoaderTest; ContainerRuntimeLoaderTest; EnvironmentTest `testAddRuntimeLoader`; the `sandbox_bridge` and `environment_runtime_loader` sets recorded from PHP |
-| `DebugExtension` (`dump`, on `php2rs_compatibility_tools::value`'s `var_dump()`), `StringLoaderExtension` (`template_from_string`: the strings known at build time are compiled by `compile_set()` under `createTemplate()`'s names, `xxh128`; a string template that does not parse gives its error when loaded), `convert_encoding` (php2rs-ext-iconv) | `Extension/DebugExtension.php`, `Extension/StringLoaderExtension.php`, `Environment.php` (`createTemplate()`), `Extension/CoreExtension.php` | integration fixtures `functions/dump*.test`, `functions/*template_from_string*.test`, `tags/macro/import_from_string_template.test`, `filters/convert_encoding.test` |
+| `DebugExtension` (`dump`, on `php2rs_compatibility_tools::value`'s `var_dump()`), `StringLoaderExtension` (`template_from_string`: any string; those known at build time are compiled by `compile_set()` under `createTemplate()`'s names, `xxh128`, and the others are read at run time by `twig::interpreter`; a string template that does not parse gives its error when loaded), `convert_encoding` (php2rs-ext-iconv) | `Extension/DebugExtension.php`, `Extension/StringLoaderExtension.php`, `Environment.php` (`createTemplate()`), `Extension/CoreExtension.php` | integration fixtures `functions/dump*.test`, `functions/*template_from_string*.test`, `tags/macro/import_from_string_template.test`, `filters/convert_encoding.test` |
 | Loaders: `LoaderInterface` (`Loader`), `ArrayLoader`, `ChainLoader`, `FilesystemLoader` (namespaces, path order, `..` confinement, caches and messages, over a `FileSystem` trait; `template_names()` lists the files for a build step); `CompiledLoader` finds a name's compiled template by the loader's cache key and source, so the environment loads another template when the loader resolves the name to another file; `Error::file()`/`line()` (`getFile()`/`getLine()` from the source path) | `Loader/*.php`, `Environment.php` (`getTemplateClass()`, `load()`), `Error/Error.php` | Loader/ArrayTest, ChainTest, FilesystemTest; EnvironmentTest `testLoadFollowsALoaderThatResolvesANameDifferently`; ErrorTest FilesystemLoader tests |
 | Third-party tags (ux-twig-component's `ComponentTokenParser`, `PropsTokenParser`, `ComponentLexer`): an extension's token parsers build statement nodes of its own classes (`statement::extension_node()`, and `extension_output_node()` for `NodeOutputInterface`, refused outside blocks in a child template), which it compiles with `Extension::compile_statement()` (`Compiler::write_line()`, `indent()`, `outdent()`, `add_debug_info()`, `expr()`, `capture()`, `subcompile()`); embedded templates with an index the parser sets; `Blocks::iter()` and `Template::index()` for the outer blocks; a `Lexer` subclass that overrides `tokenize()` (`LexerOverride`, `Lexer::with_override()`, `tokenize_base()` for `parent::tokenize()`), set with `Environment::new_lexer()` and `set_lexer()` | `Environment.php` (`setLexer()`), `Lexer.php`, `Node/NodeOutputInterface.php`, `Extension/ExtensionInterface.php` | `extension_api` sets: a test extension (`shout`, `defaults`, `frame` tags and `FrameLexer`) recorded from PHP 8.4 Twig (`oracle/recorders/twig_extension_api.php`) |
 | `AttributeExtension` over `ClassMetadata` (each public method, its parameters with their named type, its `AsTwigFilter`/`AsTwigFunction`/`AsTwigTest` attributes and Rust function), written by the converter; upstream's options, `needs_environment` from a first `Twig\Environment` parameter, `is_variadic`, the minimal-argument `LogicException` and replacement by name; registered under the class it reads (`getExtension($class)`); `ExtensionSet::get_extension()`/`extensions()` | `Extension/AttributeExtension.php`, `Attribute/AsTwig*.php`, `ExtensionSet.php` | AttributeExtensionTest |
@@ -214,10 +216,44 @@ are in `src/classes.rs`; `tests/sandbox_test.rs` ports
 (`tests/data/legacy_sandbox_templates.json`, with the callables, classes
 and tags of the test in `src/legacy_sandbox*.rs`); `createTemplate()`
 (`Environment::create_template()`) loads a string that the set compiled
-with `compile_set_with()`.
+with `compile_set_with()`, or reads it at run time.
+
+All these tests also run with the templates read at run time
+(`python scripts/interpreter_check.py`, part of the port check).
+`tests/string_template_test.rs` compares string templates with what real
+Twig did (`tests/data/string_templates*.json`, recorded by
+`scripts/record.sh twig-string-templates`).
 
 Not yet ported: the `path()`/`app.request` hooks (after the HTTP path
 merges). The PHP template cache does not apply (T031).
+
+### Templates at run time
+
+`Environment::create_template()` and `template_from_string()` take any
+string. Strings that the build script did not compile are parsed by the
+running program, and `twig::interpreter` runs them with the same runtime
+functions as the compiled templates. It needs no rustc.
+
+Filters, functions and tests of an extension are Rust functions, which a
+program cannot find by name. The build script writes the list:
+
+```rust
+// build.rs: `env` has the extensions of the application
+fs::write(out.join("functions.rs"), twig::compiler::compile_functions(&env))?;
+
+// the program, one time
+mod functions {
+    include!(concat!(env!("OUT_DIR"), "/functions.rs"));
+}
+twig::interpreter::functions::add(functions::FUNCTIONS);
+```
+
+Twig's own filters, functions and tests need no list. An extension with
+node classes of its own implements `Extension::interpret_node()` or
+`Extension::interpret_statement()` next to the `compile_*` methods.
+
+For code that a user writes, use the sandbox (`twig::sandbox::Sandbox`),
+as in PHP.
 
 ### Differences from PHP
 

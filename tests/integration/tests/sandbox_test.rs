@@ -25,6 +25,7 @@ use twig::markup::Markup;
 use twig::sandbox::{Sandbox, SecurityChecker, SecurityPolicy, SecurityPolicyInterface};
 use twig::source::Source;
 use twig::{Autoescape, Environment, EnvironmentOptions};
+use twig_integration::engine;
 use twig_integration::sandbox::{SandboxTestObject, set_trusted_environment};
 use twig_integration::sandbox_extension::SandboxTestExtension;
 
@@ -97,11 +98,12 @@ fn sandbox_with(
     policy: Rc<dyn SecurityPolicyInterface>,
 ) -> Result<Sandbox, Error> {
     let sandbox = Sandbox::new(extensions(), options(autoescape), policy)?;
-    sandbox
-        .environment()
-        .set_loader(Rc::new(CompiledArrayLoader {
+    engine::set_loader(
+        sandbox.environment(),
+        Rc::new(CompiledArrayLoader {
             templates: templates(set),
-        }));
+        }),
+    );
     Ok(sandbox)
 }
 
@@ -112,9 +114,12 @@ fn sandbox(set: &str, policy: Rc<dyn SecurityPolicyInterface>) -> Sandbox {
 /// `self::env($templates)` without a sandbox.
 fn plain_env(set: &str) -> Environment {
     let env = Environment::with_options(extensions(), options(Autoescape::Off)).unwrap();
-    env.set_loader(Rc::new(CompiledArrayLoader {
-        templates: templates(set),
-    }));
+    engine::set_loader(
+        &env,
+        Rc::new(CompiledArrayLoader {
+            templates: templates(set),
+        }),
+    );
     env
 }
 
@@ -814,5 +819,48 @@ fn testMarkupWithContentIsGovernedByThePolicy() {
         with_content(&[]),
         ErrorKind::SecurityNotAllowedMethod,
         r#"Calling "withcontent" method on a "Twig\Markup" object is not allowed"#,
+    );
+}
+
+/// `$sandbox->createTemplate($template)->render(['name' => 'fabien'])`.
+fn render_string(sandbox: &Sandbox, template: &str) -> Result<String, Error> {
+    sandbox
+        .create_template(template.as_bytes(), None)?
+        .render(sandbox.environment(), context(&[("name", s("fabien"))]))
+        .map(|output| String::from_utf8_lossy(&output).into_owned())
+}
+
+#[test]
+fn testCreateTemplateIsSandboxed() {
+    let sandbox = sandbox(
+        "testCreateTemplateCanReferenceLoaderTemplates",
+        strict_policy(&Allow {
+            filters: &["upper"],
+            ..Allow::default()
+        }),
+    );
+    assert_eq!(
+        render_string(&sandbox, "{{ name|upper }}").unwrap(),
+        "FABIEN"
+    );
+    assert_error(
+        render_string(&sandbox, "{{ name|lower }}"),
+        ErrorKind::SecurityNotAllowedFilter,
+        "Filter \"lower\" is not allowed",
+    );
+}
+
+#[test]
+fn testCreateTemplateCanReferenceLoaderTemplates() {
+    let sandbox = sandbox(
+        "testCreateTemplateCanReferenceLoaderTemplates",
+        strict_policy(&Allow {
+            functions: &["include"],
+            ..Allow::default()
+        }),
+    );
+    assert_eq!(
+        render_string(&sandbox, "{{ include(\"partial\") }}").unwrap(),
+        "from the loader"
     );
 }

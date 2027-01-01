@@ -23,6 +23,7 @@
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
+use std::ops::Deref;
 use std::rc::{Rc, Weak};
 #[expect(
     clippy::disallowed_types,
@@ -35,6 +36,7 @@ use php2rs_compatibility_tools::value::{PhpArray, PhpObject, PhpString, Thrown, 
 
 use crate::environment::Environment;
 use crate::error::Error;
+use crate::interpreter::Program;
 use crate::loader::TemplateLoader;
 use crate::macro_namespace::MacroNamespace;
 use crate::runtime::core;
@@ -272,7 +274,7 @@ pub type Macros = HashMap<Vec<u8>, Rc<MacroNamespace>>;
 /// generated code.
 pub trait CompiledTemplate: Sync {
     /// `getTemplateName()`.
-    fn template_name(&self) -> &'static [u8];
+    fn template_name(&self) -> &[u8];
 
     /// `getSourceContext()`.
     fn source_context(&self) -> Source;
@@ -283,7 +285,7 @@ pub trait CompiledTemplate: Sync {
     }
 
     /// `getDefaultEscapeStrategy()`; `None` for `false`.
-    fn default_escape_strategy(&self) -> Option<&'static [u8]> {
+    fn default_escape_strategy(&self) -> Option<&[u8]> {
         None
     }
 
@@ -350,13 +352,51 @@ pub trait CompiledTemplate: Sync {
     }
 }
 
+/// The class of a template: compiled by rustc, or read at run time.
+#[derive(Clone)]
+pub(crate) enum TemplateClass {
+    Compiled(&'static dyn CompiledTemplate),
+    /// The template at this place of the program.
+    Interpreted(Program, usize),
+}
+
+impl TemplateClass {
+    /// Whether both are the same class (`static::class`).
+    fn is_same(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Compiled(a), Self::Compiled(b)) => ptr::eq(*a, *b),
+            (Self::Interpreted(a, i), Self::Interpreted(b, j)) => a == b && i == j,
+            _ => false,
+        }
+    }
+
+    /// The program of a template that was read at run time.
+    pub(crate) const fn program(&self) -> Option<&Program> {
+        match self {
+            Self::Interpreted(program, _) => Some(program),
+            Self::Compiled(_) => None,
+        }
+    }
+}
+
+impl Deref for TemplateClass {
+    type Target = dyn CompiledTemplate;
+
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Compiled(compiled) => *compiled,
+            Self::Interpreted(program, position) => program.template(*position),
+        }
+    }
+}
+
 /// An instance of a compiled template (`Twig\Template`).
 #[expect(
     clippy::disallowed_types,
     reason = "the template Source is shared by its tokens, nodes, errors and template, like the PHP object"
 )]
 pub struct Template {
-    compiled: &'static dyn CompiledTemplate,
+    compiled: TemplateClass,
     /// [`Environment::id`] of the environment that loaded it.
     env_id: usize,
     /// The index of an embedded template (`loadTemplate()`'s `$index`).
@@ -410,20 +450,30 @@ impl fmt::Debug for Template {
 
 impl Template {
     /// `new $cls($env)`.
-    #[expect(
-        clippy::disallowed_types,
-        reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
-    )]
     pub fn new(
         compiled: &'static dyn CompiledTemplate,
         env: &Environment,
         index: Option<i64>,
     ) -> Result<Rc<Self>, Error> {
+        Self::of_class(TemplateClass::Compiled(compiled), env, index)
+    }
+
+    /// [`Self::new`] for both kinds of class.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
+    )]
+    pub(crate) fn of_class(
+        class: TemplateClass,
+        env: &Environment,
+        index: Option<i64>,
+    ) -> Result<Rc<Self>, Error> {
+        let source = Arc::new(class.source_context());
         let template = Rc::new_cyclic(|this| Self {
-            compiled,
+            compiled: class,
             env_id: env.id(),
             index,
-            source: Arc::new(compiled.source_context()),
+            source,
             this: this.clone(),
             parent: RefCell::new(None),
             parents: RefCell::new(Vec::new()),
@@ -436,7 +486,7 @@ impl Template {
             macro_namespace: RefCell::default(),
             declared_macros: OnceCell::new(),
         });
-        compiled.construct(&template, env)?;
+        template.compiled.construct(&template, env)?;
         Ok(template)
     }
 
@@ -448,7 +498,7 @@ impl Template {
     }
 
     /// `getTemplateName()`.
-    pub fn name(&self) -> &'static [u8] {
+    pub fn name(&self) -> &[u8] {
         self.compiled.template_name()
     }
 
@@ -463,7 +513,17 @@ impl Template {
     /// Whether this is an instance of `compiled` (PHP's same class).
     #[must_use]
     pub fn is_compiled_from(&self, compiled: &'static dyn CompiledTemplate) -> bool {
-        ptr::eq(self.compiled, compiled)
+        self.is_of_class(&TemplateClass::Compiled(compiled))
+    }
+
+    /// [`Self::is_compiled_from`] for both kinds of class.
+    pub(crate) fn is_of_class(&self, class: &TemplateClass) -> bool {
+        self.compiled.is_same(class)
+    }
+
+    /// The program of a template that was read at run time.
+    pub(crate) const fn program(&self) -> Option<&Program> {
+        self.compiled.program()
     }
 
     /// `getSourceContext()` (the `$this->source` property). Its path may
@@ -510,7 +570,7 @@ impl Template {
     }
 
     /// `getDefaultEscapeStrategy()`.
-    pub fn default_escape_strategy(&self) -> Option<&'static [u8]> {
+    pub fn default_escape_strategy(&self) -> Option<&[u8]> {
         self.compiled.default_escape_strategy()
     }
 
@@ -643,7 +703,14 @@ impl Template {
                 .map_or_else(|| unreachable!(), |w| w.unwrap_template(env)),
             other => {
                 let name = core::string_argument(other)?;
-                env.load_template(name.as_bytes(), index)
+                match self.program() {
+                    // `$template === $this->getTemplateName()`: the class of
+                    // this template, which the loader may not know
+                    Some(program) if name.as_bytes() == self.name() => {
+                        env.load_program(program, name.as_bytes(), index)
+                    }
+                    _ => env.load_template(name.as_bytes(), index),
+                }
             }
         };
         loaded.map_err(|mut e| {
@@ -906,6 +973,9 @@ pub struct TemplateWrapper {
     index: Option<i64>,
     /// [`Environment::id`] of the environment that made it.
     env_id: usize,
+    /// The program of a template that was read at run time: no loader
+    /// knows a template of `createTemplate()` by its name.
+    program: Option<Program>,
 }
 
 impl TemplateWrapper {
@@ -917,12 +987,16 @@ impl TemplateWrapper {
             name: name.into(),
             index,
             env_id,
+            program: None,
         }
     }
 
     /// The wrapper of a template.
     pub fn of(template: &Template) -> Self {
-        Self::new(template.name(), template.index, template.env_id)
+        Self {
+            program: template.program().cloned(),
+            ..Self::new(template.name(), template.index, template.env_id)
+        }
     }
 
     /// `isOwnedBy($env)`.
@@ -956,7 +1030,10 @@ impl TemplateWrapper {
                 None,
             ));
         }
-        env.load_template(&self.name, self.index)
+        match &self.program {
+            Some(program) => env.load_program(program, &self.name, self.index),
+            None => env.load_template(&self.name, self.index),
+        }
     }
 
     /// `render($context)`.
@@ -997,11 +1074,11 @@ impl TemplateWrapper {
     }
 
     /// `getDefaultEscapeStrategy()`.
-    pub fn default_escape_strategy(
-        &self,
-        env: &Environment,
-    ) -> Result<Option<&'static [u8]>, Error> {
-        Ok(self.unwrap_template(env)?.default_escape_strategy())
+    pub fn default_escape_strategy(&self, env: &Environment) -> Result<Option<Vec<u8>>, Error> {
+        Ok(self
+            .unwrap_template(env)?
+            .default_escape_strategy()
+            .map(<[u8]>::to_vec))
     }
 
     /// `hasBlock($name, $context)`.
