@@ -124,8 +124,11 @@ pub struct BlockRef {
 }
 
 /// An array of blocks, `name => [$template, $method]`, in PHP's order.
+///
+/// A copy shares the blocks until one of both changes, as an array of PHP:
+/// each block that a template shows gets a copy.
 #[derive(Clone, Default)]
-pub struct Blocks(Vec<(Vec<u8>, BlockRef)>);
+pub struct Blocks(Rc<Vec<(Vec<u8>, BlockRef)>>);
 
 impl Blocks {
     #[must_use]
@@ -149,24 +152,25 @@ impl Blocks {
     /// its place.
     pub fn insert(&mut self, name: impl Into<Vec<u8>>, block: BlockRef) {
         let name = name.into();
-        if let Some(slot) = self.0.iter_mut().find(|(n, _)| *n == name) {
+        let held = Rc::make_mut(&mut self.0);
+        if let Some(slot) = held.iter_mut().find(|(n, _)| *n == name) {
             slot.1 = block;
         } else {
-            self.0.push((name, block));
+            held.push((name, block));
         }
     }
 
     /// `unset($blocks[$name])`.
     pub fn remove(&mut self, name: &[u8]) -> Option<BlockRef> {
         let i = self.0.iter().position(|(n, _)| n == name)?;
-        Some(self.0.remove(i).1)
+        Some(Rc::make_mut(&mut self.0).remove(i).1)
     }
 
     /// `array_merge($this, $other)`.
     #[must_use]
     pub fn merge(&self, other: &Self) -> Self {
         let mut merged = self.clone();
-        for (name, block) in &other.0 {
+        for (name, block) in &*other.0 {
             merged.insert(name.clone(), block.clone());
         }
         merged
@@ -184,7 +188,7 @@ impl Blocks {
     }
 
     #[must_use]
-    pub const fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 }
@@ -218,8 +222,7 @@ impl HeldBlocks {
     /// The blocks as `this` holds them.
     fn new(blocks: Blocks, this: &Rc<Template>) -> Self {
         Self(
-            blocks
-                .0
+            Rc::unwrap_or_clone(blocks.0)
                 .into_iter()
                 .map(|(name, block)| {
                     let held = HeldBlock {
@@ -247,12 +250,12 @@ impl HeldBlocks {
 
     /// The whole array.
     fn resolve(&self, this: &Rc<Template>) -> Blocks {
-        Blocks(
+        Blocks(Rc::new(
             self.0
                 .iter()
                 .map(|(name, block)| (name.clone(), block.resolve(this)))
                 .collect(),
-        )
+        ))
     }
 
     /// `array_keys($blocks)`.
@@ -742,10 +745,9 @@ impl Template {
     ) -> Result<(), Error> {
         let this = self.rc();
         let _frame = Frame::enter(Rc::clone(&this));
-        let own = self.blocks.borrow().get(name, &this);
         let (block, blocks) = if use_blocks && let Some(block) = blocks.get(name) {
             (Some(block.clone()), blocks.clone())
-        } else if let Some(block) = own {
+        } else if let Some(block) = self.blocks.borrow().get(name, &this) {
             // expose this template's own blocks so nested block() calls resolve against them
             (Some(block), self.blocks().merge(blocks))
         } else {

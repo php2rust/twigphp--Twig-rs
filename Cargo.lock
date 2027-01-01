@@ -54,6 +54,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ahash"
+version = "0.8.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
+dependencies = [
+ "cfg-if",
+ "getrandom 0.4.4",
+ "once_cell",
+ "serde",
+ "version_check",
+ "zerocopy",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1144,9 +1158,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
 dependencies = [
  "cfg-if",
+ "js-sys",
  "libc",
  "r-efi 7.2.0",
  "rand_core 0.10.1",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -2579,8 +2595,9 @@ dependencies = [
 [[package]]
 name = "php2rs-compatibility-tools"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#f3d184149ab2100b015b3c332899e2e274de3484"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#20b7ec10d26faad0ebae7074ce7859472a800fcc"
 dependencies = [
+ "ahash",
  "crc32fast",
  "curl",
  "curl-sys",
@@ -2588,6 +2605,7 @@ dependencies = [
  "fancy-regex 0.22.0",
  "fixed_decimal",
  "getrandom 0.4.4",
+ "hashbrown",
  "hmac",
  "icu_calendar",
  "icu_collator",
