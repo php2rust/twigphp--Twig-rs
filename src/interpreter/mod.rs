@@ -16,7 +16,8 @@
 //! - [`Expression`] and [`Statement`]: what a node becomes. An extension
 //!   with node classes of its own makes them in
 //!   [`crate::extension::Extension::interpret_node`] and
-//!   [`crate::extension::Extension::interpret_statement`].
+//!   [`crate::extension::Extension::interpret_statement`], or gives them to
+//!   [`tags`].
 //!
 //! Upstream: none
 
@@ -25,6 +26,7 @@ mod frame;
 pub mod functions;
 mod module;
 mod statement;
+pub mod tags;
 
 use std::collections::HashMap;
 

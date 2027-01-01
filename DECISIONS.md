@@ -33,8 +33,9 @@ Ledger conventions:
     `src/interpreter/`. The checks run the integration tests with both
     engines (`scripts/interpreter_check.py`).
   - An extension with its own node classes implements `interpret_node()`
-    or `interpret_statement()` also. Without it, such a tag in a run-time
-    template is an error.
+    or `interpret_statement()` also, or the program gives the code of its
+    tags to `twig::interpreter::tags::add()`. Without them, such a tag in a
+    run-time template is an error.
   - A program has no list of its functions by name. The build script
     writes the list (`compile_functions()`), and the program gives it to
     `twig::interpreter::functions::add()` one time.

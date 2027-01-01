@@ -189,10 +189,9 @@ impl Statement {
         Self::with_flow(move |frame| run(frame).map(|()| Flow::Next))
     }
 
-    /// A statement that can leave a loop.
-    pub(super) fn with_flow(
-        run: impl Fn(&mut Frame<'_>) -> R<Flow> + Send + Sync + 'static,
-    ) -> Self {
+    /// A statement that can leave a loop around it: one with other
+    /// statements inside gives their [`Flow`].
+    pub fn with_flow(run: impl Fn(&mut Frame<'_>) -> R<Flow> + Send + Sync + 'static) -> Self {
         Self(Box::new(run))
     }
 
