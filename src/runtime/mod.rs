@@ -33,6 +33,8 @@ use php2rs_compatibility_tools::value::iteration::Keys;
 pub use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, ops};
 use php2rs_compatibility_tools::value::{Thrown, compare, object, string as php_string};
 
+pub use crate::callable::CallableType;
+use crate::callable::TwigCallable;
 pub use crate::environment::Environment;
 pub use crate::error::{Error, ErrorKind};
 pub use crate::loader::{CompiledArrayLoader, TemplateLoader};
@@ -97,6 +99,32 @@ impl<'a> Call<'a> {
 /// variadic callable gets the extra arguments as one trailing array, or
 /// spread for a PHP variadic).
 pub type Callable = fn(&Call<'_>, Vec<Value>) -> R;
+
+/// The function of a callable that only exists when the program runs
+/// ([`TwigCallable::by_name`]), from the environment that renders the
+/// template: `$this->env->getFunction($name)->getCallable()`.
+pub fn by_name(kind: CallableType, name: &[u8]) -> impl Fn(&Call<'_>, Vec<Value>) -> R + use<'_> {
+    move |call, arguments| {
+        let callable = match kind {
+            CallableType::Filter => call.env.filter(name),
+            CallableType::Function => call.env.function(name),
+            CallableType::Test => call.env.test(name),
+        }?
+        .unwrap_or_else(|| Rc::new(unknown(kind, name)));
+        let run = callable.rust_callable().and_then(|rust| rust.run.as_ref());
+        run.ok_or_else(|| callable.not_callable())?
+            .call(call, arguments)
+    }
+}
+
+/// A callable that the environment does not have.
+fn unknown(kind: CallableType, name: &[u8]) -> TwigCallable {
+    match kind {
+        CallableType::Filter => TwigCallable::filter(name, None),
+        CallableType::Function => TwigCallable::function(name, None),
+        CallableType::Test => TwigCallable::test(name, None),
+    }
+}
 
 /// A string literal.
 #[must_use]

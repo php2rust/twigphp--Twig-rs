@@ -212,7 +212,7 @@ pub(crate) fn list(values: impl IntoIterator<Item = Value>) -> PhpArray {
 
 /// A Twig error as the exception PHP throws.
 pub fn thrown(error: &Error) -> Thrown {
-    Thrown::new(error.class(), PhpString::from(error.message()), 0)
+    error.to_thrown()
 }
 
 /// The argument at `position`, or PHP's `ArgumentCountError` when the call

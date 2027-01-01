@@ -16,6 +16,7 @@ use symfony_deprecation_contracts::trigger_deprecation;
 use crate::error::Error;
 use crate::node::{Node, NodeClass};
 use crate::parser::Parser;
+use crate::runtime::{Call, R, Value};
 use crate::util::callable_arguments::Parameter;
 
 /// Which of `TwigFilter`, `TwigFunction` and `TwigTest` a callable is.
@@ -163,12 +164,41 @@ pub struct TwigCallable {
     rust: Option<Rc<RustCallable>>,
 }
 
+/// What a [`RunTimeFunction`] runs: [`crate::runtime::Callable`] as a
+/// closure.
+type Run = dyn Fn(&Call<'_>, Vec<Value>) -> R;
+
+/// The function of a callable that only exists when the program runs
+/// ([`TwigCallable::by_name`]).
+#[derive(Clone)]
+pub struct RunTimeFunction(Rc<Run>);
+
+impl RunTimeFunction {
+    /// Calls the function.
+    ///
+    /// # Errors
+    ///
+    /// The error of the function.
+    pub fn call(&self, call: &Call<'_>, arguments: Vec<Value>) -> R {
+        (self.0)(call, arguments)
+    }
+}
+
+impl fmt::Debug for RunTimeFunction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("RunTimeFunction")
+    }
+}
+
 /// The Rust function that the compiler calls for a callable: a path to a
 /// `fn(&twig::runtime::Call, Vec<Value>) -> twig::runtime::R`, and the
 /// PHP parameters of the callable (used to bind named arguments).
 #[derive(Debug, Clone)]
 pub struct RustCallable {
+    /// Empty for a callable that is called by its name.
     pub path: String,
+    /// The function of a callable that is called by its name.
+    pub run: Option<RunTimeFunction>,
     pub parameters: Vec<Parameter>,
     /// Whether a compiled call also passes the default values of the
     /// parameters that the template leaves out.
@@ -211,6 +241,31 @@ impl TwigCallable {
     pub fn rust(mut self, path: &str, parameters: Vec<Parameter>) -> Self {
         self.rust = Some(Rc::new(RustCallable {
             path: path.to_owned(),
+            run: None,
+            parameters,
+            fills_defaults: false,
+        }));
+        self
+    }
+
+    /// Sets a function that only exists when the program runs, such as a
+    /// closure or a method of an object. PHP calls these through the
+    /// extension: `$this->env->getFunction($name)->getCallable()(...)`.
+    ///
+    /// A template keeps only the name of the callable. Each call looks the
+    /// callable up in the environment that renders the template, so the
+    /// same compiled template works with the objects of each environment. A
+    /// build script that compiles such a template needs the same
+    /// declaration (name, options and parameters); it does not call `run`.
+    #[must_use]
+    pub fn by_name(
+        mut self,
+        parameters: Vec<Parameter>,
+        run: impl Fn(&Call<'_>, Vec<Value>) -> R + 'static,
+    ) -> Self {
+        self.rust = Some(Rc::new(RustCallable {
+            path: String::new(),
+            run: Some(RunTimeFunction(Rc::new(run))),
             parameters,
             fills_defaults: false,
         }));
@@ -229,7 +284,7 @@ impl TwigCallable {
         self
     }
 
-    /// The Rust function set with [`Self::rust`].
+    /// The Rust function set with [`Self::rust`] or [`Self::by_name`].
     #[must_use]
     pub fn rust_callable(&self) -> Option<&RustCallable> {
         self.rust.as_deref()
@@ -459,6 +514,15 @@ impl TwigCallable {
     #[must_use]
     pub fn get_pre_escape(&self) -> Option<&[u8]> {
         self.pre_escape.as_deref()
+    }
+
+    /// `new ReflectionCallable()` of a callable that nothing can call.
+    pub(crate) fn not_callable(&self) -> Error {
+        Error::logic(format!(
+            "Callback for {} \"{}\" is not callable in the current scope.",
+            self.callable_type.as_str(),
+            String::from_utf8_lossy(&self.name)
+        ))
     }
 
     /// `withDynamicArguments()`.

@@ -13,11 +13,13 @@
 //!
 //! Upstream: none
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::rc::Rc;
 
+use php2rs_compatibility_tools::value::value::{PhpObject, new_object};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown};
 use twig::compiler::{Compiler, byte_lit};
 use twig::extension::Extension;
 use twig::interpreter::{Expression, Interpreter, Statement};
@@ -37,6 +39,65 @@ pub const EXTENSION: &str = "ExtensionApiExtension";
 #[derive(Default)]
 pub struct ExtensionApiExtension {
     frame: Rc<FrameTokenParser>,
+    /// What the closures of the extension count.
+    steps: Rc<Cell<i64>>,
+}
+
+impl ExtensionApiExtension {
+    /// `$this->steps += $by`, and a text with the new count.
+    fn step(&self, text_first: bool) -> impl Fn(&rt::Call<'_>, Vec<rt::Value>) -> rt::R + 'static {
+        let steps = Rc::clone(&self.steps);
+        move |_call, arguments| {
+            let (by, text) = match arguments.as_slice() {
+                [text, by] if text_first => (by, text),
+                [by, text] => (by, text),
+                _ => return Err(Error::logic("The defaults are missing.")),
+            };
+            steps.set(steps.get() + rt::ops::to_int(by));
+            let text = rt::bytes(text)?;
+            Ok(rt::s(
+                &[&text[..], steps.get().to_string().as_bytes()].concat(),
+            ))
+        }
+    }
+
+    /// `step_all()`: it gets the arguments that no parameter takes in one
+    /// array.
+    fn step_all(&self) -> impl Fn(&rt::Call<'_>, Vec<rt::Value>) -> rt::R + 'static {
+        let steps = Rc::clone(&self.steps);
+        move |_call, arguments| {
+            let prefix = rt::bytes(arguments.first().unwrap_or(&rt::Value::Null))?;
+            let mut keys = Vec::new();
+            if let Some(rt::Value::Array(all)) = arguments.get(1) {
+                for (key, by) in all {
+                    steps.set(steps.get() + rt::ops::to_int(by));
+                    keys.push(String::from_utf8_lossy(&key.bytes()).into_owned());
+                }
+            }
+            let end = format!("{}{}", steps.get(), keys.join(","));
+            Ok(rt::s(&[&prefix[..], end.as_bytes()].concat()))
+        }
+    }
+
+    /// `tag_*()`: it reads the context, which PHP gives as the first
+    /// argument.
+    fn tag(&self) -> impl Fn(&rt::Call<'_>, Vec<rt::Value>) -> rt::R + 'static {
+        let steps = Rc::clone(&self.steps);
+        move |call, arguments| {
+            let [tag, text] = arguments.as_slice() else {
+                return Err(Error::logic("The defaults are missing."));
+            };
+            let (tag, text) = (rt::bytes(tag)?, rt::bytes(text)?);
+            let (tag, text) = (
+                String::from_utf8_lossy(&tag),
+                String::from_utf8_lossy(&text),
+            );
+            let x = rt::bytes(&rt::get(call.context, b"x"))?;
+            let x = String::from_utf8_lossy(&x);
+            let steps = steps.get();
+            Ok(rt::s(format!("<{tag}>{text}{x}{steps}</{tag}>").as_bytes()))
+        }
+    }
 }
 
 impl Extension for ExtensionApiExtension {
@@ -69,7 +130,64 @@ impl Extension for ExtensionApiExtension {
                     repeat_parameters(),
                 )
                 .with_defaults(),
+            TwigCallable::function("step", None)
+                .by_name(
+                    vec![
+                        Parameter::with_default("by", Attr::Int(1)),
+                        Parameter::with_default("prefix", Attr::Str(b"n".to_vec())),
+                    ],
+                    self.step(false),
+                )
+                .with_defaults(),
+            TwigCallable::function("step_all", None)
+                .by_name(
+                    vec![
+                        Parameter::required("prefix"),
+                        Parameter::array_default("by"),
+                    ],
+                    self.step_all(),
+                )
+                .variadic(),
+            TwigCallable::function("tag_*", None)
+                .by_name(
+                    vec![
+                        Parameter::required("context"),
+                        Parameter::required("tag"),
+                        Parameter::with_default("text", Attr::Str(b"-".to_vec())),
+                    ],
+                    self.tag(),
+                )
+                .with_defaults()
+                .needs_context()
+                .safe(&["html"]),
+            TwigCallable::function("fail", None)
+                .by_name(vec![Parameter::required("kind")], |_call, arguments| {
+                    fail(&arguments)
+                }),
+            TwigCallable::function("caught", None)
+                .by_name(
+                    vec![Parameter::required("twig"), Parameter::required("template")],
+                    |call, arguments| caught(call, &arguments),
+                )
+                .needs_environment(),
+            TwigCallable::function("nested", None)
+                .by_name(
+                    vec![Parameter::required("twig"), Parameter::required("template")],
+                    |call, arguments| nested(call, &arguments),
+                )
+                .needs_environment(),
         ]
+    }
+
+    fn tests(&self) -> Vec<TwigCallable> {
+        let steps = Rc::clone(&self.steps);
+        vec![TwigCallable::test("steps", None).by_name(
+            vec![Parameter::required("steps")],
+            move |_call, arguments| {
+                let count = arguments.first().map(rt::ops::to_int);
+                Ok(rt::Value::Bool(count == Some(steps.get())))
+            },
+        )]
     }
 
     fn filters(&self) -> Vec<TwigCallable> {
@@ -78,6 +196,15 @@ impl Extension for ExtensionApiExtension {
                 .rust(
                     "::twig_integration::extension_api::repeat",
                     repeat_parameters(),
+                )
+                .with_defaults(),
+            TwigCallable::filter("step", None)
+                .by_name(
+                    vec![
+                        Parameter::required("text"),
+                        Parameter::with_default("by", Attr::Int(1)),
+                    ],
+                    self.step(true),
                 )
                 .with_defaults(),
         ]
@@ -105,6 +232,117 @@ impl Extension for ExtensionApiExtension {
             Some(b"LeaveNode") => interpret_leave(interpreter, node),
             _ => Err(Error::logic("Not a node of ExtensionApiExtension.")),
         }
+    }
+}
+
+/// `ShopError`: an application's own error below one of Twig's.
+#[derive(Debug)]
+struct ShopError {
+    message: &'static str,
+    line: i64,
+}
+
+impl ShopError {
+    fn thrown(message: &'static str, line: i64) -> Thrown {
+        Thrown::new("ShopError", message, 0).with_object(new_object(Self { message, line }))
+    }
+}
+
+impl PhpObject for ShopError {
+    fn class(&self) -> &'static str {
+        "ShopError"
+    }
+
+    fn properties(&self) -> PhpArray {
+        PhpArray::new()
+    }
+
+    fn instance_of(&self, class: &str) -> bool {
+        [
+            "ShopError",
+            "Twig\\Error\\RuntimeError",
+            "Twig\\Error\\Error",
+        ]
+        .contains(&class)
+    }
+
+    fn call_method(&self, name: &str, _: &[rt::Value]) -> Option<Result<rt::Value, Thrown>> {
+        match name {
+            "getMessage" | "getRawMessage" => Some(Ok(rt::s(self.message.as_bytes()))),
+            "getTemplateLine" => Some(Ok(rt::Value::Int(self.line))),
+            _ => None,
+        }
+    }
+}
+
+/// `fail()`: what PHP code throws.
+fn fail(arguments: &[rt::Value]) -> rt::R {
+    let kind = rt::bytes(arguments.first().unwrap_or(&rt::Value::Null))?;
+    let thrown = match &kind[..] {
+        b"own" => ShopError::thrown("Broken.", -1),
+        b"own_line" => ShopError::thrown("Broken.", 7),
+        _ => Thrown::new("RangeException", "Outer", 3)
+            .append_previous(ShopError::thrown("Inner", -1)),
+    };
+    Err(Error::from(thrown))
+}
+
+/// `caught()`: each exception that the template gives to PHP code.
+fn caught(call: &rt::Call<'_>, arguments: &[rt::Value]) -> rt::R {
+    let template = rt::bytes(arguments.first().unwrap_or(&rt::Value::Null))?;
+    let output = call
+        .env
+        .create_template(&template, Some(b"nested"))
+        .and_then(|template| template.render(call.env, rt::Context::new()));
+    let error = match output {
+        Ok(output) => return Ok(rt::s(&output)),
+        Err(error) => error,
+    };
+    let mut out = Vec::new();
+    let mut next = Some(error.to_thrown());
+    while let Some(thrown) = next {
+        let ask = |method: &str| thrown.object.as_ref()?.call_method(method, &[])?.ok();
+        let is_a = |class: &str| {
+            let object = thrown.object.as_ref();
+            object.is_some_and(|object| object.instance_of(class))
+        };
+        let line = match ask("getTemplateLine") {
+            Some(rt::Value::Int(line)) => line.to_string(),
+            _ => "x".to_owned(),
+        };
+        let kind = if is_a("Twig\\Error\\RuntimeError") {
+            "runtime"
+        } else {
+            "other"
+        };
+        out.push(format!(
+            "{} {} {} {line} {kind}",
+            thrown.class,
+            without_hash(&thrown.message.to_string_lossy()),
+            thrown.code
+        ));
+        next = thrown.previous.map(|previous| *previous);
+    }
+    Ok(rt::s(out.join(" < ").as_bytes()))
+}
+
+/// The name of a template made from a string has a hash.
+fn without_hash(message: &str) -> String {
+    match message.split_once(" (string template ") {
+        Some((before, after)) => {
+            let after = after.split_once(')').map_or("", |(_, after)| after);
+            format!("{before}{after}")
+        }
+        None => message.to_owned(),
+    }
+}
+
+/// `nested()`: a service that renders another template.
+fn nested(call: &rt::Call<'_>, arguments: &[rt::Value]) -> rt::R {
+    let name = rt::bytes(arguments.first().unwrap_or(&rt::Value::Null))?;
+    match call.env.render(&name, rt::Context::new()) {
+        Ok(output) => Ok(rt::s(&output)),
+        Err(error) => Err(Error::from(error.to_thrown())),
     }
 }
 

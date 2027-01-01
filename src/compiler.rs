@@ -83,7 +83,7 @@ use std::{iter, mem};
 
 use php2rs_compatibility_tools::value::object::EnumCase;
 
-use crate::callable::TwigCallable;
+use crate::callable::{CallableType, TwigCallable};
 use crate::environment::Environment;
 use crate::error::Error;
 use crate::extension::CallableMap;
@@ -579,6 +579,16 @@ fn compile_check_security(check: &Node, guessed_line: i64) -> String {
 /// The Rust path and PHP parameters of a callable.
 fn resolve_callable(callable: &TwigCallable) -> R<(String, Vec<Parameter>)> {
     if let Some(rust) = callable.rust_callable() {
+        if rust.run.is_some() {
+            let kind = match callable.callable_type() {
+                CallableType::Filter => "Filter",
+                CallableType::Function => "Function",
+                CallableType::Test => "Test",
+            };
+            let name = byte_lit(callable.name());
+            let path = format!("rt::by_name(rt::CallableType::{kind}, {name})");
+            return Ok((path, rust.parameters.clone()));
+        }
         return Ok((rust.path.clone(), rust.parameters.clone()));
     }
     if let Some(php) = callable.callable()
@@ -588,11 +598,7 @@ fn resolve_callable(callable: &TwigCallable) -> R<(String, Vec<Parameter>)> {
     }
     // `new ReflectionCallable()`: without a Rust implementation the
     // callable cannot be called
-    Err(Error::logic(format!(
-        "Callback for {} \"{}\" is not callable in the current scope.",
-        callable.callable_type().as_str(),
-        String::from_utf8_lossy(callable.name())
-    )))
+    Err(callable.not_callable())
 }
 
 /// What the function being compiled has in scope.
@@ -2844,7 +2850,9 @@ pub fn compile_functions(env: &Environment) -> String {
     let mut paths: Vec<String> = callables
         .into_iter()
         .flat_map(CallableMap::callables)
-        .filter_map(|callable| callable.rust_callable().map(|rust| rust.path.clone()))
+        .filter_map(|callable| callable.rust_callable())
+        .filter(|rust| rust.run.is_none())
+        .map(|rust| rust.path.clone())
         .collect();
     paths.sort();
     paths.dedup();

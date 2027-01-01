@@ -62,6 +62,7 @@ use Twig\TokenParser\AbstractTokenParser;
 use Twig\TokenStream;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
+use Twig\TwigTest;
 
 function repeat(string $text, string $suffix = '!', int $times = 2, ?string $end = null): string
 {
@@ -326,11 +327,28 @@ final class FrameLexer extends Lexer
     }
 }
 
+/** An application's own error below one of Twig's. */
+final class ShopError extends \Twig\Error\RuntimeError
+{
+}
+
 final class ExtensionApiExtension extends AbstractExtension
 {
+    /** What the closures of the extension count. */
+    private int $steps = 0;
+
     public function getFilters(): array
     {
-        return [new TwigFilter('repeat', repeat(...))];
+        return [new TwigFilter('repeat', repeat(...)), new TwigFilter('step', function (string $text, int $by = 1): string {
+            $this->steps += $by;
+
+            return $text.$this->steps;
+        })];
+    }
+
+    public function getTests(): array
+    {
+        return [new TwigTest('steps', fn (int $steps): bool => $steps === $this->steps)];
     }
 
     public function getTokenParsers(): array
@@ -340,7 +358,37 @@ final class ExtensionApiExtension extends AbstractExtension
 
     public function getFunctions(): array
     {
-        return [new TwigFunction('repeat', repeat(...)), new TwigFunction('backtrace', static function (): string {
+        return [new TwigFunction('repeat', repeat(...)), new TwigFunction('step', function (int $by = 1, string $prefix = 'n'): string {
+            $this->steps += $by;
+
+            return $prefix.$this->steps;
+        }), new TwigFunction('step_all', function (string $prefix, array $by = []): string {
+            $this->steps += array_sum($by);
+
+            return $prefix.$this->steps.implode(',', array_keys($by));
+        }, ['is_variadic' => true]), new TwigFunction('tag_*', function (array $context, string $tag, string $text = '-'): string {
+            return "<$tag>$text".($context['x'] ?? '').$this->steps."</$tag>";
+        }, ['needs_context' => true, 'is_safe' => ['html']]), new TwigFunction('fail', function (string $kind): never {
+            throw match ($kind) {
+                'own' => new ShopError('Broken.'),
+                'own_line' => new ShopError('Broken.', 7),
+                'previous' => new \RangeException('Outer', 3, new ShopError('Inner')),
+            };
+        }), new TwigFunction('caught', function (Environment $twig, string $template): string {
+            try {
+                return $twig->createTemplate($template, 'nested')->render();
+            } catch (\Throwable $e) {
+                // the name of a template made from a string has a hash
+                $out = [];
+                do {
+                    $out[] = implode(' ', [$e::class, preg_replace('/ \(string template \w+\)/', '', $e->getMessage()), $e->getCode(), $e instanceof \Twig\Error\Error ? $e->getTemplateLine() : 'x', $e instanceof \Twig\Error\RuntimeError ? 'runtime' : 'other']);
+                } while ($e = $e->getPrevious());
+
+                return implode(' < ', $out);
+            }
+        }, ['needs_environment' => true]), new TwigFunction('nested', function (Environment $twig, string $template): string {
+            return $twig->load($template)->render();
+        }, ['needs_environment' => true]), new TwigFunction('backtrace', static function (): string {
             $frames = [];
             foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS | \DEBUG_BACKTRACE_PROVIDE_OBJECT) as $trace) {
                 if (!isset($trace['object']) || !$trace['object'] instanceof Template) {

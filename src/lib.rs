@@ -15,6 +15,7 @@ pub mod callable;
 pub mod compiler;
 pub mod environment;
 pub mod error;
+mod error_object;
 pub mod expression_parser;
 pub mod extension;
 pub mod file_extension_escaping_strategy;
