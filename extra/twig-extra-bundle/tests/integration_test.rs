@@ -19,19 +19,14 @@
     reason = "symfony-rs's kernels share bundles and class registries as Arc; twig shares runtimes and extensions as Rc"
 )]
 
-use std::any::Any;
-use std::rc::Rc;
 use std::sync::{Arc, LazyLock, Mutex, Once};
-use std::{env, fmt, fs, process};
+use std::{env, fs, process};
 
-use php2rs_compatibility_tools::value::{
-    Key, PhpArray, PhpObject, Thrown, Value, base64, php_array,
-};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, base64, php_array};
 use serde_json::Value as Json;
 use symfony_config::composer::set_installed_versions;
 use symfony_config::loader::LoaderInterface;
-use symfony_dependency_injection::argument::RewindableGenerator;
-use symfony_dependency_injection::class_metadata::{ClassMetadata, ClassRegistry};
+use symfony_dependency_injection::class_metadata::ClassRegistry;
 use symfony_dependency_injection::container_interface::InvalidBehavior;
 use symfony_dependency_injection::exception::Result;
 use symfony_dependency_injection::kernel::{AbstractKernel, BundleInterface, KernelInterface as _};
@@ -44,22 +39,11 @@ use symfony_framework_bundle::FrameworkBundle;
 use symfony_framework_bundle::kernel::{MicroAppKernel, MicroKernel, MicroKernelSubclass};
 use symfony_framework_bundle::test::TestContainer;
 use symfony_http_kernel::kernel::Kernel;
-use symfony_twig_bridge::service::{
-    EnvironmentObject, ExtensionObject, RuntimeObject, register_templates,
-};
+use symfony_twig_bridge::service::{EnvironmentObject, register_templates};
 use symfony_twig_bundle::TwigBundle;
-use twig::extension::Extension;
 use twig::loader::CompiledEntry;
-use twig::runtime_loader::Runtime;
-use twig_cache_extra::extension::{CacheExtension, EXTENSION as CACHE_EXTENSION};
-use twig_extra_bundle::{
-    LEAGUE_COMMON_MARK_CONVERTER_FACTORY, LeagueCommonMarkConverterFactory, TwigExtraBundle,
-};
-use twig_markdown_extra::league::{
-    COMMON_MARK_CONVERTER, CommonMarkConverter, STRIKETHROUGH_EXTENSION,
-};
-use twig_markdown_extra::runtime::RUNTIME_CLASS as MARKDOWN_RUNTIME;
-use twig_markdown_extra::{LeagueMarkdown, MarkdownExtension, MarkdownRuntime};
+use twig_extra_bundle::TwigExtraBundle;
+use twig_markdown_extra::league::STRIKETHROUGH_EXTENSION;
 
 use crate::support::register_run_time_classes;
 
@@ -79,167 +63,8 @@ static DATA: LazyLock<Json> = LazyLock::new(|| {
         .expect("data/integration_kernel.json")
 });
 
-const MARKDOWN_EXTENSION: &str = "Twig\\Extra\\Markdown\\MarkdownExtension";
-const LEAGUE_MARKDOWN: &str = "Twig\\Extra\\Markdown\\LeagueMarkdown";
-
 /// The recorder's copy of the fixture, in the global namespace.
 const KERNEL_CLASS: &str = "IntegrationKernel";
-
-/// A service whose object is a Rust value: league/commonmark's
-/// extensions and converter, the converter factory, `LeagueMarkdown`.
-struct Service {
-    class: &'static str,
-    inner: Arc<dyn Any + Send + Sync>,
-}
-
-impl fmt::Debug for Service {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Service")
-            .field("class", &self.class)
-            .finish_non_exhaustive()
-    }
-}
-
-impl Service {
-    fn value<T: Any + Send + Sync>(class: &'static str, inner: T) -> Value {
-        Value::new_object(Self {
-            class,
-            inner: Arc::new(inner),
-        })
-    }
-
-    fn of<T: Any + Clone>(value: &Value) -> Option<T> {
-        value
-            .as_object()
-            .and_then(|object| object.downcast_ref::<Self>())
-            .and_then(|service| service.inner.downcast_ref::<T>())
-            .cloned()
-    }
-}
-
-impl PhpObject for Service {
-    fn class(&self) -> &str {
-        self.class
-    }
-
-    fn properties(&self) -> PhpArray {
-        PhpArray::new()
-    }
-
-    fn methods(&self) -> Vec<String> {
-        if self.class == LEAGUE_COMMON_MARK_CONVERTER_FACTORY {
-            vec!["__invoke".to_owned()]
-        } else {
-            Vec::new()
-        }
-    }
-
-    /// `LeagueCommonMarkConverterFactory::__invoke()`.
-    fn call_method(&self, name: &str, _arguments: &[Value]) -> Option<Result<Value, Thrown>> {
-        if !name.eq_ignore_ascii_case("__invoke") {
-            return None;
-        }
-        let factory = self
-            .inner
-            .downcast_ref::<Arc<LeagueCommonMarkConverterFactory>>()?;
-        Some(
-            factory
-                .invoke()
-                .map(|converter| Self::value(COMMON_MARK_CONVERTER, converter))
-                .map_err(|e| {
-                    Thrown::new(
-                        e.class(),
-                        String::from_utf8_lossy(e.message()).into_owned(),
-                        0,
-                    )
-                }),
-        )
-    }
-}
-
-/// The `position`th constructor argument.
-fn argument(arguments: &PhpArray, position: i64) -> Value {
-    arguments
-        .get(&Key::Int(position))
-        .cloned()
-        .unwrap_or(Value::Null)
-}
-
-/// The services of a `tagged_iterator` argument.
-fn tagged(value: &Value) -> Vec<Value> {
-    match value {
-        Value::Array(array) => array.values().cloned().collect(),
-        Value::Object(object) => {
-            object
-                .downcast_ref::<RewindableGenerator>()
-                .map_or_else(Vec::new, |generator| {
-                    generator
-                        .get_iterator()
-                        .map(|pair| pair.expect("a tagged service").1)
-                        .collect()
-                })
-        }
-        _ => Vec::new(),
-    }
-}
-
-/// A constructor of a run-time service.
-type Constructor = fn(&PhpArray) -> Result<Value>;
-
-/// The services the bundle's `markdown.php` and `markdown_league.php`
-/// and `cache.php` define, and the fixture's league extension.
-const CONSTRUCTORS: [(&str, Constructor); 6] = [
-    (STRIKETHROUGH_EXTENSION, |_| {
-        Ok(Service::value(STRIKETHROUGH_EXTENSION, ()))
-    }),
-    // new LeagueCommonMarkConverterFactory($extensions, $config)
-    (LEAGUE_COMMON_MARK_CONVERTER_FACTORY, |arguments| {
-        let extensions = tagged(&argument(arguments, 0))
-            .iter()
-            .filter_map(|extension| extension.as_object().map(|o| o.class().to_owned()))
-            .collect::<Vec<_>>();
-        let config = argument(arguments, 1)
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
-        Ok(Service::value(
-            LEAGUE_COMMON_MARK_CONVERTER_FACTORY,
-            Arc::new(LeagueCommonMarkConverterFactory::new(extensions, config)),
-        ))
-    }),
-    // new LeagueMarkdown($converter)
-    (LEAGUE_MARKDOWN, |arguments| {
-        let converter = Service::of::<CommonMarkConverter>(&argument(arguments, 0))
-            .expect("twig.markdown.league_common_mark_converter");
-        Ok(Service::value(
-            LEAGUE_MARKDOWN,
-            LeagueMarkdown::with_converter(converter),
-        ))
-    }),
-    // new MarkdownRuntime($converter)
-    (MARKDOWN_RUNTIME, |arguments| {
-        let markdown =
-            Service::of::<LeagueMarkdown>(&argument(arguments, 0)).expect("twig.markdown.default");
-        Ok(RuntimeObject::value(MARKDOWN_RUNTIME, move || {
-            let runtime: Runtime = Rc::new(MarkdownRuntime::new(Box::new(markdown.clone())));
-            Ok(runtime)
-        }))
-    }),
-    (MARKDOWN_EXTENSION, |_| {
-        Ok(ExtensionObject::value(MARKDOWN_EXTENSION, || {
-            let extension: Rc<dyn Extension> = Rc::new(MarkdownExtension);
-            Ok(extension)
-        }))
-    }),
-    // The runtime (twig.runtime.cache) is made only for a `cache` tag,
-    // which the fixture's template has not.
-    (CACHE_EXTENSION, |_| {
-        Ok(ExtensionObject::value(CACHE_EXTENSION, || {
-            let extension: Rc<dyn Extension> = Rc::new(CacheExtension);
-            Ok(extension)
-        }))
-    }),
-];
 
 /// The classes PHP declared, with the run-time classes the ports have.
 fn classes(root: &str) -> ClassRegistry {
@@ -249,13 +74,7 @@ fn classes(root: &str) -> ClassRegistry {
     // The recorded static method values (getSubscribedEvents()) the
     // registrations above replaced.
     registry.adopt_implementations(&recorded);
-    for (class, constructor) in CONSTRUCTORS {
-        let metadata = registry
-            .class(class)
-            .map_or_else(|| ClassMetadata::class(class), |c| (*c).clone())
-            .with_constructor(constructor);
-        registry.add_class(metadata);
-    }
+    twig_extra_bundle::register_classes(&mut registry);
     registry
 }
 
