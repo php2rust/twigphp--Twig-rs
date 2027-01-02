@@ -10,12 +10,15 @@
 
 use std::rc::Rc;
 
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use twig::callable::DeprecatedCallableInfo;
 use twig::extension::attribute::{
     AsTwigFilter, AsTwigFunction, AsTwigTest, AttributeExtension, ClassMetadata, MethodMetadata,
     MethodParameter, TwigAttribute,
 };
 use twig::extension::{Extension, ExtensionSet};
+use twig::interpreter::functions::{NamedFunction, missing};
+use twig::runtime::{Call, R};
 use twig::util::callable_arguments::Parameter;
 use twig::{ErrorKind, TwigCallable};
 
@@ -706,4 +709,54 @@ fn environment_gives_the_logic_exception() {
         .err()
         .unwrap();
     assert_eq!(ErrorKind::Logic, e.kind());
+}
+
+/// An extension with one filter, whose method has this Rust path.
+fn loud_extension(rust: Option<&str>) -> AttributeExtension {
+    AttributeExtension::new(ClassMetadata {
+        name: "App\\Loud".to_owned(),
+        methods: vec![MethodMetadata {
+            rust: rust.map(str::to_owned),
+            ..method(
+                "loud",
+                vec![MethodParameter::new(Parameter::required("text"), None)],
+                TwigAttribute::Filter(filter("loud")),
+            )
+        }],
+    })
+}
+
+#[expect(
+    clippy::needless_pass_by_value,
+    clippy::unnecessary_wraps,
+    reason = "the signature of a callable"
+)]
+fn loud(_: &Call<'_>, arguments: Vec<Value>) -> R {
+    let text = arguments[0].to_php_string().unwrap();
+    Ok(Value::from(format!("{}!", text.to_string_lossy()).as_str()))
+}
+
+const LOUD: NamedFunction = ("::attribute_extension_test::loud", loud);
+
+fn rendered(extension: AttributeExtension) -> String {
+    let twig = twig::Environment::new(vec![Rc::new(extension)]).unwrap();
+    let template = twig.create_template(b"{{ 'a'|loud }}", None).unwrap();
+    String::from_utf8_lossy(&template.render(&twig, PhpArray::new()).unwrap()).into_owned()
+}
+
+/// Not upstream: the code of a method that has no Rust function of its own.
+#[test]
+fn a_method_is_called_by_its_binding() {
+    let extension = loud_extension(None)
+        .with_binding(|callable, parameters| callable.by_name(parameters, loud));
+    assert_eq!("a!", rendered(extension));
+}
+
+/// Not upstream: the Rust function of a method, in a template that is read
+/// at run time.
+#[test]
+fn a_method_is_called_by_its_named_function() {
+    let extension = loud_extension(Some(LOUD.0)).with_named_functions(&[LOUD]);
+    assert_eq!(missing(&extension), Vec::<String>::new());
+    assert_eq!("a!", rendered(extension));
 }
