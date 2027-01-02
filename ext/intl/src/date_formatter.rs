@@ -192,7 +192,7 @@ impl IntlDateFormatter {
     /// # Errors
     ///
     /// PHP's `IntlException` and `ValueError`; `Error::Unsupported` for
-    /// what this port does not format (README.md, Differences).
+    /// what this port does not format (see the list of differences).
     pub fn new(
         locale: Option<&str>,
         date_type: i32,
