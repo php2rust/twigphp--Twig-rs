@@ -13,6 +13,11 @@ source code is used. MIT ([LICENSE](LICENSE)).
 [Documentation](https://docs.rs/php2rs-ext-iconv) ·
 [Source](https://github.com/php2rust/twigphp--Twig-rs/tree/main/ext/iconv)
 
+```toml
+[dependencies]
+php2rs-ext-iconv = "0.1.0"
+```
+
 ```rust
 use php2rs_ext_iconv::iconv;
 
