@@ -13,7 +13,7 @@ pub enum Error {
     /// PHP throws `ValueError` with this message.
     #[expect(clippy::enum_variant_names, reason = "PHP's class name")]
     ValueError(String),
-    /// Something this port does not do (README.md, Differences). Not a PHP
+    /// Something this port does not do (see the list of differences). Not a PHP
     /// error.
     Unsupported(String),
 }

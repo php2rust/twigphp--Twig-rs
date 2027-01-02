@@ -2,14 +2,16 @@
 name = "php2rs-ext-intl"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.100"
 license = "BSD-3-Clause"
 # Not published before the owner's decision.
 publish = false
-description = "PHP's IntlDateFormatter and NumberFormatter on ICU4X (CLDR 48, the CLDR of ICU 78.3), written from PHP's observed behaviour"
+description = "Unofficial Rust version of PHP's IntlDateFormatter, NumberFormatter and IntlCalendar, on ICU4X (CLDR 48). New code, written from the behaviour of PHP. Part of https://php2rust.io. Source: https://github.com/php2rust/twigphp--Twig-rs."
 repository = "https://github.com/php2rust/twigphp--Twig-rs"
 homepage = "https://www.php2rust.io/"
 readme = "README.md"
 keywords = ["php", "php2rust", "intl", "icu", "i18n"]
+categories = ["internationalization", "localization", "date-and-time", "value-formatting"]
 include = ["/src", "/data", "/README.md", "/LICENSE*"]
 autotests = false
 

@@ -6,18 +6,43 @@ _php2rust is an independent project. It is not affiliated with, or endorsed by, 
 
 # php2rs-ext-intl
 
-PHP 8.4's `IntlDateFormatter`, `NumberFormatter` and `IntlCalendar` as
-they format on ICU 78.3, for intl-extra's `format_date`, `format_time`,
-`format_datetime`, `format_number`, `format_*_number` and
-`format_currency`, and the prototype formatters intl-extra reads its
-defaults from (`new IntlExtension($dateFormatterPrototype,
-$numberFormatterPrototype)`). Written from answers
-recorded from PHP (`oracle/icu78.Dockerfile`, the compose service
-`php-icu78`); no PHP or ICU source code is used. BSD-3-Clause
-([LICENSE](LICENSE)).
+PHP 8.4's `IntlDateFormatter`, `NumberFormatter` and `IntlCalendar` in Rust,
+as they format on ICU 78.3. Unofficial. It is new code on ICU4X, written from
+answers recorded from PHP: no PHP or ICU source code is used. What the crate
+does not do as PHP does is an `Error::Unsupported`, never a different result.
 
-It is in `ext/` beside `ext/iconv`, as PHP's intl extension:
-only this repository uses it.
+[Documentation](https://docs.rs/php2rs-ext-intl) ·
+[Source](https://github.com/php2rust/twigphp--Twig-rs/tree/main/ext/intl) ·
+[PHP manual](https://www.php.net/manual/en/book.intl.php)
+
+```toml
+[dependencies]
+php2rs-ext-intl = "0.1.0"
+```
+
+```rust
+use php2rs_ext_intl::{IntlDateFormatter, Number, NumberFormatter};
+
+let numbers = NumberFormatter::new(Some("de"), NumberFormatter::DECIMAL)?;
+let text = numbers.format(Number::Float(1234.5), NumberFormatter::TYPE_DEFAULT)?;
+assert_eq!(text.as_deref(), Some("1.234,5"));
+
+let prices = NumberFormatter::new(Some("en_US"), NumberFormatter::CURRENCY)?;
+assert_eq!(prices.format_currency(9.99, "EUR")?.as_deref(), Some("€9.99"));
+
+let dates = IntlDateFormatter::new(
+    Some("fr"),
+    IntlDateFormatter::LONG,
+    IntlDateFormatter::NONE,
+    Some("UTC"),
+    None,
+    None,
+)?;
+assert_eq!(dates.format_timestamp(0.0)?, "1 janvier 1970");
+```
+
+Not affiliated with or endorsed by the PHP Group or Unicode, Inc.
+BSD-3-Clause: see LICENSE.
 
 How it works:
 
