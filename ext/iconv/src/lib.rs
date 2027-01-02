@@ -1,26 +1,47 @@
-//! PHP's `iconv($from, $to, $string)` on glibc (the oracle's iconv), for a
-//! set of charsets: UTF-8, UTF-16, UTF-16BE, UTF-16LE, UTF-32, UTF-32BE,
-//! UTF-32LE, UCS-2, ASCII, ISO-8859-1, ISO-8859-15, Windows-1252 and
-//! ISO-2022-JP, under their usual names. Any other charset, the
-//! `//TRANSLIT` and `//IGNORE` suffixes, and UTF-8 to UTF-8 of the old
-//! forms beyond U+10FFFF (which glibc copies) are refused
-//! ([`Error::Unsupported`]). ISO-2022-JP is ASCII, JIS-Roman and JIS X
-//! 0208 with glibc's table: JIS0208.TXT's characters, no NEC or IBM rows,
-//! no half-width katakana; an escape sequence it does not know is read as
-//! the character ESC.
+//! PHP's `iconv($from, $to, $string)`, with the answers that PHP gives on
+//! Linux (glibc).
 //!
-//! Written from PHP 8.4.27's observed answers (`tests/data/iconv.json`,
-//! `oracle/recorders/iconv.php`, `scripts/record.sh iconv`). No PHP or
-//! glibc source code is used. The rules seen there: conversion stops at
-//! the first character that cannot be read or written, and PHP returns
-//! `false` with an `E_NOTICE` ("Detected an illegal character in input
-//! string", or "Detected an incomplete multibyte character in input
-//! string" when the input ends inside a character). `UTF-16` and `UTF-32`
-//! write a byte order mark and little-endian units (not for an empty
-//! result), and read a mark if there is one, else little-endian. `UCS-2`
-//! is little-endian with no mark, and keeps a U+FEFF it reads.
+//! ```
+//! use php2rs_ext_iconv::{Error, iconv};
+//!
+//! assert_eq!(iconv("UTF-8", "ISO-8859-1", "café".as_bytes()), Ok(b"caf\xe9".to_vec()));
+//!
+//! // PHP returns `false` and raises a notice.
+//! let error = iconv("UTF-8", "ASCII", "café".as_bytes()).unwrap_err();
+//! assert_eq!(error, Error::Illegal);
+//! assert_eq!(
+//!     error.notice(),
+//!     Some("iconv(): Detected an illegal character in input string")
+//! );
+//! ```
+//!
+//! # Charsets
+//!
+//! UTF-8, UTF-16, UTF-16BE, UTF-16LE, UTF-32, UTF-32BE, UTF-32LE, UCS-2,
+//! ASCII, ISO-8859-1, ISO-8859-15, Windows-1252 and ISO-2022-JP, with their
+//! usual other names, in upper or lower case.
+//!
+//! - `UTF-16` and `UTF-32` write a byte order mark and little-endian units
+//!   (nothing for an empty result). They read a mark if there is one, and
+//!   little-endian units if there is none.
+//! - `UCS-2` is little-endian without a mark, and keeps a U+FEFF that it
+//!   reads.
+//! - `ISO-2022-JP` is ASCII, JIS-Roman and JIS X 0208 as in glibc: no NEC or
+//!   IBM rows, and no half-width katakana. An escape sequence that it does
+//!   not know is read as the character ESC.
+//!
+//! # What is refused
+//!
+//! [`Error::Unsupported`] is not an answer of PHP. It means that this crate
+//! does not do the conversion: another charset, the suffixes `//TRANSLIT`
+//! and `//IGNORE`, and UTF-8 to UTF-8 of characters beyond U+10FFFF, which
+//! glibc copies.
 //!
 //! Upstream: none
+
+// Written from PHP 8.4.27's observed answers (`tests/data/iconv.json`,
+// `oracle/recorders/iconv.php`, `scripts/record.sh iconv`). No PHP or glibc
+// source code is used.
 
 use std::{error, fmt, str};
 
@@ -105,8 +126,15 @@ fn charset(name: &str) -> Result<Charset, Error> {
     })
 }
 
-/// `iconv($from, $to, $string)`: the converted bytes, or why PHP returned
-/// `false` (or why the call is refused).
+/// `iconv($from, $to, $string)`: the converted bytes.
+///
+/// The conversion stops at the first character that cannot be read or
+/// written, and there is no partial result.
+///
+/// # Errors
+///
+/// [`Error::Illegal`] and [`Error::Incomplete`] where PHP returns `false`,
+/// and [`Error::Unsupported`] for a conversion that this crate does not do.
 pub fn iconv(from: &str, to: &str, input: &[u8]) -> Result<Vec<u8>, Error> {
     let from_charset = charset(from)?;
     let to_charset = charset(to)?;

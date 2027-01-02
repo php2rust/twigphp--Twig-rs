@@ -15,7 +15,7 @@ src/Cache/RemovableCacheInterface.php	RemovableCacheInterface	5	n/a: cache of co
 src/Compiler.php	Compiler	158	ported	src/compiler.rs
 src/DeprecatedCallableInfo.php	DeprecatedCallableInfo	44	ported	src/callable.rs
 src/Environment.php	Environment	520	ported	src/environment.rs src/loader/compiled_loader.rs src/object/environment.rs src/runtime/string_loader.rs
-src/Error/Error.php	Error	129	ported	src/error.rs
+src/Error/Error.php	Error	129	ported	src/error.rs src/error_object.rs
 src/Error/LoaderError.php	LoaderError	4	ported	src/error.rs
 src/Error/RuntimeError.php	RuntimeError	4	ported	src/error.rs
 src/Error/SyntaxError.php	SyntaxError	19	ported	src/error.rs
@@ -250,7 +250,7 @@ src/Sandbox/SecurityNotAllowedTestError.php	SecurityNotAllowedTestError	14	porte
 src/Sandbox/SecurityPolicy.php	SecurityPolicy	133	ported	src/sandbox/security_policy.rs
 src/Sandbox/SecurityPolicyInterface.php	SecurityPolicyInterface	7	ported	src/sandbox/mod.rs
 src/Sandbox/SourcePolicyInterface.php	SourcePolicyInterface	6	ported	src/sandbox/mod.rs
-src/Source.php	Source	48	ported	src/source.rs
+src/Source.php	Source	48	ported	src/error_object.rs src/source.rs
 src/Template.php	Template	353	ported	src/template.rs
 src/TemplateWrapper.php	TemplateWrapper	70	ported	src/template.rs
 src/Test/IntegrationTestCase.php	IntegrationTestCase	255	ported	tests/integration/tests/integration.rs
