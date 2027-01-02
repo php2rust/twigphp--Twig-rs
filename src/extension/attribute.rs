@@ -17,6 +17,7 @@ use std::cell::OnceCell;
 use super::Extension;
 use crate::callable::{DeprecatedCallableInfo, SafeCallback, TwigCallable};
 use crate::error::Error;
+use crate::interpreter::functions::NamedFunction;
 use crate::util::callable_arguments::Parameter;
 
 /// `#[AsTwigFilter]`: `None` is an argument left to its default (`null`).
@@ -134,11 +135,16 @@ struct Callables {
     tests: Vec<TwigCallable>,
 }
 
+/// Gives a callable the code of its method, which has these parameters.
+type Bind = Box<dyn Fn(TwigCallable, Vec<Parameter>) -> TwigCallable>;
+
 /// `AttributeExtension`: the callables a class declares with attributes.
 pub struct AttributeExtension {
     class: ClassMetadata,
     is_extension_class: bool,
     callables: OnceCell<Result<Callables, Error>>,
+    named_functions: &'static [NamedFunction],
+    bind: Option<Bind>,
 }
 
 impl AttributeExtension {
@@ -152,7 +158,31 @@ impl AttributeExtension {
             class,
             is_extension_class: false,
             callables: OnceCell::new(),
+            named_functions: &[],
+            bind: None,
         }
+    }
+
+    /// The Rust functions that [`MethodMetadata::rust`] names, for the
+    /// templates that are read at run time
+    /// ([`Extension::named_functions`]).
+    #[must_use]
+    pub const fn with_named_functions(mut self, functions: &'static [NamedFunction]) -> Self {
+        self.named_functions = functions;
+        self
+    }
+
+    /// `bind` completes the callable of each method that has no
+    /// [`MethodMetadata::rust`]: [`TwigCallable::by_name`] with code that
+    /// calls the method of the class ([`TwigCallable::callable`] has its
+    /// name). Without it, no template can call such a method.
+    #[must_use]
+    pub fn with_binding(
+        mut self,
+        bind: impl Fn(TwigCallable, Vec<Parameter>) -> TwigCallable + 'static,
+    ) -> Self {
+        self.bind = Some(Box::new(bind));
+        self
     }
 
     /// The class is an extension itself (`is_a($class,
@@ -227,9 +257,10 @@ impl AttributeExtension {
                 .map(|p| p.parameter.clone())
                 .collect();
             let finish = |callable: TwigCallable, attribute: &str| {
-                let callable = match &method.rust {
-                    Some(path) => callable.rust(path, parameters.clone()),
-                    None => callable,
+                let callable = match (&method.rust, &self.bind) {
+                    (Some(path), _) => callable.rust(path, parameters.clone()),
+                    (None, Some(bind)) => bind(callable, parameters.clone()),
+                    (None, None) => callable,
                 };
                 let minimal = callable.minimal_number_of_required_arguments();
                 if minimal > method.parameters.len() {
@@ -385,6 +416,10 @@ impl Extension for AttributeExtension {
     /// `getExtension($class)` finds it (`ExtensionSet::getExtension()`).
     fn name(&self) -> &str {
         self.get_class()
+    }
+
+    fn named_functions(&self) -> &'static [NamedFunction] {
+        self.named_functions
     }
 
     fn check(&self) -> Result<(), Error> {
