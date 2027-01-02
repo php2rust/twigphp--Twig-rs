@@ -20,10 +20,23 @@ use std::{env, fs};
 
 use twig::environment::Autoescape;
 use twig::extension::Extension;
-use twig::{Environment, EnvironmentOptions, compiler};
+use twig::{Environment, EnvironmentOptions, TwigCallable, compiler};
 
-#[path = "../markdown-extra/src/extension.rs"]
-mod extension;
+#[path = "../markdown-extra/src/callables.rs"]
+mod callables;
+
+/// The extension, as the compiler sees it.
+struct MarkdownExtension;
+
+impl Extension for MarkdownExtension {
+    fn name(&self) -> &'static str {
+        "Twig\\Extra\\Markdown\\MarkdownExtension"
+    }
+
+    fn filters(&self) -> Vec<TwigCallable> {
+        callables::filters()
+    }
+}
 
 /// The kernel's `twig` environment, as the compiler sees it.
 fn environment() -> Environment {
@@ -33,14 +46,14 @@ fn environment() -> Environment {
         autoescape: Autoescape::Name,
         ..EnvironmentOptions::default()
     };
-    let extensions: Vec<Rc<dyn Extension>> = vec![Rc::new(extension::MarkdownExtension)];
+    let extensions: Vec<Rc<dyn Extension>> = vec![Rc::new(MarkdownExtension)];
     Environment::with_options(extensions, options).unwrap()
 }
 
 fn main() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixture/views");
     println!("cargo:rerun-if-changed={}", dir.display());
-    println!("cargo:rerun-if-changed=../markdown-extra/src/extension.rs");
+    println!("cargo:rerun-if-changed=../markdown-extra/src/callables.rs");
     println!("cargo:rerun-if-changed=build.rs");
     let mut entries: Vec<_> = fs::read_dir(&dir)
         .unwrap()

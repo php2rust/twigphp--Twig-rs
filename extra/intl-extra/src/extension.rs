@@ -12,8 +12,9 @@ use std::rc::Rc;
 use php_ext_intl::{IntlCalendar, IntlDateFormatter, NumberFormatter};
 use php2rs_compatibility_tools::intl::Collator;
 use php2rs_compatibility_tools::value::PhpArray;
-use twig::TwigCallable;
 use twig::extension::Extension;
+use twig::interpreter::functions::NamedFunction;
+use twig::{TwigCallable, named_functions};
 
 use crate::callables;
 
@@ -270,6 +271,36 @@ impl IntlExtension {
 impl Extension for IntlExtension {
     fn name(&self) -> &'static str {
         EXTENSION
+    }
+
+    fn named_functions(&self) -> &'static [NamedFunction] {
+        named_functions!(
+            "::twig_intl_extra::runtime",
+            crate::runtime,
+            [
+                collate,
+                country_name,
+                country_names,
+                country_timezones,
+                currency_name,
+                currency_names,
+                currency_symbol,
+                format_currency,
+                format_date,
+                format_datetime,
+                format_list,
+                format_number,
+                format_number_style,
+                format_time,
+                language_name,
+                language_names,
+                locale_name,
+                locale_names,
+                script_names,
+                timezone_name,
+                timezone_names
+            ]
+        )
     }
 
     fn filters(&self) -> Vec<TwigCallable> {

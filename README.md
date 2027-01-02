@@ -235,7 +235,18 @@ running program, and `twig::interpreter` runs them with the same runtime
 functions as the compiled templates. It needs no rustc.
 
 Filters, functions and tests of an extension are Rust functions, which a
-program cannot find by name. The build script writes the list:
+program cannot find by name. An extension gives them in
+`Extension::named_functions()`, as the extensions of the extra packages do:
+
+```rust
+fn named_functions(&self) -> &'static [NamedFunction] {
+    named_functions!("::my_crate::shop_extension", crate::shop_extension, [price, stock])
+}
+```
+
+`twig::interpreter::functions::missing(&extension)` names those that the list
+does not have, for a test. An extension whose file the build script includes
+cannot always name its functions. For it, the build script writes the list:
 
 ```rust
 // build.rs: `env` has the extensions of the application

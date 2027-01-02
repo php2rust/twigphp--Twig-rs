@@ -7,8 +7,9 @@
 
 use std::any::Any;
 
-use twig::TwigCallable;
 use twig::extension::Extension;
+use twig::interpreter::functions::NamedFunction;
+use twig::{TwigCallable, named_functions};
 
 use crate::{callables, runtime};
 
@@ -43,6 +44,14 @@ impl CssInlinerExtension {
 impl Extension for CssInlinerExtension {
     fn name(&self) -> &'static str {
         EXTENSION
+    }
+
+    fn named_functions(&self) -> &'static [NamedFunction] {
+        named_functions!(
+            "::twig_cssinliner_extra::runtime",
+            crate::runtime,
+            [inline_css_filter]
+        )
     }
 
     fn filters(&self) -> Vec<TwigCallable> {
