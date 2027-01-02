@@ -12,6 +12,7 @@
 mod extensions_test;
 mod integration_test;
 mod league_common_mark_converter_factory;
+mod named_functions_test;
 mod recorded;
 mod recorded_di;
 mod recorded_passes;

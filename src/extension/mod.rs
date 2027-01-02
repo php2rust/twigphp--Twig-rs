@@ -34,6 +34,7 @@ use crate::compiler::Compiler;
 use crate::environment::Environment;
 use crate::error::Error;
 use crate::expression_parser::{ExpressionParser, ExpressionParsers};
+use crate::interpreter::functions::{self, NamedFunction};
 use crate::interpreter::{Expression, Interpreter, Statement, tags};
 use crate::node::Node;
 use crate::node_visitor::NodeVisitor;
@@ -158,6 +159,15 @@ pub trait Extension: Any {
     ) -> Result<Expression, Error> {
         let _ = interpreter;
         Err(not_interpreted(self.name(), node))
+    }
+
+    /// The Rust functions behind [`Self::filters`], [`Self::functions`] and
+    /// [`Self::tests`], for a template that is read at run time
+    /// ([`crate::interpreter`]). [`crate::named_functions`] writes the
+    /// list. The default has none: the program then gives them to
+    /// [`crate::interpreter::functions::add`].
+    fn named_functions(&self) -> &'static [NamedFunction] {
+        &[]
     }
 
     /// [`Self::compile_statement`] for a template that is read at run time
@@ -339,6 +349,7 @@ impl Definitions {
     fn of<'a>(extensions: impl Iterator<Item = &'a dyn Extension>) -> Self {
         let mut definitions = Self::default();
         for extension in extensions {
+            functions::add(extension.named_functions());
             for filter in extension.filters() {
                 definitions.filters.add(filter);
             }

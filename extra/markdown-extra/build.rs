@@ -20,10 +20,23 @@ use std::{env, fs};
 use php2rs_compatibility_tools::value::base64;
 use serde_json::Value as Json;
 use twig::extension::Extension;
-use twig::{Environment, EnvironmentOptions, compiler};
+use twig::{Environment, EnvironmentOptions, TwigCallable, compiler};
 
-#[path = "src/extension.rs"]
-mod extension;
+#[path = "src/callables.rs"]
+mod callables;
+
+/// The extension, as the compiler sees it.
+struct MarkdownExtension;
+
+impl Extension for MarkdownExtension {
+    fn name(&self) -> &'static str {
+        "Twig\\Extra\\Markdown\\MarkdownExtension"
+    }
+
+    fn filters(&self) -> Vec<TwigCallable> {
+        callables::filters()
+    }
+}
 
 /// The template sets of `FunctionalTest`: name, templates.
 const FUNCTIONAL: &[(&str, &[(&str, &str)])] = &[
@@ -96,7 +109,7 @@ fn byte_lit(bytes: &[u8]) -> String {
 }
 
 fn extensions() -> Vec<Rc<dyn Extension>> {
-    vec![Rc::new(extension::MarkdownExtension)]
+    vec![Rc::new(MarkdownExtension)]
 }
 
 /// A compiled module, or the error as "Class: message".
@@ -115,7 +128,7 @@ fn main() {
         "/tests/data/markdown_extra.json"
     );
     println!("cargo:rerun-if-changed={data}");
-    println!("cargo:rerun-if-changed=src/extension.rs");
+    println!("cargo:rerun-if-changed=src/callables.rs");
     println!("cargo:rerun-if-changed=build.rs");
     let records: Json = serde_json::from_str(&fs::read_to_string(data).unwrap()).unwrap();
     let mut modules = String::new();
