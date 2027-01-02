@@ -10,9 +10,14 @@ PHP's `iconv($from, $to, $string)` as PHP 8.4.27 on glibc converts, for a
 set of charsets. Written from answers recorded from PHP; no PHP or glibc
 source code is used. MIT ([LICENSE](LICENSE)).
 
-It came from php2rust/compatibility-tools, with its git history: only
-this repository's core (`convert_encoding`) uses it, so it sits in `ext/`
-beside `ext/intl`, as PHP's iconv extension.
+[Documentation](https://docs.rs/php2rs-ext-iconv) ·
+[Source](https://github.com/php2rust/twigphp--Twig-rs/tree/main/ext/iconv)
+
+```rust
+use php2rs_ext_iconv::iconv;
+
+assert_eq!(iconv("UTF-8", "ISO-8859-1", "café".as_bytes()), Ok(b"caf\xe9".to_vec()));
+```
 
 | Contract | Evidence |
 |---|---|
