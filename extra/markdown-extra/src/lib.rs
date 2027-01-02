@@ -5,6 +5,7 @@
 //!
 //! Upstream: none
 
+mod callables;
 pub mod extension;
 pub mod functions;
 pub mod league;

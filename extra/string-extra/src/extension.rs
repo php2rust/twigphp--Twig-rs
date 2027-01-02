@@ -15,8 +15,9 @@ use php2rs_compatibility_tools::value::Value;
 use symfony_string::object::replace_matches_with;
 use symfony_string::slugger::{AsciiSlugger, SluggerInterface};
 use twig::extension::Extension;
+use twig::interpreter::functions::NamedFunction;
 use twig::runtime::call_arrow;
-use twig::{Environment, Error, TwigCallable};
+use twig::{Environment, Error, TwigCallable, named_functions};
 
 use crate::callables;
 
@@ -63,6 +64,19 @@ impl StringExtension {
 impl Extension for StringExtension {
     fn name(&self) -> &'static str {
         EXTENSION
+    }
+
+    fn named_functions(&self) -> &'static [NamedFunction] {
+        named_functions!(
+            "::twig_string_extra::runtime",
+            crate::runtime,
+            [
+                create_slug_filter,
+                create_unicode_string_filter,
+                plural_filter,
+                singular_filter
+            ]
+        )
     }
 
     fn filters(&self) -> Vec<TwigCallable> {
